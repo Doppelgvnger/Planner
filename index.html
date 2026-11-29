@@ -28,6 +28,7 @@
     --accent: #0c8a80;
     --accent-hover: #0a786f;
     --on-accent: #ffffff;
+    --on-av: #ffffff; /* initials on a coloured face */
     --accent-soft: #e1f4f2;
     --today: #18c2b4;
     --on-today: #063a35;
@@ -914,8 +915,26 @@
   .acct-btn[data-state="saved"] .acct-dot { background: var(--mint-edge); }
   .acct-btn[data-state="saving"] .acct-dot { background: var(--butter-edge); }
   .acct-btn[data-state="error"] .acct-dot { background: var(--danger); }
-  .acct-who { display: grid; gap: 4px; }
-  .acct-who span { font-size: 13px; color: var(--ink-3); }
+  .acct-who { display: flex; align-items: center; gap: 12px; }
+  .acct-who > div { display: grid; gap: 2px; min-width: 0; }
+  .acct-who > div span { font-size: 13px; color: var(--ink-3); overflow-wrap: anywhere; }
+  .acct-who > div span:empty { display: none; }
+  /* a face: the photo, or initials on the person's colour */
+  .av-on { color: var(--on-av); }
+  #acct-av { width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; flex: none; font-size: 16px; font-weight: 600; }
+  .prof-pic { display: flex; align-items: center; gap: 14px; }
+  .prof-av { width: 64px; height: 64px; flex: none; border: 0; padding: 0; border-radius: 50%; font-size: 22px; font-weight: 600; cursor: pointer; }
+  .prof-pic-tools { display: grid; gap: 10px; }
+  .prof-colors { display: flex; flex-wrap: wrap; gap: 7px; }
+  .prof-colors[hidden], #prof-remove[hidden], #prof-x[hidden], #prof-cancel[hidden] { display: none; }
+  .prof-c { width: 20px; height: 20px; border: 0; padding: 0; border-radius: 50%; cursor: pointer; }
+  .prof-c[aria-pressed="true"] { box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--ink-3); }
+  .prof-links { display: flex; gap: 14px; }
+  .prof-user { position: relative; display: grid; }
+  .prof-user i { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); font-style: normal; color: var(--ink-3); pointer-events: none; }
+  .field .prof-user input { padding-left: 27px; }
+  #prof-dlg .two { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  #prof-dlg .field input { width: 100%; min-width: 0; box-sizing: border-box; }
   #auth-dlg .field[hidden] { display: none; }
   #auth-submit { justify-self: start; }
   .auth-switch { margin: 0; font-size: 13px; color: var(--ink-3); }
@@ -1930,9 +1949,32 @@
   <div class="ar-wrap">
     <button type="button" class="dlg-x" aria-label="Close" title="Close">×</button>
     <div class="ar-top"><h2>Your account</h2></div>
-    <div class="acct-who"><b id="acct-email"></b><span id="acct-state"></span></div>
-    <div class="actions"><button type="button" class="btn" id="acct-backup">Backup…</button><span class="spacer"></span><button type="button" class="btn" id="acct-out">Sign out</button></div>
+    <div class="acct-who"><span id="acct-av"></span><div><b id="acct-name"></b><span id="acct-user"></span><span id="acct-email"></span><span id="acct-state"></span></div></div>
+    <div class="actions"><button type="button" class="btn" id="acct-prof">Edit profile</button><button type="button" class="btn" id="acct-backup">Backup…</button><span class="spacer"></span><button type="button" class="btn" id="acct-out">Sign out</button></div>
   </div>
+</dialog>
+
+<dialog id="prof-dlg" class="ask">
+  <form id="prof-form" novalidate>
+    <button type="button" class="dlg-x" id="prof-x" aria-label="Close" title="Close">×</button>
+    <h2 id="prof-title">Your profile</h2>
+    <p class="ask-text" id="prof-lead"></p>
+    <div class="prof-pic">
+      <button type="button" class="prof-av" id="prof-av" title="Upload a photo" aria-label="Upload a photo"></button>
+      <div class="prof-pic-tools">
+        <div class="prof-colors" id="prof-colors" role="group" aria-label="Colour"></div>
+        <div class="prof-links"><button type="button" class="link" id="prof-upload">Upload a photo</button><button type="button" class="link subtle" id="prof-remove">Remove photo</button></div>
+      </div>
+      <input type="file" id="prof-file" accept="image/*" hidden>
+    </div>
+    <div class="two">
+      <label class="field">First name <input id="prof-first" autocomplete="given-name" maxlength="40"></label>
+      <label class="field">Last name <input id="prof-last" autocomplete="family-name" maxlength="40"></label>
+    </div>
+    <label class="field">Username <span class="prof-user"><i>@</i><input id="prof-user" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="24"></span></label>
+    <p class="bk-msg" id="prof-msg" aria-live="polite"></p>
+    <div class="actions"><span class="spacer"></span><button type="button" class="btn" id="prof-cancel">Cancel</button><button type="submit" class="btn primary" id="prof-save">Save</button></div>
+  </form>
 </dialog>
 
 <dialog id="backup-dlg">
@@ -7165,6 +7207,7 @@ addEventListener('online', () => { if (user) resyncSoon(); });
 async function startCloud(u) {
   user = u;
   syncAcct();
+  loadProfile();
   setCloud('saving');
   let rows;
   try { rows = await pullAll(); } catch (e) { setCloud('offline'); setTimeout(() => user && startCloud(user), 20000); return; }
@@ -7236,13 +7279,14 @@ async function signOut(quiet) {
     if (!r) return;
     if (r === 'alt') {
       await sb.auth.signOut();
-      for (const k of [...CLOUD_KEYS, CLOUD_STORE]) try { localStorage.removeItem(k); } catch (e) {}
+      for (const k of [...CLOUD_KEYS, CLOUD_STORE, PROFILE_CACHE]) try { localStorage.removeItem(k); } catch (e) {}
       return location.reload();
     }
   }
   cloudChannel?.unsubscribe();
   cloudChannel = null;
   user = null;
+  profile = null;
   await sb.auth.signOut();
   setCloud('off');
   syncAcct();
@@ -7262,10 +7306,139 @@ function syncAcct() {
   document.getElementById('open-backup').hidden = !!user;
   acctBtn.hidden = !user;
   if (user) {
-    acctBtn.querySelector('.acct-ini').textContent = (user.email || '?')[0].toUpperCase();
-    document.getElementById('acct-email').textContent = user.email;
+    const p = profile?.id === user.id ? profile : blankProfile();
+    paintAv(acctBtn, p, acctBtn.querySelector('.acct-ini'));
+    paintAv(document.getElementById('acct-av'), p);
+    document.getElementById('acct-name').textContent = fullName(p) || user.email;
+    document.getElementById('acct-user').textContent = p.username ? `@${p.username}` : '';
+    document.getElementById('acct-email').textContent = fullName(p) ? user.email : '';
   }
 }
+
+// ---------- profile: a name, a username and a face for the account, so colleagues can tell who's who ----------
+// One row in the account's profiles table; the photo is a small picture kept in the row itself.
+const PROFILE_CACHE = 'planner.profile.v1'; // local-only copy, so the top bar shows the face before the account answers
+const AV_COLORS = ['#7b5cd6', '#e07a3f', '#2f8fd8', '#d64a8a', '#3aa676', '#c79a1e', '#0c8a80', '#5b6283'];
+const profDlg = document.getElementById('prof-dlg');
+let profile = null, profDraft = null, profRequired = false;
+const defaultColor = id => AV_COLORS[[...id].reduce((h, ch) => (h * 31 + ch.charCodeAt(0)) >>> 0, 7) % AV_COLORS.length];
+const blankProfile = () => ({ id: user.id, first_name: '', last_name: '', username: null, avatar: null, color: defaultColor(user.id) });
+const fullName = p => [p.first_name, p.last_name].filter(Boolean).join(' ');
+const initialsOf = p => ((p.first_name?.[0] || '') + (p.last_name?.[0] || '')).toUpperCase() || (user?.email || '?')[0].toUpperCase();
+// a username from the email: anna.k@glowco.com → anna.k (lowercase letters, digits, dots, underscores; 3 to 24)
+const cleanUsername = v => v.toLowerCase().replace(/[^a-z0-9._]/g, '').slice(0, 24);
+const usernameFromEmail = e => (cleanUsername(e.split('@')[0]).replace(/^[._]+|[._]+$/g, '') || 'user').slice(0, 20).padEnd(3, '0');
+function paintAv(el, p, textEl = el) {
+  el.style.background = p.avatar ? `center / cover no-repeat url("${p.avatar}")` : p.color || defaultColor(user.id);
+  textEl.textContent = p.avatar ? '' : initialsOf(p);
+  el.classList.add('av-on');
+}
+async function loadProfile() {
+  const u = user, cached = readJSON(PROFILE_CACHE);
+  if (cached?.id === u.id) { profile = cached; syncAcct(); }
+  const { data, error } = await sb.from('profiles').select('*').eq('id', u.id).maybeSingle();
+  if (user !== u) return;
+  if (error) return console.warn('profile:', error.message); // offline, or the profiles table isn't set up yet
+  profile = data ? { ...blankProfile(), ...data } : null;
+  try { localStorage.setItem(PROFILE_CACHE, JSON.stringify(profile)); } catch (e) {}
+  syncAcct();
+  // no name yet: ask for one, once nothing else is on screen (the setup steps, a question, the tour)
+  if (!profile?.first_name) {
+    const later = () => { if (user !== u || profile?.first_name) return; if (document.querySelector('dialog[open]') || !tourEl.hidden) return setTimeout(later, 600); openProfile(true); };
+    setTimeout(later, 400);
+  }
+}
+function profPaint() {
+  paintAv(document.getElementById('prof-av'), { ...profDraft, first_name: document.getElementById('prof-first').value.trim(), last_name: document.getElementById('prof-last').value.trim() });
+  const cols = document.getElementById('prof-colors');
+  cols.hidden = !!profDraft.avatar;
+  cols.innerHTML = AV_COLORS.map(c => `<button type="button" class="prof-c" data-c="${c}" style="background:${c}" aria-label="Colour" aria-pressed="${c === profDraft.color}"></button>`).join('');
+  document.getElementById('prof-remove').hidden = !profDraft.avatar;
+  document.getElementById('prof-upload').textContent = profDraft.avatar ? 'Change photo' : 'Upload a photo';
+}
+const profSay = (t, bad) => { const m = document.getElementById('prof-msg'); m.textContent = t; m.classList.toggle('bad', !!bad); };
+function openProfile(required = false) {
+  profRequired = required;
+  const p = profile || blankProfile();
+  profDraft = { avatar: p.avatar, color: p.color || defaultColor(user.id) };
+  document.getElementById('prof-title').textContent = required ? 'What’s your name?' : 'Your profile';
+  document.getElementById('prof-lead').textContent = required ? 'So colleagues can tell who’s who. You can change it any time from your account.' : 'How colleagues see you in the planner.';
+  document.getElementById('prof-x').hidden = document.getElementById('prof-cancel').hidden = required;
+  document.getElementById('prof-first').value = p.first_name;
+  document.getElementById('prof-last').value = p.last_name;
+  document.getElementById('prof-user').value = p.username || usernameFromEmail(user.email);
+  if (!p.username) freeUsername(usernameFromEmail(user.email));
+  profSay('');
+  profPaint();
+  openDlg(profDlg);
+  document.getElementById('prof-first').focus();
+}
+['prof-first', 'prof-last'].forEach(id => document.getElementById(id).addEventListener('input', profPaint));
+document.getElementById('prof-colors').addEventListener('click', e => { const b = e.target.closest('.prof-c'); if (b) { profDraft.color = b.dataset.c; profPaint(); } });
+document.getElementById('prof-av').addEventListener('click', () => document.getElementById('prof-file').click());
+document.getElementById('prof-upload').addEventListener('click', () => document.getElementById('prof-file').click());
+document.getElementById('prof-remove').addEventListener('click', () => { profDraft.avatar = null; profPaint(); });
+// a picked photo: the middle square, made small (about 10 KB), so it fits in the profile row
+document.getElementById('prof-file').addEventListener('change', e => {
+  const f = e.target.files[0];
+  e.target.value = '';
+  if (!f) return;
+  const img = new Image(), url = URL.createObjectURL(f);
+  img.onload = () => {
+    const n = 160, side = Math.min(img.naturalWidth, img.naturalHeight), cv = document.createElement('canvas');
+    cv.width = cv.height = n;
+    cv.getContext('2d').drawImage(img, (img.naturalWidth - side) / 2, (img.naturalHeight - side) / 2, side, side, 0, 0, n, n);
+    URL.revokeObjectURL(url);
+    profDraft.avatar = cv.toDataURL('image/jpeg', 0.85);
+    profSay('');
+    profPaint();
+  };
+  img.onerror = () => { URL.revokeObjectURL(url); profSay('Couldn’t open that picture. Try a JPG or PNG.', true); };
+  img.src = url;
+});
+// a suggested username that's taken becomes anna.kim2, anna.kim3, … (unless the person already typed their own)
+async function freeUsername(base) {
+  const el = document.getElementById('prof-user');
+  for (let n = 1; n < 10; n++) {
+    const name = n === 1 ? base : `${base.slice(0, 22)}${n}`;
+    const { data } = await sb.rpc('username_free', { name });
+    if (el.value !== base) return; // they changed it meanwhile
+    if (data !== false) { el.value = name; return; }
+  }
+}
+// the username: only what's allowed as you type, and whether it's free once you pause
+let profCheck = 0;
+document.getElementById('prof-user').addEventListener('input', e => {
+  const el = e.target, v = cleanUsername(el.value);
+  if (v !== el.value) el.value = v;
+  clearTimeout(profCheck);
+  profSay('');
+  if (v.length >= 3) profCheck = setTimeout(async () => {
+    const { data } = await sb.rpc('username_free', { name: v });
+    if (data === false && el.value === v) profSay(`@${v} is taken. Try another.`, true);
+  }, 450);
+});
+document.getElementById('prof-form').addEventListener('submit', async e => {
+  e.preventDefault();
+  const first = document.getElementById('prof-first').value.trim(), last = document.getElementById('prof-last').value.trim();
+  const username = document.getElementById('prof-user').value;
+  if (!first) { document.getElementById('prof-first').focus(); return profSay('Type your first name.', true); }
+  if (!/^[a-z0-9._]{3,24}$/.test(username)) return profSay('The username needs 3 to 24 letters, digits, dots or underscores.', true);
+  const btn = document.getElementById('prof-save');
+  btn.disabled = true;
+  profSay('Saving…');
+  const row = { id: user.id, first_name: first, last_name: last, username, avatar: profDraft.avatar, color: profDraft.color };
+  const { error } = await sb.from('profiles').upsert(row, { onConflict: 'id' });
+  btn.disabled = false;
+  if (error) return profSay(error.code === '23505' ? `@${username} is taken. Try another.` : navigator.onLine ? `Couldn’t save: ${error.message}` : 'You’re offline. Try again once you’re back online.', true);
+  profile = { ...blankProfile(), ...row };
+  try { localStorage.setItem(PROFILE_CACHE, JSON.stringify(profile)); } catch (e) {}
+  syncAcct();
+  profRequired = false;
+  shut(profDlg);
+});
+document.getElementById('prof-cancel').addEventListener('click', () => shut(profDlg));
+document.getElementById('prof-x').addEventListener('click', () => shut(profDlg));
 // the sign-in dialog: sign in, create an account, forgotten password, a new password
 let authMode = 'in';
 function authShow(mode) {
@@ -7314,16 +7487,18 @@ document.getElementById('auth-form').addEventListener('submit', async e => {
 });
 document.getElementById('open-auth').addEventListener('click', () => openAuth('in'));
 acctBtn.addEventListener('click', () => { setCloud(cloudState); openDlg(acctDlg); });
+document.getElementById('acct-prof').addEventListener('click', () => { shut(acctDlg); openProfile(); });
 document.getElementById('acct-backup').addEventListener('click', () => { shut(acctDlg); showBkMsg(''); openDlg(bkDlg); });
 document.getElementById('acct-out').addEventListener('click', () => { shut(acctDlg); signOut(); });
 document.getElementById('onb-signin').addEventListener('click', () => openAuth('in'));
 // the account dialogs close like the others: Esc, the ×, a click outside
-for (const d of [authDlg, acctDlg]) {
-  d.addEventListener('cancel', e => { e.preventDefault(); shut(d); });
+// (the first "What's your name?" can't be dismissed: it closes on Save)
+for (const d of [authDlg, acctDlg, profDlg]) {
+  d.addEventListener('cancel', e => { e.preventDefault(); if (!(d === profDlg && profRequired)) shut(d); });
   let downOut = false;
   const out = e => { const r = d.getBoundingClientRect(); return e.target === d && (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom); };
   d.addEventListener('pointerdown', e => { downOut = out(e); });
-  d.addEventListener('click', e => { if (downOut && out(e)) shut(d); downOut = false; });
+  d.addEventListener('click', e => { if (downOut && out(e) && !(d === profDlg && profRequired)) shut(d); downOut = false; });
 }
 
 // start: load the cloud library (the planner works without it), pick up a session, follow sign-ins and outs
