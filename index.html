@@ -934,6 +934,49 @@
   .prof-user i { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); font-style: normal; color: var(--ink-3); pointer-events: none; }
   .field .prof-user input { padding-left: 27px; }
   #prof-dlg .two { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  #prof-team-row[hidden] { display: none; }
+
+  /* ---------- company: people and teams ---------- */
+  .acct-co { display: flex; align-items: center; gap: 10px; width: 100%; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface-2); color: var(--ink); font: inherit; font-size: 13px; text-align: left; cursor: pointer; }
+  .acct-co:hover { border-color: var(--line-strong); }
+  .acct-co span { flex: 1; min-width: 0; color: var(--ink-2); }
+  .acct-co b { font-weight: 600; color: var(--ink); }
+  #co-dlg { width: min(540px, calc(100vw - 32px)); }
+  #co-dlg [hidden] { display: none !important; }
+  .co-body, #co-dlg .ar-wrap { display: grid; gap: 14px; grid-template-columns: minmax(0, 1fr); }
+  #co-dlg .ar-wrap { gap: 16px; }
+  .co-tabs { justify-self: start; }
+  .face { width: 30px; height: 30px; flex: none; border-radius: 50%; display: grid; place-items: center; font-size: 11px; font-weight: 600; color: var(--on-av); background-size: cover; background-position: center; }
+  .face.s { width: 22px; height: 22px; font-size: 9px; }
+  .co-list { display: grid; gap: 2px; }
+  .co-row { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; padding: 6px 4px; border-radius: 8px; min-height: 42px; }
+  .co-row:hover { background: var(--line-soft); }
+  .co-who { flex: 1 1 110px; min-width: 0; display: grid; font-size: 13.5px; }
+  .co-who small { font-size: 12px; color: var(--ink-3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .co-tag { font-size: 11px; font-weight: 600; padding: 1px 7px; border-radius: 99px; background: var(--accent-soft); color: var(--accent); white-space: nowrap; }
+  .co-acts { display: flex; gap: 12px; flex: none; margin-left: auto; }
+  .co-acts .link { font-size: 12px; }
+  .co-h { margin: 6px 0 0; font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; color: var(--ink-3); }
+  .co-invite { display: grid; gap: 8px; padding: 12px; border-radius: 12px; background: var(--surface-2); border: 1px solid var(--line); }
+  .co-invite p { margin: 0; font-size: 12.5px; color: var(--ink-2); line-height: 1.45; }
+  .co-link { display: flex; gap: 8px; }
+  .co-link input { flex: 1; min-width: 0; border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; background: var(--surface); color: var(--ink-2); font-size: 12.5px; }
+  .co-add { display: flex; gap: 8px; }
+  .co-add input, .co-add select, .co-team-add select { flex: 1; min-width: 0; border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; background: var(--surface); color: var(--ink); font: inherit; font-size: 13px; }
+  .co-team { border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; display: grid; gap: 6px; }
+  .co-team-head { display: flex; align-items: center; gap: 8px; }
+  .co-team-head b { flex: 1; min-width: 0; font-size: 14px; }
+  .co-team-head input { flex: 1; min-width: 0; border: 1px solid var(--accent); border-radius: 8px; padding: 4px 8px; font: inherit; font-size: 14px; font-weight: 600; background: var(--surface); color: var(--ink); }
+  .co-team .co-row { min-height: 36px; padding: 3px 4px; }
+  .co-team-add { display: flex; }
+  .co-foot { display: flex; align-items: center; gap: 12px; padding-top: 12px; border-top: 1px solid var(--line); }
+  .co-foot .link.danger { color: var(--danger); }
+  .co-admin { display: grid; gap: 10px; padding-top: 12px; border-top: 1px solid var(--line); }
+  .co-check { display: flex; gap: 8px; align-items: flex-start; font-size: 13px; color: var(--ink-2); }
+  .co-check input { margin-top: 3px; }
+  .co-empty { margin: 0; font-size: 13px; color: var(--ink-3); }
+  #co-dlg form { padding: 0; }
+  #co-dlg form.co-admin { padding-top: 12px; }
   #prof-dlg .field input { width: 100%; min-width: 0; box-sizing: border-box; }
   #auth-dlg .field[hidden] { display: none; }
   #auth-submit { justify-self: start; }
@@ -1950,6 +1993,7 @@
     <button type="button" class="dlg-x" aria-label="Close" title="Close">×</button>
     <div class="ar-top"><h2>Your account</h2></div>
     <div class="acct-who"><span id="acct-av"></span><div><b id="acct-name"></b><span id="acct-user"></span><span id="acct-email"></span><span id="acct-state"></span></div></div>
+    <button type="button" class="acct-co" id="acct-co"><span id="acct-co-text"></span>›</button>
     <div class="actions"><button type="button" class="btn" id="acct-prof">Edit profile</button><button type="button" class="btn" id="acct-backup">Backup…</button><span class="spacer"></span><button type="button" class="btn" id="acct-out">Sign out</button></div>
   </div>
 </dialog>
@@ -1972,9 +2016,58 @@
       <label class="field">Last name <input id="prof-last" autocomplete="family-name" maxlength="40"></label>
     </div>
     <label class="field">Username <span class="prof-user"><i>@</i><input id="prof-user" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="24"></span></label>
+    <label class="field" id="prof-team-row">Main team <select id="prof-team"></select></label>
     <p class="bk-msg" id="prof-msg" aria-live="polite"></p>
     <div class="actions"><span class="spacer"></span><button type="button" class="btn" id="prof-cancel">Cancel</button><button type="submit" class="btn primary" id="prof-save">Save</button></div>
   </form>
+</dialog>
+
+<dialog id="co-dlg">
+  <div class="ar-wrap">
+    <button type="button" class="dlg-x" aria-label="Close" title="Close">×</button>
+    <div class="ar-top"><h2 id="co-title">Company</h2></div>
+    <p class="bk-msg" id="co-msg" aria-live="polite"></p>
+    <!-- not in one yet: create one -->
+    <form class="co-body" id="co-new">
+      <p class="tr-note">Plan together with colleagues: create your company, invite people, and split into teams (Marketing, Customer Service, …).</p>
+      <label class="field">Company name <input id="co-new-name" maxlength="60" autocomplete="organization"></label>
+      <label class="co-check" id="co-new-dom-row" hidden><input type="checkbox" id="co-new-dom" checked><span id="co-new-dom-text"></span></label>
+      <div class="actions"><button type="submit" class="btn primary">Create company</button></div>
+      <p class="co-empty">Joining your colleagues instead? Open the invite link they sent you.</p>
+    </form>
+    <!-- asked to join, waiting for an admin -->
+    <div class="co-body" id="co-wait">
+      <p class="tr-note" id="co-wait-text"></p>
+      <div class="actions"><button type="button" class="btn" id="co-cancel">Cancel request</button></div>
+    </div>
+    <!-- in one: people and teams -->
+    <div class="co-body" id="co-in">
+      <div class="zoom co-tabs" id="co-tabs" role="group" aria-label="Show">
+        <button data-co="people" aria-pressed="true">People</button>
+        <button data-co="teams" aria-pressed="false">Teams</button>
+      </div>
+      <div class="co-body" id="co-people">
+        <div class="co-invite">
+          <b>Invite people</b>
+          <div class="co-link"><input id="co-link" readonly aria-label="Invite link"><button type="button" class="btn" id="co-copy">Copy link</button></div>
+          <p id="co-invite-note"></p>
+        </div>
+        <div class="co-list" id="co-wait-list"></div>
+        <div class="co-list" id="co-members"></div>
+      </div>
+      <div class="co-body" id="co-teams">
+        <form class="co-add" id="co-team-new"><input id="co-team-name" maxlength="40" placeholder="New team, e.g. Marketing" aria-label="New team name"><button type="submit" class="btn">Add team</button></form>
+        <div class="co-body" id="co-team-list"></div>
+      </div>
+      <form class="co-admin" id="co-admin">
+        <b>Company settings</b>
+        <label class="field">Name <input id="co-name" maxlength="60"></label>
+        <label class="co-check" id="co-dom-row" hidden><input type="checkbox" id="co-dom"><span id="co-dom-text"></span></label>
+        <div class="actions"><button type="submit" class="btn">Save</button><button type="button" class="link subtle" id="co-reset">New invite link</button></div>
+      </form>
+      <div class="co-foot"><button type="button" class="link danger" id="co-leave">Leave company</button></div>
+    </div>
+  </div>
 </dialog>
 
 <dialog id="backup-dlg">
@@ -7208,6 +7301,7 @@ async function startCloud(u) {
   user = u;
   syncAcct();
   loadProfile();
+  loadCompany(true);
   setCloud('saving');
   let rows;
   try { rows = await pullAll(); } catch (e) { setCloud('offline'); setTimeout(() => user && startCloud(user), 20000); return; }
@@ -7287,6 +7381,10 @@ async function signOut(quiet) {
   cloudChannel = null;
   user = null;
   profile = null;
+  co = null;
+  coDomain = null;
+  coChannel?.unsubscribe();
+  coChannel = null;
   await sb.auth.signOut();
   setCloud('off');
   syncAcct();
@@ -7312,6 +7410,9 @@ function syncAcct() {
     document.getElementById('acct-name').textContent = fullName(p) || user.email;
     document.getElementById('acct-user').textContent = p.username ? `@${p.username}` : '';
     document.getElementById('acct-email').textContent = fullName(p) ? user.email : '';
+    document.getElementById('acct-co-text').innerHTML = !co?.me ? 'Work with colleagues: <b>create or join a company</b>'
+      : co.me.role === 'pending' ? `<b>${esc(co.company?.name || 'Company')}</b> · waiting for an admin to let you in`
+      : `<b>${esc(co.company.name)}</b> · ${co.members.filter(m => m.role !== 'pending').length} people${co.me.role === 'admin' ? ' · you’re an admin' : ''}`;
   }
 }
 
@@ -7343,10 +7444,19 @@ async function loadProfile() {
   try { localStorage.setItem(PROFILE_CACHE, JSON.stringify(profile)); } catch (e) {}
   syncAcct();
   // no name yet: ask for one, once nothing else is on screen (the setup steps, a question, the tour)
-  if (!profile?.first_name) {
-    const later = () => { if (user !== u || profile?.first_name) return; if (document.querySelector('dialog[open]') || !tourEl.hidden) return setTimeout(later, 600); openProfile(true); };
-    setTimeout(later, 400);
-  }
+  if (!profile?.first_name) whenFree(() => { if (user === u && !profile?.first_name) openProfile(true); });
+}
+// things that pop up after signing in (the name, joining a company) wait their turn: one at a time, never over
+// another dialog or the tour. fn may return a promise; the next waits for it.
+let freeChain = Promise.resolve();
+function whenFree(fn) {
+  freeChain = freeChain.then(() => new Promise(done => {
+    const go = () => {
+      if (document.querySelector('dialog[open]') || !tourEl.hidden) return setTimeout(go, 600);
+      Promise.resolve().then(fn).catch(e => console.warn(e)).then(done);
+    };
+    setTimeout(go, 400);
+  }));
 }
 function profPaint() {
   paintAv(document.getElementById('prof-av'), { ...profDraft, first_name: document.getElementById('prof-first').value.trim(), last_name: document.getElementById('prof-last').value.trim() });
@@ -7370,6 +7480,9 @@ function openProfile(required = false) {
   if (!p.username) freeUsername(usernameFromEmail(user.email));
   profSay('');
   profPaint();
+  const mine = co?.me && co.me.role !== 'pending' ? co.teams.filter(t => co.tm.some(x => x.team_id === t.id && x.user_id === user.id)) : [];
+  document.getElementById('prof-team-row').hidden = !mine.length;
+  document.getElementById('prof-team').innerHTML = mine.map(t => `<option value="${t.id}"${t.id === co.me.main_team ? ' selected' : ''}>${esc(t.name)}</option>`).join('');
   openDlg(profDlg);
   document.getElementById('prof-first').focus();
 }
@@ -7433,6 +7546,12 @@ document.getElementById('prof-form').addEventListener('submit', async e => {
   if (error) return profSay(error.code === '23505' ? `@${username} is taken. Try another.` : navigator.onLine ? `Couldn’t save: ${error.message}` : 'You’re offline. Try again once you’re back online.', true);
   profile = { ...blankProfile(), ...row };
   try { localStorage.setItem(PROFILE_CACHE, JSON.stringify(profile)); } catch (e) {}
+  const team = document.getElementById('prof-team').value;
+  if (!document.getElementById('prof-team-row').hidden && team && team !== co?.me?.main_team) {
+    const { error: te } = await sb.rpc('set_main_team', { team });
+    if (!te) { co.me.main_team = team; co.members.find(m => m.user_id === user.id).main_team = team; }
+  }
+  if (co) { co.profiles.set(user.id, profile); renderCompany(); }
   syncAcct();
   profRequired = false;
   shut(profDlg);
@@ -7488,12 +7607,13 @@ document.getElementById('auth-form').addEventListener('submit', async e => {
 document.getElementById('open-auth').addEventListener('click', () => openAuth('in'));
 acctBtn.addEventListener('click', () => { setCloud(cloudState); openDlg(acctDlg); });
 document.getElementById('acct-prof').addEventListener('click', () => { shut(acctDlg); openProfile(); });
+document.getElementById('acct-co').addEventListener('click', () => { shut(acctDlg); openCompany(); });
 document.getElementById('acct-backup').addEventListener('click', () => { shut(acctDlg); showBkMsg(''); openDlg(bkDlg); });
 document.getElementById('acct-out').addEventListener('click', () => { shut(acctDlg); signOut(); });
 document.getElementById('onb-signin').addEventListener('click', () => openAuth('in'));
 // the account dialogs close like the others: Esc, the ×, a click outside
 // (the first "What's your name?" can't be dismissed: it closes on Save)
-for (const d of [authDlg, acctDlg, profDlg]) {
+for (const d of [authDlg, acctDlg, profDlg, document.getElementById('co-dlg')]) {
   d.addEventListener('cancel', e => { e.preventDefault(); if (!(d === profDlg && profRequired)) shut(d); });
   let downOut = false;
   const out = e => { const r = d.getBoundingClientRect(); return e.target === d && (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom); };
@@ -7501,11 +7621,236 @@ for (const d of [authDlg, acctDlg, profDlg]) {
   d.addEventListener('click', e => { if (downOut && out(e) && !(d === profDlg && profRequired)) shut(d); downOut = false; });
 }
 
+// ---------- company: colleagues, teams, and joining ----------
+// The company's rows are read here and changed only through the server's functions (dev/supabase.sql), which check
+// who may do what. co = { me, company, members, teams, tm (team members), profiles } or null when not in one.
+const coDlg = document.getElementById('co-dlg'), JOIN_STORE = 'planner.join.v1', CO_SKIP = 'planner.coskip.v1';
+let co = null, coChannel = null, coTab = 'people', coTimer = 0, coRenaming = null, coDomain = null;
+// my email's domain if it's a company's own (gmail.com and the like don't count), asked once per sign-in
+const myDomain = () => (coDomain ||= sb.rpc('my_domain').then(r => r.data || null, () => null));
+// an invite link (…/Planner/?join=CODE) is remembered until the person has signed in
+(() => {
+  const q = new URLSearchParams(location.search), code = q.get('join');
+  if (!code) return;
+  try { localStorage.setItem(JOIN_STORE, code); } catch (e) {}
+  q.delete('join');
+  history.replaceState(null, '', location.pathname + (q.size ? `?${q}` : '') + location.hash);
+})();
+function joinCode() { try { return localStorage.getItem(JOIN_STORE); } catch (e) { return null; } }
+const coSay = (t, bad) => { const m = document.getElementById('co-msg'); m.textContent = t; m.classList.toggle('bad', !!bad); };
+const rpcErr = e => (e ? (navigator.onLine ? e.message : 'You’re offline. Try again once you’re back online.') : '');
+async function loadCompany(first) {
+  const u = user;
+  if (first) coDomain = null;
+  const { data: me, error } = await sb.from('members').select('*').eq('user_id', u.id).maybeSingle();
+  if (user !== u) return;
+  if (error) return console.warn('company:', error.message); // offline, or the tables aren't set up yet
+  if (!me) co = null;
+  else {
+    const { data: company } = await sb.from('companies').select('*').eq('id', me.company_id).maybeSingle();
+    co = { me, company, members: [me], teams: [], tm: [], profiles: new Map(profile ? [[u.id, profile]] : []) };
+    if (me.role !== 'pending') {
+      const [m, t, tm] = await Promise.all(['members', 'teams', 'team_members'].map(tbl => sb.from(tbl).select('*').eq('company_id', me.company_id)));
+      Object.assign(co, { members: m.data || [me], teams: (t.data || []).sort((a, b) => a.created_at.localeCompare(b.created_at)), tm: tm.data || [] });
+      const { data: ps } = await sb.from('profiles').select('*').in('id', co.members.map(x => x.user_id));
+      for (const x of ps || []) co.profiles.set(x.id, x);
+    }
+    if (user !== u) return;
+  }
+  syncAcct();
+  renderCompany();
+  if (first) { coListen(); coInvites(); }
+}
+// changes by colleagues (someone joins, is let in, teams change) arrive live; the company is read again
+function coListen() {
+  coChannel?.unsubscribe();
+  coChannel = sb.channel(`company-${user.id}`);
+  for (const table of ['members', 'teams', 'team_members', 'companies']) coChannel.on('postgres_changes', { event: '*', schema: 'public', table }, () => { clearTimeout(coTimer); coTimer = setTimeout(() => user && loadCompany(), 300); });
+  coChannel.subscribe();
+}
+// after signing in: an invite link that brought them here, or a company on their email's domain
+function coInvites() {
+  const u = user, code = joinCode();
+  if (code) {
+    try { localStorage.removeItem(JOIN_STORE); } catch (e) {}
+    return whenFree(async () => {
+      if (user !== u) return;
+      const { data } = await sb.rpc('company_by_code', { code }), c = data?.[0];
+      if (!c) return ask({ title: 'This invite link doesn’t work', text: 'It may have been replaced by a newer one. Ask your colleague for a new link.', ok: 'OK', danger: false });
+      if (co?.me && co.me.role !== 'pending') {
+        if (co.me.company_id !== c.id) ask({ title: `You’re already in ${co.company.name}`, text: `To join ${c.name}, leave ${co.company.name} first (Account → Company).`, ok: 'OK', danger: false });
+        return;
+      }
+      const yes = await ask({ title: `Join ${c.name}?`, text: c.direct ? 'Your email is on its domain, so you join straight away.' : 'An admin of the company will let you in. You’ll see it here as soon as they do.', ok: c.direct ? 'Join' : 'Ask to join', danger: false });
+      if (yes) await coJoin(code);
+    });
+  }
+  if (co?.me) return;
+  whenFree(async () => {
+    if (user !== u || co?.me) return;
+    const { data } = await sb.rpc('company_for_me'), c = data?.[0];
+    if (!c || readJSON(CO_SKIP)?.includes(c.id)) return;
+    const yes = await ask({ title: `${c.name} is in Planner`, text: 'People with your work email can join it straight away, to plan with your colleagues.', ok: 'Join', danger: false });
+    if (yes) return coJoin(null);
+    try { localStorage.setItem(CO_SKIP, JSON.stringify([...(readJSON(CO_SKIP) || []), c.id])); } catch (e) {}
+  });
+}
+async function coJoin(code) {
+  const { error } = await sb.rpc('join_company', { code });
+  if (error) return ask({ title: 'Couldn’t join', text: rpcErr(error), ok: 'OK', danger: false });
+  await loadCompany();
+  openCompany();
+}
+async function openCompany() {
+  coSay('');
+  coRenaming = null;
+  openDlg(coDlg);
+  renderCompany();
+  if (!co?.me) {
+    document.getElementById('co-new-name').focus();
+    const d = await myDomain();
+    document.getElementById('co-new-dom-row').hidden = !d;
+    document.getElementById('co-new-dom-text').textContent = `Anyone with an @${d} email can join without approval`;
+  }
+}
+const coName = id => { const p = co.profiles.get(id); return p && fullName(p) ? fullName(p) : 'New member'; };
+function faceHTML(id, cls = '') {
+  const p = co?.profiles.get(id) || {}, look = p.avatar ? `background-image:url(&quot;${p.avatar}&quot;)` : `background:${esc(p.color || defaultColor(id))}`;
+  const ini = p.avatar ? '' : ((p.first_name?.[0] || '') + (p.last_name?.[0] || '')).toUpperCase() || '?';
+  return `<span class="face ${cls}" style="${look}" aria-hidden="true">${esc(ini)}</span>`;
+}
+function renderCompany() {
+  if (!coDlg.open) return;
+  const st = !co?.me ? 'new' : co.me.role === 'pending' ? 'wait' : 'in';
+  document.getElementById('co-new').hidden = st !== 'new';
+  document.getElementById('co-wait').hidden = st !== 'wait';
+  document.getElementById('co-in').hidden = st !== 'in';
+  document.getElementById('co-title').textContent = st === 'new' ? 'Company' : co.company?.name || 'Company';
+  if (st === 'wait') document.getElementById('co-wait-text').textContent = `You asked to join ${co.company?.name || 'a company'}. An admin will let you in; you’ll see it here as soon as they do.`;
+  if (st !== 'in') return;
+  const admin = co.me.role === 'admin', c = co.company, uid = user.id;
+  document.querySelectorAll('#co-tabs [data-co]').forEach(b => b.setAttribute('aria-pressed', b.dataset.co === coTab));
+  document.getElementById('co-people').hidden = coTab !== 'people';
+  document.getElementById('co-teams').hidden = coTab !== 'teams';
+  // people
+  document.getElementById('co-link').value = `${location.origin}${location.pathname}?join=${c.invite_code}`;
+  document.getElementById('co-invite-note').textContent = c.domain ? `People with an @${c.domain} email join straight away; anyone else waits until an admin lets them in.` : 'Everyone who opens it waits until an admin lets them in.';
+  const teamOf = m => co.teams.find(t => t.id === m.main_team)?.name;
+  const waiting = co.members.filter(m => m.role === 'pending');
+  document.getElementById('co-wait-list').innerHTML = admin && waiting.length ? `<p class="co-h">Waiting to join</p>` + waiting.map(m => `<div class="co-row">${faceHTML(m.user_id)}
+    <span class="co-who">${esc(coName(m.user_id))}<small>${co.profiles.get(m.user_id)?.username ? `@${esc(co.profiles.get(m.user_id).username)}` : 'asked by invite link'}</small></span>
+    <span class="co-acts"><button type="button" class="link" data-act="approve" data-u="${m.user_id}">Let in</button><button type="button" class="link subtle" data-act="decline" data-u="${m.user_id}">Decline</button></span></div>`).join('') : '';
+  const people = co.members.filter(m => m.role !== 'pending').sort((a, b) => (a.user_id === uid ? -1 : b.user_id === uid ? 1 : coName(a.user_id).localeCompare(coName(b.user_id))));
+  document.getElementById('co-members').innerHTML = `<p class="co-h">People · ${people.length}</p>` + people.map(m => {
+    const p = co.profiles.get(m.user_id), sub = [p?.username && `@${p.username}`, teamOf(m)].filter(Boolean).map(esc).join(' · ');
+    const acts = admin && m.user_id !== uid ? `<span class="co-acts"><button type="button" class="link subtle" data-act="${m.role === 'admin' ? 'unadmin' : 'admin'}" data-u="${m.user_id}">${m.role === 'admin' ? 'Remove admin' : 'Make admin'}</button><button type="button" class="link subtle" data-act="remove" data-u="${m.user_id}">Remove</button></span>` : '';
+    return `<div class="co-row">${faceHTML(m.user_id)}<span class="co-who"><span>${esc(coName(m.user_id))}${m.user_id === uid ? ' <small style="display:inline">(you)</small>' : ''}</span><small>${sub || '&nbsp;'}</small></span>${m.role === 'admin' ? '<span class="co-tag">Admin</span>' : ''}${acts}</div>`;
+  }).join('');
+  // teams
+  document.getElementById('co-team-list').innerHTML = co.teams.map(t => {
+    const ms = co.tm.filter(x => x.team_id === t.id), mine = ms.find(x => x.user_id === uid), manage = admin || mine?.role === 'admin';
+    const outside = people.filter(m => !ms.some(x => x.user_id === m.user_id));
+    const head = coRenaming === t.id ? `<input data-rename="${t.id}" value="${esc(t.name)}" maxlength="40" aria-label="Team name"><button type="button" class="link" data-act="rename-save" data-t="${t.id}">Save</button>`
+      : `<b>${esc(t.name)}</b>${manage ? `<span class="co-acts"><button type="button" class="link subtle" data-act="rename" data-t="${t.id}">Rename</button><button type="button" class="link subtle" data-act="delteam" data-t="${t.id}">Delete</button></span>` : ''}`;
+    return `<div class="co-team"><div class="co-team-head">${head}</div>
+      ${ms.sort((a, b) => coName(a.user_id).localeCompare(coName(b.user_id))).map(x => `<div class="co-row">${faceHTML(x.user_id, 's')}<span class="co-who"><span>${esc(coName(x.user_id))}${x.user_id === uid ? ' <small style="display:inline">(you)</small>' : ''}</span></span>${x.role === 'admin' ? '<span class="co-tag">Team admin</span>' : ''}
+        <span class="co-acts">${manage && x.user_id !== uid ? `<button type="button" class="link subtle" data-act="${x.role === 'admin' ? 'tunadmin' : 'tadmin'}" data-t="${t.id}" data-u="${x.user_id}">${x.role === 'admin' ? 'Remove team admin' : 'Make team admin'}</button>` : ''}${manage || x.user_id === uid ? `<button type="button" class="link subtle" data-act="tremove" data-t="${t.id}" data-u="${x.user_id}">${x.user_id === uid ? 'Leave' : 'Remove'}</button>` : ''}</span></div>`).join('') || '<p class="co-empty">No one yet.</p>'}
+      ${manage && outside.length ? `<div class="co-team-add"><select data-add="${t.id}" aria-label="Add someone to ${esc(t.name)}"><option value="">+ Add someone…</option>${outside.map(m => `<option value="${m.user_id}">${esc(coName(m.user_id))}</option>`).join('')}</select></div>` : ''}</div>`;
+  }).join('') || '<p class="co-empty">No teams yet. Add one above: anyone can, and becomes its admin.</p>';
+  // admin settings
+  document.getElementById('co-admin').hidden = !admin;
+  if (admin && document.activeElement?.id !== 'co-name') document.getElementById('co-name').value = c.name;
+  document.getElementById('co-dom').checked = !!c.domain;
+  myDomain().then(d => {
+    const dom = c.domain || d;
+    document.getElementById('co-dom-row').hidden = !dom;
+    document.getElementById('co-dom-text').textContent = `Anyone with an @${dom} email can join without approval`;
+  });
+}
+// every change: one server function, then the company is read again
+async function coDo(fn, args, okText) {
+  coSay('');
+  const { error } = await sb.rpc(fn, args);
+  if (error) { coSay(rpcErr(error), true); return false; }
+  await loadCompany();
+  if (okText) coSay(okText);
+  return true;
+}
+document.getElementById('co-tabs').addEventListener('click', e => { const b = e.target.closest('[data-co]'); if (b) { coTab = b.dataset.co; coSay(''); renderCompany(); } });
+document.getElementById('co-new').addEventListener('submit', async e => {
+  e.preventDefault();
+  const name = document.getElementById('co-new-name').value.trim();
+  if (!name) return coSay('Type the company’s name.', true);
+  const dom = !document.getElementById('co-new-dom-row').hidden && document.getElementById('co-new-dom').checked;
+  if (await coDo('create_company', { name, use_domain: dom })) coSay('Created. Copy the invite link and send it to your colleagues.');
+});
+document.getElementById('co-cancel').addEventListener('click', () => coDo('leave_company', {}));
+document.getElementById('co-copy').addEventListener('click', async () => {
+  const el = document.getElementById('co-link');
+  try { await navigator.clipboard.writeText(el.value); } catch (e) { el.select(); document.execCommand('copy'); }
+  coSay('Link copied. Send it to your colleagues.');
+});
+document.getElementById('co-reset').addEventListener('click', async () => {
+  if (await ask({ title: 'Make a new invite link?', text: 'The current link stops working. People who already joined stay.', ok: 'New link', danger: false })) coDo('reset_invite', {}, 'New link ready.');
+});
+document.getElementById('co-admin').addEventListener('submit', e => {
+  e.preventDefault();
+  const name = document.getElementById('co-name').value.trim();
+  if (!name) return coSay('Type the company’s name.', true);
+  coDo('update_company', { name, use_domain: !document.getElementById('co-dom-row').hidden && document.getElementById('co-dom').checked }, 'Saved.');
+});
+document.getElementById('co-leave').addEventListener('click', async () => {
+  const alone = co.members.filter(m => m.role !== 'pending').length === 1;
+  if (await ask({ title: `Leave ${co.company.name}?`, text: alone ? 'You’re the last one in it, so the company and its teams are deleted.' : 'You’ll need a new invite to come back. Your own planner stays as it is.', ok: 'Leave' })) coDo('leave_company', {});
+});
+document.getElementById('co-team-new').addEventListener('submit', async e => {
+  e.preventDefault();
+  const el = document.getElementById('co-team-name'), name = el.value.trim();
+  if (!name) return el.focus();
+  if (await coDo('create_team', { name })) el.value = '';
+});
+coDlg.addEventListener('change', e => {
+  const sel = e.target.closest('[data-add]');
+  if (sel?.value) coDo('add_to_team', { team: sel.dataset.add, who: sel.value });
+});
+coDlg.addEventListener('keydown', e => {
+  const inp = e.target.closest('[data-rename]');
+  if (inp && e.key === 'Enter') { e.preventDefault(); coDlg.querySelector(`[data-act="rename-save"][data-t="${inp.dataset.rename}"]`).click(); }
+  if (inp && e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); coRenaming = null; renderCompany(); }
+});
+coDlg.addEventListener('click', async e => {
+  const b = e.target.closest('[data-act]');
+  if (!b) return;
+  const who = b.dataset.u, team = b.dataset.t, name = who && coName(who), tname = team && co.teams.find(t => t.id === team)?.name;
+  switch (b.dataset.act) {
+    case 'approve': return coDo('approve_member', { who }, `${name} is in.`);
+    case 'decline': return coDo('remove_member', { who });
+    case 'admin': return coDo('set_admin', { who, admin: true });
+    case 'unadmin': return coDo('set_admin', { who, admin: false });
+    case 'remove': if (await ask({ title: `Remove ${name} from ${co.company.name}?`, text: 'They lose access to the company and its teams. Their own planner stays theirs.', ok: 'Remove' })) coDo('remove_member', { who }); return;
+    case 'tadmin': return coDo('set_team_admin', { team, who, admin: true });
+    case 'tunadmin': return coDo('set_team_admin', { team, who, admin: false });
+    case 'tremove': return coDo('remove_from_team', { team, who });
+    case 'rename': coRenaming = team; renderCompany(); return coDlg.querySelector(`[data-rename="${team}"]`)?.select();
+    case 'rename-save': {
+      const v = coDlg.querySelector(`[data-rename="${team}"]`).value.trim();
+      if (!v) return;
+      coRenaming = null;
+      return coDo('rename_team', { team, name: v });
+    }
+    case 'delteam': if (await ask({ title: `Delete the ${tname} team?`, text: 'The team goes; its people stay in the company.', ok: 'Delete' })) coDo('delete_team', { team }); return;
+  }
+});
+
 // start: load the cloud library (the planner works without it), pick up a session, follow sign-ins and outs
 const hasSession = () => { try { return Object.keys(localStorage).some(k => /^sb-.*-auth-token$/.test(k)); } catch (e) { return false; } };
 function cloudInit() {
   sb = window.supabase.createClient(SB_URL, SB_KEY, { auth: { flowType: 'pkce', persistSession: true, detectSessionInUrl: true } });
   syncAcct();
+  if (joinCode() && !hasSession()) setTimeout(() => {
+    openAuth('up');
+    document.getElementById('auth-lead').textContent = 'You were invited to plan with your colleagues. Create an account (or sign in) to join them.';
+  }, 300);
   sb.auth.onAuthStateChange((event, session) => {
     if (event === 'PASSWORD_RECOVERY') return setTimeout(() => openAuth('reset'), 0);
     const u = session?.user || null;
@@ -7577,7 +7922,7 @@ addEventListener('focus', checkNewDay);
 
 showView(['campaigns', 'tasks', 'calendar', 'notes'].includes(location.hash.slice(1)) ? location.hash.slice(1) : 'timeline');
 document.getElementById('ex-banner').hidden = !hasExample();
-if (FIRST_VISIT && !hasSession()) onbStart(); // (signed in on a new computer: the account's planner comes down instead)
+if (FIRST_VISIT && !hasSession() && !joinCode()) onbStart(); // (signed in on a new computer: the account's planner comes down instead)
 </script>
 </body>
 </html>
