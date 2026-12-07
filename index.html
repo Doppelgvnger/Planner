@@ -51,8 +51,9 @@
     --ease-spring: cubic-bezier(.34, 1.4, .6, 1); /* settling into place, with a little overshoot */
     --ease-glide: cubic-bezier(.2, .8, .2, 1);    /* moving / morphing to a new place */
     --ease-fold: cubic-bezier(.4, 0, .2, 1);      /* height folding in and out */
-    --dur-fold: .34s;
-    --dur-move: .52s;
+    --ease-out: cubic-bezier(.23, 1, .32, 1);     /* entering and leaving: starts at once, lands softly */
+    --dur-fold: .28s;
+    --dur-move: .4s;
     --dur-enter: .24s; /* something appearing in place */
     --dur-leave: .2s;  /* something going away */
 
@@ -158,8 +159,9 @@
   .controls { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
   .btn {
     border: 1px solid var(--line); background: var(--surface); border-radius: 10px;
-    padding: 8px 14px; font-weight: 500; cursor: pointer; white-space: nowrap; transition: background .15s, border-color .15s;
+    padding: 8px 14px; font-weight: 500; cursor: pointer; white-space: nowrap; transition: background .15s, border-color .15s, transform .16s var(--ease-out);
   }
+  .btn:active:not(:disabled) { transform: scale(.97); } /* the button answers the press */
   .btn:hover { border-color: var(--line-strong); background: var(--surface-2); }
   .btn.icon { width: 36px; padding: 8px 0; text-align: center; }
   .btn.primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
@@ -387,17 +389,24 @@
   html:has(dialog[open]) { overflow: hidden; }
   dialog { overscroll-behavior: contain; }
   /* every dialog rises in and sinks out with its backdrop (openDlg / shut) */
-  dialog[open] { animation: dlg-in var(--dur-enter) ease-out; }
-  dialog[open]::backdrop { animation: dlg-fade-in var(--dur-enter) ease-out; }
-  dialog.closing { animation: dlg-out var(--dur-leave) ease-in forwards; }
-  dialog.closing::backdrop { animation: dlg-fade-out var(--dur-leave) ease-in forwards; }
+  dialog[open] { animation: dlg-in var(--dur-enter) var(--ease-out); }
+  dialog[open]::backdrop { animation: dlg-fade-in var(--dur-enter) var(--ease-out); }
+  dialog.closing { animation: dlg-out var(--dur-leave) var(--ease-out) forwards; }
+  dialog.closing::backdrop { animation: dlg-fade-out var(--dur-leave) var(--ease-out) forwards; }
   @keyframes dlg-in { from { opacity: 0; transform: translateY(10px) scale(.97); } }
   @keyframes dlg-out { to { opacity: 0; transform: translateY(6px) scale(.97); } }
   @keyframes dlg-fade-in { from { opacity: 0; } }
   @keyframes dlg-fade-out { to { opacity: 0; } }
   @media (prefers-reduced-motion: reduce) {
     dialog[open], dialog[open]::backdrop, dialog.closing, dialog.closing::backdrop { animation: none; }
+    /* fades and colour changes stay, movement goes */
+    *, ::before, ::after { transition-property: opacity, color, background-color, border-color, box-shadow !important; }
   }
+  /* the parts the browser draws, in the planner's colours */
+  ::selection { background: var(--accent-soft); color: var(--ink); }
+  input, textarea, [contenteditable="true"] { caret-color: var(--accent); }
+  :root { scrollbar-color: var(--ctl-strong) transparent; }
+  button:focus-visible, a:focus-visible, summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
   form { padding: 24px; display: grid; gap: 16px; }
   dialog h2 { margin: 0; font-size: 18px; font-weight: 600; }
   /* close button: pinned top-right while the dialog scrolls; negative bottom margin keeps it out of the layout */
@@ -557,7 +566,7 @@
     background: var(--surface); color: var(--ink); box-shadow: inset 3px 0 0 var(--c-edge), var(--shadow);
     transition: transform .22s var(--ease-spring); will-change: transform;
   }
-  .past-card:hover { transform: translateY(-2px); }
+  @media (hover: hover) and (pointer: fine) { .past-card:hover { transform: translateY(-2px); } }
   .pc-name { font-weight: 600; overflow-wrap: anywhere; }
   .pc-meta { font-size: 12px; color: var(--ink-2); }
   .pc-tasks { display: flex; align-items: center; gap: 8px; margin-top: 6px; font-size: 12px; color: var(--ink-3); }
@@ -1160,6 +1169,7 @@
   .cal-day.out { background: var(--surface-2); }
   .cal-day:hover { background: var(--bg); }
   .cal-num { align-self: flex-start; min-width: 22px; padding: 1px 5px; border-radius: 999px; text-align: center; font-size: 12px; font-weight: 500; color: var(--ink-2); }
+  .cal-num, .cal-col-num { font-variant-numeric: tabular-nums; }
   .cal-day.out .cal-num { color: var(--ink-3); }
   .cal-day.today .cal-num, .cal-col.today .cal-col-num { background: var(--today); color: var(--on-today); font-weight: 600; }
   .cal-items { display: flex; flex-direction: column; gap: 3px; min-height: 0; }
@@ -3412,6 +3422,15 @@ const campaignOptions = (cid, sub = '') => [general, ...activeOrder(), ...campai
 
 // ---------- motion: tasks glide to their new place; going down they fall and bounce, going up they spring ----------
 const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+// reduced motion: every animation keeps its fade and drops its movement (the change itself lands at once)
+if (reduceMotion) {
+  const animate = Element.prototype.animate, MOVING = /^(transform|translate|scale|rotate|left|top|width|height|clipPath|margin|padding)/;
+  Element.prototype.animate = function (frames, opts) {
+    if (!Array.isArray(frames)) return animate.call(this, frames, opts);
+    const kept = frames.map(f => Object.fromEntries(Object.entries(f).filter(([k]) => !MOVING.test(k))));
+    return kept.some(f => 'opacity' in f) ? animate.call(this, kept, opts) : animate.call(this, [], 0);
+  };
+}
 // run fn once the pointer press in progress (if any) has finished and its click has landed. Used where losing focus
 // changes the layout: doing it at once would move things under the pointer and the click would miss.
 let pointerIsDown = false;
@@ -3446,8 +3465,8 @@ const MOTION = {
   glide: cssVar('--ease-glide'),
   fold: { duration: parseFloat(cssVar('--dur-fold')) * 1000, easing: cssVar('--ease-fold') }, // height in / out
   move: { duration: parseFloat(cssVar('--dur-move')) * 1000, easing: cssVar('--ease-glide') }, // FLIP moves, morphs
-  enter: { duration: parseFloat(cssVar('--dur-enter')) * 1000, easing: 'ease-out' }, // something appearing in place
-  leave: { duration: parseFloat(cssVar('--dur-leave')) * 1000, easing: 'ease-in' },  // something going away from where it was
+  enter: { duration: parseFloat(cssVar('--dur-enter')) * 1000, easing: cssVar('--ease-out') }, // something appearing in place
+  leave: { duration: parseFloat(cssVar('--dur-leave')) * 1000, easing: cssVar('--ease-out') }, // something going away from where it was
 };
 const SPRING = MOTION.spring;
 // show or hide a block by folding its height (the standard fold), e.g. the parts of a form that open and close.
@@ -6348,9 +6367,9 @@ function showView(view) {
   const changed = currentView && currentView !== view;
   currentView = view;
   document.querySelectorAll('.view').forEach(v => v.hidden = v.id !== `view-${view}`);
-  // the new tab's page rises in (not on first load)
+  // the new tab's page fades in (not on first load): a short fade, no slide, since tabs switch many times a day
   if (changed && !reduceMotion) {
-    document.getElementById(`view-${view}`).animate([{ opacity: 0, transform: 'translateY(8px)' }, { opacity: 1, transform: 'none' }], MOTION.enter);
+    document.getElementById(`view-${view}`).animate([{ opacity: 0, offset: 0 }], { ...MOTION.enter, duration: 160 });
   }
   document.querySelectorAll('.tab[data-view]').forEach(t =>
     t.dataset.view === view ? t.setAttribute('aria-current', 'page') : t.removeAttribute('aria-current'));
