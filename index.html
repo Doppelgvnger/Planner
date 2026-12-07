@@ -748,9 +748,9 @@
   .t-ghost {
     position: fixed; z-index: 1000; margin: 0; list-style: none; pointer-events: none; background: var(--surface);
     box-shadow: 0 2px 6px rgba(var(--sh), .08); transition: transform .18s ease-out, box-shadow .18s ease-out;
+    will-change: transform, translate; /* moves with translate (moveGhost / landGhost), lifts with transform */
   }
   .t-ghost.lifted { transform: rotate(1.5deg) scale(1.03); box-shadow: 0 18px 40px rgba(var(--sh), .22); cursor: grabbing; }
-  .t-ghost.dropping { transition: left .26s var(--ease-spring), top .26s var(--ease-spring), transform .2s, box-shadow .2s; }
   .t-add-btn { width: 100%; border: 0; border-radius: 8px; padding: 8px; background: none; text-align: left; font-size: 14px; color: var(--ink-3); cursor: pointer; }
   .t-add-btn:hover { background: var(--bg); color: var(--accent); }
 
@@ -1237,13 +1237,9 @@
     position: absolute; inset: 0; pointer-events: none;
     filter: url(#tk-goo) drop-shadow(0 0 1px rgba(var(--sh), .16)) drop-shadow(0 8px 20px rgba(var(--sh), .06));
   }
-  .tk-bg div {
-    position: absolute; background: var(--surface); border-radius: var(--radius);
-    transition: left .3s, top .3s, width .3s, height .3s; transition-timing-function: var(--ease-glide);
-  }
-  .tk-wrap.merging .tk-bg div { transition-duration: .7s; transition-timing-function: cubic-bezier(.5, 0, .3, 1); }
-  .tk-bg.still div, .tk-bg .tk-bridge { transition: none; }
-  .tk-bg .tk-bridge { border-radius: 50%; transform: scale(0); }
+  /* the panel shapes move and resize by transform only (shapeTo); the goo filter re-rounds their corners */
+  .tk-bg div { position: absolute; background: var(--surface); border-radius: var(--radius); transform-origin: 0 0; will-change: transform; }
+  .tk-bg .tk-bridge { border-radius: 50%; transform: scale(0); transform-origin: center; }
   .tk-panel { position: relative; padding: 14px; }
   .tk-main { display: grid; grid-template-columns: 176px 330px; gap: 14px; }
   .tk-gen { width: 358px; } /* rows as wide as the main list, so they keep their size moving across */
@@ -1279,7 +1275,7 @@
   .tk-head .zoom[hidden] { display: none; }
   .tk-row.placeholder { background: var(--accent-soft); outline: 1.5px dashed var(--accent); outline-offset: -1.5px; }
   .tk-row.placeholder > * { visibility: hidden; }
-  .tk-ghost { position: fixed; z-index: 1000; margin: 0; pointer-events: none; background: var(--surface); border-radius: 10px; transition: transform .18s ease-out, box-shadow .18s ease-out; }
+  .tk-ghost { position: fixed; z-index: 1000; margin: 0; pointer-events: none; background: var(--surface); border-radius: 10px; transition: transform .18s ease-out, box-shadow .18s ease-out; will-change: transform, translate; }
   .tk-ghost.lifted { transform: rotate(1deg) scale(1.02); box-shadow: 0 16px 36px rgba(var(--sh), .22); }
   .tk-addbar { display: flex; align-items: center; gap: 6px; border: 1px dashed var(--line-strong); border-radius: 10px; padding: 2px 4px 2px 10px; }
   .tk-addbar:focus-within { border-style: solid; border-color: var(--accent); }
@@ -2681,6 +2677,25 @@ function pixelPath(dx, dy, duration) {
   }
   return frames;
 }
+// drag ghosts (board and Tasks tab): the ghost keeps the box it was picked up in (left / top, set once) and follows the
+// pointer with the translate property, in whole pixels, so its text never sits between pixels. Its transform is left
+// to the lift (rotate + scale), which eases off on its own while the ghost lands.
+function moveGhost(g, x, y) {
+  g.tx = Math.round(x - parseFloat(g.style.left));
+  g.ty = Math.round(y - parseFloat(g.style.top));
+  g.style.translate = `${g.tx}px ${g.ty}px`;
+}
+// the ghost lands on its slot: the spring sampled per frame and rounded (like pixelPath), the last frame exactly on it
+function landGhost(g, to, duration = 260) {
+  g.classList.remove('lifted');
+  const ease = landGhost.ease || (landGhost.ease = bezierEase(MOTION.spring)), n = Math.max(2, Math.round(duration / 16)), frames = [];
+  const x0 = g.tx || 0, y0 = g.ty || 0, x1 = to.left - parseFloat(g.style.left), y1 = to.top - parseFloat(g.style.top);
+  for (let i = 0; i <= n; i++) {
+    const q = ease(i / n), x = i === n ? x1 : Math.round(x0 + (x1 - x0) * q), y = i === n ? y1 : Math.round(y0 + (y1 - y0) * q);
+    frames.push({ translate: `${x}px ${y}px`, offset: i / n, easing: 'steps(1, end)' });
+  }
+  return g.animate(frames, { duration, fill: 'forwards' }).finished;
+}
 const barKey = b => `${b.closest('.track').dataset.seg}|${b.dataset.id}|${b.dataset.lg ? 'lg' : b.dataset.sub || 'main'}`;
 function morphTimeline(update) {
   if (reduceMotion || document.getElementById('view-timeline').hidden) return update();
@@ -3637,13 +3652,13 @@ cboard.addEventListener('pointerdown', e => {
   requestAnimationFrame(() => ghost.classList.add('lifted'));
   row.classList.add('placeholder');
   handle.setPointerCapture(e.pointerId);
+  getSelection()?.removeAllRanges();
   tdrag = { handle, row, ghost, t: taskOf(row), dx: e.clientX - r.left, dy: e.clientY - r.top };
 });
 window.addEventListener('pointermove', e => {
   if (!tdrag) return;
   const { ghost, row, t } = tdrag;
-  ghost.style.left = `${e.clientX - tdrag.dx}px`;
-  ghost.style.top = `${e.clientY - tdrag.dy}px`;
+  moveGhost(ghost, e.clientX - tdrag.dx, e.clientY - tdrag.dy);
   // nudge the board sideways when dragging near its edges, to reach off-screen campaigns
   const b = cboard.getBoundingClientRect();
   if (e.clientX > b.right - 60) cboard.scrollLeft += 14;
@@ -3660,7 +3675,7 @@ window.addEventListener('pointermove', e => {
   }
   if (row.parentNode !== list || row.nextElementSibling !== before) withFlip(() => list.insertBefore(row, before), true);
 });
-function endTaskDrag() {
+function endBoardDrag() {
   if (!tdrag) return;
   const { row, ghost, t } = tdrag;
   tdrag = null;
@@ -3682,14 +3697,10 @@ function endTaskDrag() {
   };
   if (reduceMotion) return finish();
   // drop: the lifted card settles into its slot
-  const to = row.getBoundingClientRect();
-  ghost.classList.remove('lifted');
-  ghost.classList.add('dropping');
-  Object.assign(ghost.style, { left: `${to.left}px`, top: `${to.top}px` });
-  setTimeout(finish, 260);
+  landGhost(ghost, row.getBoundingClientRect()).then(finish);
 }
-window.addEventListener('pointerup', endTaskDrag);
-window.addEventListener('pointercancel', endTaskDrag);
+window.addEventListener('pointerup', endBoardDrag);
+window.addEventListener('pointercancel', endBoardDrag);
 
 // ---------- task dialog: edits go into a draft and only land on Save ----------
 const tdDlg = document.getElementById('task-dlg'), tdForm = document.getElementById('task-form');
@@ -5401,14 +5412,30 @@ const tkBg = $tk('tk-bg'), bgMain = $tk('tk-bg-main'), bgGen = $tk('tk-bg-gen'),
 function syncTkBg(animate = true) {
   if (!tkWrap.offsetParent) return; // tab not shown
   const w = tkWrap.getBoundingClientRect(), m = tkMain.getBoundingClientRect(), b = tkMerge.getBoundingClientRect();
-  const put = (el, l, t, wd, h) => Object.assign(el.style, { left: `${l - w.left}px`, top: `${t - w.top}px`, width: `${wd}px`, height: `${h}px` });
-  tkBg.classList.toggle('still', !animate);
-  put(bgMain, m.left, m.top, m.width, m.height);
-  const cx = b.left + b.width / 2, cy = b.top + b.height / 2;
-  if (tkv.merged) put(bgGen, cx, cy, 0, 0);
-  else { const g = tkGen.getBoundingClientRect(); put(bgGen, g.left, g.top, g.width, g.height); }
-  put(bridge, cx - 36, cy - 52, 72, 104);
-  if (!animate) { tkBg.offsetWidth; tkBg.classList.remove('still'); } // apply instantly, then animate again from here on
+  const cx = b.left + b.width / 2 - w.left, cy = b.top + b.height / 2 - w.top, g = !tkv.merged && tkGen.getBoundingClientRect();
+  shapeTo(bgMain, w, [m.left - w.left, m.top - w.top, m.width, m.height], animate);
+  shapeTo(bgGen, w, g ? [g.left - w.left, g.top - w.top, g.width, g.height] : [cx, cy, 0, 0], animate);
+  Object.assign(bridge.style, { left: `${cx - 36}px`, top: `${cy - 52}px`, width: '72px', height: '104px' });
+}
+// A panel shape goes to its new box by transform alone. Its real box is set once, to where it ends up, and it moves
+// from wherever it is on screen right now, so a change in the middle of a merge carries on from there instead of
+// jumping. A shape with no size (General merged away) keeps its last box and shrinks into the point.
+function shapeTo(el, w, [l, t, wd, h], animate) {
+  const key = [l, t, wd, h].map(Math.round).join();
+  if (el.dataset.box === key && animate) return; // same target: let a running move finish undisturbed
+  const now = el.getBoundingClientRect(), placed = !!el.dataset.box;
+  el.dataset.box = key;
+  el.getAnimations().forEach(a => a.cancel());
+  const px = v => `${v}px`, base = () => ['left', 'top', 'width', 'height'].map(k => parseFloat(el.style[k]) || 0);
+  let end = 'none';
+  if ((wd > 0 && h > 0) || !base()[2]) Object.assign(el.style, { left: px(l), top: px(t), width: px(wd), height: px(h) });
+  else end = `translate(${l - base()[0]}px, ${t - base()[1]}px) scale(0)`;
+  el.style.transform = end;
+  if (!animate || !placed || reduceMotion) return;
+  const [bl, bt, bw, bh] = base();
+  const from = `translate(${now.left - w.left - bl}px, ${now.top - w.top - bt}px) scale(${now.width / (bw || 1)}, ${now.height / (bh || 1)})`;
+  el.animate([{ transform: from }, { transform: end }], tkWrap.classList.contains('merging')
+    ? { duration: 700, easing: 'cubic-bezier(.5, 0, .3, 1)' } : { duration: 300, easing: MOTION.glide });
 }
 new ResizeObserver(() => syncTkBg()).observe(tkMain);
 new ResizeObserver(() => syncTkBg()).observe(tkGen);
@@ -5598,8 +5625,7 @@ window.addEventListener('pointermove', e => {
     Object.assign(d, { started: true, dy: e.clientY - r.top, dx: e.clientX - r.left });
   }
   e.preventDefault();
-  d.ghost.style.left = `${e.clientX - d.dx}px`;
-  d.ghost.style.top = `${e.clientY - d.dy}px`;
+  moveGhost(d.ghost, e.clientX - d.dx, e.clientY - d.dy);
   // only its own group's rows make room; it can't leave the group
   const sibs = [...d.list.querySelectorAll('.tk-row:not(.done):not(.placeholder)')].filter(el => tkGroupOf(el) === d.group);
   if (!sibs.length) return;
@@ -5613,7 +5639,7 @@ window.addEventListener('pointermove', e => {
     if (dy) el.animate(pixelPath(0, dy, 180), 180);
   }
 });
-function endTaskDrag() {
+function endTkDrag() {
   if (!tkDrag) return;
   const d = tkDrag;
   tkDrag = null;
@@ -5631,13 +5657,10 @@ function endTaskDrag() {
     renderTasks();
   };
   if (reduceMotion) return finish();
-  const to = d.row.getBoundingClientRect();
-  d.ghost.classList.remove('lifted');
-  d.ghost.animate([{ left: d.ghost.style.left, top: d.ghost.style.top }, { left: `${Math.round(to.left)}px`, top: `${Math.round(to.top)}px` }], { duration: 260, easing: SPRING, fill: 'forwards' })
-    .finished.then(finish);
+  landGhost(d.ghost, d.row.getBoundingClientRect()).then(finish);
 }
-window.addEventListener('pointerup', endTaskDrag);
-window.addEventListener('pointercancel', endTaskDrag);
+window.addEventListener('pointerup', endTkDrag);
+window.addEventListener('pointercancel', endTkDrag);
 
 // ---------- the editor: changes land right away ----------
 let saveTimer = null;
