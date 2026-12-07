@@ -3667,8 +3667,11 @@ window.addEventListener('pointermove', e => {
   if (!col) return;
   // the list under the pointer: the campaign's own or an expanded sub-campaign's; elsewhere in the column, its own
   const list = hit.closest('.tasks') || hit.closest('.sub-sec')?.querySelector('.tasks') || col.querySelector('.tasks');
-  let before = null; // done tasks always go to the bottom of the target list
-  if (!t.done) {
+  let before;
+  if (t.done) {
+    // done tasks are listed in the order they were done, so it can only go to that spot (in its own list: where it is)
+    before = [...list.querySelectorAll('.task.done:not(.placeholder)')].find(el => taskOf(el).doneAt > t.doneAt) || null;
+  } else {
     before = [...list.querySelectorAll('.task:not(.done):not(.placeholder)')]
       .find(el => { const r = el.getBoundingClientRect(); return e.clientY < r.top + r.height / 2; })
       || list.querySelector('.add-row');
@@ -3680,21 +3683,20 @@ function endBoardDrag() {
   const { row, ghost, t } = tdrag;
   tdrag = null;
   dragEndedAt = performance.now();
-  const finish = () => {
-    ghost.remove();
-    const src = campaignOfTask(t), dst = campaigns.find(c => c.id === row.closest('.ccol').dataset.id);
-    src.tasks = src.tasks.filter(x => x !== t);
-    if (src !== dst) t.segments = t.segments.filter(s => dst.segments.includes(s));
-    if (row.parentNode.dataset.sub) t.sub = row.parentNode.dataset.sub; else delete t.sub;
-    if (t.done) dst.tasks.push(t);
-    else {
-      // the new open order is exactly what's on screen now
-      const ids = [...row.parentNode.querySelectorAll('.task:not(.done)')].map(el => el.dataset.tid);
-      const pool = [...dst.tasks, t];
-      dst.tasks = [...ids.map(id => pool.find(x => x.id === id)), ...dst.tasks.filter(x => !ids.includes(x.id))];
-    }
-    commit();
-  };
+  // the move is saved on release (so nothing that redraws during the landing can undo it); the board redraws after
+  const src = campaignOfTask(t), dst = campaigns.find(c => c.id === row.closest('.ccol').dataset.id);
+  src.tasks = src.tasks.filter(x => x !== t);
+  if (src !== dst) t.segments = t.segments.filter(s => dst.segments.includes(s));
+  if (row.parentNode.dataset.sub) t.sub = row.parentNode.dataset.sub; else delete t.sub;
+  if (t.done) dst.tasks.push(t);
+  else {
+    // the new open order is exactly what's on screen now
+    const ids = [...row.parentNode.querySelectorAll('.task:not(.done)')].map(el => el.dataset.tid);
+    const pool = [...dst.tasks, t];
+    dst.tasks = [...ids.map(id => pool.find(x => x.id === id)), ...dst.tasks.filter(x => !ids.includes(x.id))];
+  }
+  save();
+  const finish = () => { ghost.remove(); commit(); };
   if (reduceMotion) return finish();
   // drop: the lifted card settles into its slot
   landGhost(ghost, row.getBoundingClientRect()).then(finish);
@@ -5646,20 +5648,22 @@ function endTkDrag() {
   if (!d.started) return;
   dragEndedAt = performance.now();
   document.body.style.userSelect = '';
-  const finish = () => {
-    d.ghost.remove();
-    // the group's tasks take their new order in the slots they held in the campaign's list
-    const c = campaignOfTask(taskByTid(d.row.dataset.tid));
-    const order = [...d.list.querySelectorAll('.tk-row')].filter(el => tkGroupOf(el) === d.group && !el.classList.contains('done')).map(el => taskByTid(el.dataset.tid));
-    const slots = order.map(t => c.tasks.indexOf(t)).sort((a, b) => a - b);
-    slots.forEach((at, i) => { c.tasks[at] = order[i]; });
-    save();
-    renderTasks();
-  };
+  // the group's tasks take their new order in the slots they held in the campaign's list; saved on release, so
+  // nothing that redraws during the landing can undo it
+  const c = campaignOfTask(taskByTid(d.row.dataset.tid));
+  const order = [...d.list.querySelectorAll('.tk-row')].filter(el => tkGroupOf(el) === d.group && !el.classList.contains('done')).map(el => taskByTid(el.dataset.tid));
+  const slots = order.map(t => c.tasks.indexOf(t)).sort((a, b) => a - b);
+  slots.forEach((at, i) => { c.tasks[at] = order[i]; });
+  save();
+  const finish = () => { d.ghost.remove(); renderTasks(); };
   if (reduceMotion) return finish();
   landGhost(d.ghost, d.row.getBoundingClientRect()).then(finish);
 }
 window.addEventListener('pointerup', endTkDrag);
+// after a drag, Firefox fires a click on the row under the pointer; swallow it (picking a row redraws the list)
+tkWrap.addEventListener('click', e => {
+  if (performance.now() - dragEndedAt < 400) { e.stopPropagation(); e.preventDefault(); }
+}, true);
 window.addEventListener('pointercancel', endTkDrag);
 
 // ---------- the editor: changes land right away ----------
@@ -7283,13 +7287,18 @@ async function push() {
 addEventListener('online', () => schedulePush(0));
 addEventListener('offline', () => { if (user) setCloud('offline'); });
 
+// the same data whatever order its fields are in (Postgres keeps jsonb fields sorted, not in the order we wrote them)
+const sortedJSON = s => { try { return JSON.stringify(JSON.parse(s), (k, v) => (v && typeof v === 'object' && !Array.isArray(v)
+  ? Object.fromEntries(Object.keys(v).sort().map(x => [x, v[x]])) : v)); } catch (e) { return s; } };
+const sameJSON = (a, b) => sortedJSON(a) === sortedJSON(b);
 // cloud data into this browser: only keys with no unsent changes; the tab redraws as if another tab had saved
 function applyCloud(rows, replace) {
   const next = cloudToLocal(rows), changed = [];
   for (const k of CLOUD_KEYS) {
     if (!replace && cloud.dirty.includes(k)) continue;
-    const v = k in next ? next[k] : null;
-    if (localStorage.getItem(k) === v || (v === null && !replace)) continue;
+    const v = k in next ? next[k] : null, was = localStorage.getItem(k);
+    if (was === v || (v === null && !replace)) continue;
+    if (v !== null && was !== null && sameJSON(was, v)) continue; // (our own save coming back: only the field order differs)
     try { if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) { continue; }
     changed.push(k);
   }
@@ -7912,7 +7921,7 @@ else {
 // another tab of the app saved: take its data, so this tab's next save doesn't wipe those changes out.
 // Open editors hold the old objects, so they're found again by id.
 function syncFromOtherTab() {
-  if (tdrag || cdrag) return setTimeout(syncFromOtherTab, 500); // mid-drag: wait for the drop
+  if (tdrag || cdrag || tkDrag) return setTimeout(syncFromOtherTab, 500); // mid-drag: wait for the drop
   campaigns = load();
   general.tasks = loadGeneral();
   trash = loadTrash();
