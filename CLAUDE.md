@@ -1,9 +1,9 @@
 # Planner
-Campaign planner for the user's girlfriend (marketing project manager, uses it on a Mac in a browser tab). UI in English; the user writes in Russian. Single-file HTML/CSS/JS (`index.html`), no build, no backend. Git repo `Doppelgvnger/Planner`, branch `main`, lives in `H:\GIT\Planner` (`H:\Claude Code\Projects\Planner` is a junction to it).
+Campaign planner for the user's girlfriend (marketing project manager, uses it on a Mac in a browser tab). UI in English; the user writes in Russian. Single-file HTML/CSS/JS (`index.html`), no build, no backend. Git repo `Doppelgvnger/Planner`, branch `main`, lives in `~/GIT/Planner` (`~/Claude Code/Projects/Planner` is a symlink to it).
 
 ## Run / deploy
 - Live: https://doppelgvnger.github.io/Planner/ — GitHub Pages from `main` root; `git push` deploys in ~1 min.
-- Local: open `index.html` (works from `file://`). Test in headless Firefox with a temp profile: `firefox -headless -no-remote -profile <tmp> --window-size=W,H --screenshot out.png <url>`; seed data by injecting a `<script>` that writes localStorage into a scratch copy.
+- Local: open `index.html` (works from `file://`). Test in headless Firefox with a temp profile (on the Mac `firefox` = `/Applications/Firefox.app/Contents/MacOS/firefox`): `firefox -headless -no-remote -profile <tmp> --window-size=W,H --screenshot out.png <url>`; seed data by injecting a `<script>` that writes localStorage into a scratch copy.
 
 ## Workflow
 - Bigger features: propose a plan in Russian, wait for the user's "green light", then build. Small fixes: just do them.
