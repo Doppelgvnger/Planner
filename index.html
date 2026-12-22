@@ -1398,8 +1398,8 @@
   .pet-mon .br { animation: pet-breathe 3.4s ease-in-out infinite; }
   .pet-btn .pet-mon .br, .pet-btn .pet-mon.egg .br { animation: none; }
   @keyframes pet-breathe { 50% { transform: scale(1.03, .97); } }
-  .pet-mon.full .br { animation-name: pet-full; }
-  @keyframes pet-full { 0%, 100% { transform: scale(1.06, .96); } 50% { transform: scale(1.09, .93); } }
+  .pet-mon .br { transition: scale .5s var(--ease-out); }
+  .pet-mon.full .br { scale: 1.05 .98; }
   .pet-mon.sleep .br { animation-duration: 5.5s; }
   /* the blink is drawn frames (a little, half, closed), one shown at a time; closed eyes are also joy */
   .pet-mon[data-blink="bq"] .bq, .pet-mon[data-blink="bh"] .bh, .pet-mon[data-blink="bc"] .bc, .pet-mon.joy .bc { opacity: 1; }
@@ -2453,7 +2453,7 @@
       : m === 'sad' ? st('M-15 11L-10 5L-5 8L0 2L5 8L10 5L15 11', l, 4) : [-11, -4, 4, 11].map(x => bite(FACE.sleep.at, x, 3.4, 6.5)).join('') + line(m, l) },
     { name: 'Все зубы', d: (l, c, m) => m === 'happy' ? teethBand('M-30 0Q0 9 30 0Q30 22 0 23Q-30 22-30 0Z', 'M-18 0V24M-6 0V24M6 0V24M18 0V24M-30 10Q0 19 30 10', l)
       : m === 'sad' ? teethBand('M-16 14Q-16 1 0 0Q16 1 16 14Q0 7-16 14Z', 'M-8 0V18M0 0V18M8 0V18', l) : teethBand('M-20 0Q0 8 20 0Q18 15 0 16Q-18 15-20 0Z', 'M-10 0V18M0 0V18M10 0V18', l) },
-    { name: 'Язык наружу', d: (l, c, m) => m === 'sad' ? line(m, l) : lick(m === 'happy' ? 7 : 4, FACE[m].at, m === 'happy' ? 20 : 17) + line(m, l) },
+    { name: 'Язык наружу', d: (l, c, m) => m === 'sad' ? line(m, l) : `<g class="tongue">${lick(m === 'happy' ? 7 : 4, FACE[m].at, m === 'happy' ? 20 : 17)}</g>` + line(m, l) },
     { name: 'Два зубика', d: (l, c, m) => { const F = FACE[m].at, w = m === 'happy' ? 8.5 : 6.5, a = F(w), o = F(0), h = m === 'happy' ? 12 : 9; return `<path d="M${-w} ${f(a)}L-.4 ${f(o)}V${f(o + h)}Q${-w / 2} ${f(o + h + 2)} ${-w} ${f(o + h - 1)}ZM.4 ${f(o)}L${w} ${f(a)}V${f(o + h - 1)}Q${w / 2} ${f(o + h + 2)} .4 ${f(o + h)}Z" fill="${W}" stroke="${l}" stroke-width="1.6"/>` + line(m, l); } },
     { name: 'Один клык', d: (l, c, m) => { const x = { happy: 11, sad: 6, sleep: 9 }[m]; return bite(FACE[m].at, x, m === 'happy' ? 5.2 : 3.6, m === 'happy' ? 14 : 9) + line(m, l); } }
   ];
@@ -2466,7 +2466,7 @@
   ];
 
   // ---------- limbs ----------
-  const POSE = { wave: [30, 14, 36, -26], up: [34, 0, 27, -56], out: [18, 10, 40, 2], down: [30, 6, 23, 40], hold: [22, 20, 34, 2], hug: [15, 17, -10, 27] };
+  const POSE = { wave: [30, 14, 36, -26], up: [34, 0, 27, -56], out: [18, 10, 40, 2], down: [30, 6, 23, 40], hug: [15, 17, -10, 27] };
   const ARMS = [
     { name: 'Лапы с когтями', w: 14, tone: 'limb', hand: c => `<circle cy="-5" r="11" fill="${c.limb}"/>` + [-32, 0, 32].map(a => `<g transform="rotate(${a})"><path d="M0-6V-17" stroke="${c.limb}" stroke-width="8" stroke-linecap="round"/><path d="M-3.4-19Q0-30 3.4-19Z" fill="${BONE}"/></g>`).join('') },
     { name: 'Макаронины', w: 7, tone: 'limb2', long: 1.12, hand: c => `<circle cy="-4" r="6.5" fill="${c.limb2}"/><path d="M0-4L-13-12M0-4L-6-21M0-4L4-22M0-4L13-15" stroke="${c.limb2}" stroke-width="5" stroke-linecap="round"/>` },
@@ -2492,15 +2492,6 @@
     { name: 'Гребень', d: (b, cx, cy, c, p) => { let s = ''; for (let a = -84; a <= 84; a += 21) { const q = p[Math.round(((a + 270) % 360) / 360 * p.length) % p.length], z = 1.12 - Math.abs(a) / 190; s += `<path d="M-14 6Q-4-10 0-27Q8-12 14 6Z" fill="${a > 20 ? c.acc2 : c.acc}" transform="translate(${f(q.x)} ${f(q.y)}) rotate(${f(Math.atan2(q.nx, -q.ny) * 57.3)}) scale(${f(z)})"/>`; } return s; } },
     { name: 'Крылья', d: (b, cx, cy, c) => [-1, 1].map(g => `<g transform="translate(${cx + g * b.rx * .7} ${cy - b.ry * .25}) scale(${g} 1)"><path d="M0 10C8-26 32-46 58-48C52-38 54-28 58-20C48-20 42-12 42-2C32-6 24 0 20 12Z" fill="${c.acc}"/><path d="M4 8C20-14 36-34 58-48M12 8Q30-10 58-20" fill="none" stroke="${c.acc2}" stroke-width="4" stroke-linecap="round"/></g>`).join('') },
     { name: 'Хвост ящерицы', d: (b, cx, cy, c) => `<g transform="translate(${cx - b.rx * .6} ${cy + b.ry * .8})"><path d="M16-26C-14-22-22 8-44 2C-54-2-52-16-44-20C-68-22-74 6-54 16C-26 28 0 20 24 6Z" fill="${c.shade}"/><path d="M-6-8L-18-22L-20-2M-24 4L-38-10L-37 5" fill="${c.acc}" stroke="${c.acc}" stroke-width="3" stroke-linejoin="round"/></g>` }
-  ];
-  const ITEMS = [
-    { name: 'Ничего', d: () => '' },
-    { name: 'Карандаш', d: () => `<path d="M-6 26V-44H6V26Z" fill="#f7c440"/><path d="M1-44H6V26H1Z" fill="#dfa126"/><path d="M-6-44L0-62L6-44Z" fill="${BONE}"/><path d="M-2.4-55L0-62L2.4-55Z" fill="${INK}"/><path d="M-6 26H6V32H-6Z" fill="#b8bfce"/><path d="M-6 32H6V37Q0 42-6 37Z" fill="#ef7f92"/>` },
-    { name: 'Посох', d: () => `<path d="M0 62C4 30-5 8 1-18C4-36-4-44-12-46C-22-48-22-62-10-62C6-62 16-48 9-30C6-18 12 18 6 62Z" fill="#6a4632"/><path d="M3 62C8 30 0 8 5-18C8-36 6-50-4-58C8-58 16-46 9-30C6-18 12 18 6 62Z" fill="#4d3026"/><circle cx="-6" cy="-54" r="5" fill="#7fe0c8"/>` },
-    { name: 'Леденец', d: c => `<path d="M0 34V-26" stroke="${W}" stroke-width="5" stroke-linecap="round"/><circle cy="-42" r="19" fill="#f27d92"/><path d="M0-42C6-48 12-40 6-34C-4-26-18-40-8-52C2-62 20-54 18-40" fill="none" stroke="${W}" stroke-width="5" stroke-linecap="round"/>` },
-    { name: 'Шарик', d: c => `<path d="M0 8Q6-30-2-58" fill="none" stroke="${INK}" stroke-width="2"/><path d="M-2-60C-26-72-26-112-2-112C22-112 22-72-2-60Z" fill="${c.acc}"/><path d="M-2-60C14-72 18-96 6-111C24-104 20-70-2-60Z" fill="${c.acc2}"/><path d="M-6-56L-2-62L3-56Z" fill="${c.acc2}"/><ellipse cx="-11" cy="-96" rx="4" ry="7" transform="rotate(24 -11 -96)" fill="${W}"/>` },
-    { name: 'Кружка', d: c => `<path d="M12-18Q28-20 26-6Q24 6 11 4" fill="none" stroke="#dbe3ee" stroke-width="5"/><path d="M-15-26H15V6Q14 13 6 13H-6Q-14 13-15 6Z" fill="${W}"/><path d="M6-26H15V6Q14 13 6 13H2Q8 8 6-26Z" fill="#dbe3ee"/><ellipse cy="-26" rx="15" ry="4" fill="#6b4030"/><path d="M-5-35Q-9-41-5-46T-5-56M6-35Q2-41 6-46" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".8"/>` },
-    { name: 'Цветок', d: () => `<path d="M0 34Q5 0 0-34" fill="none" stroke="#4c8f46" stroke-width="5" stroke-linecap="round"/><path d="M2 6Q18-10 24 2Q14 14 2 6Z" fill="#7cc254"/>${[0, 72, 144, 216, 288].map(a => `<ellipse cy="-13" rx="8.5" ry="11" fill="${W}" transform="translate(0 -44) rotate(${a})"/>`).join('')}<circle cy="-44" r="7.5" fill="#f7c440"/>` }
   ];
   // personality: brows, gaze, resting lids, how it holds its arms and how it moves
   const MOODS = [
@@ -2538,15 +2529,15 @@
       return `<g transform="translate(${f(q.x + q.nx * sink)} ${f(q.y + q.ny * sink)}) scale(${g} 1) rotate(${f(rot)})"><g class="ear">${fur}${ear.d(c)}</g></g>`;
     }).join('');
 
-    const pose = [...m.arms]; if (d.item && !nap) pose[1] = 'hold';
+    const pose = m.arms;
     const armAt = [-1, 1].map((g, i) => {
       const [qx, qy, ex, ey] = POSE[pose[i]].map(v => v * (arm.long || 1)), X = g > 0 ? shoulder.x : left.x, ang = Math.atan2(ex - qx, -(ey - qy)) * 57.3; let s;
-      if (arm.nub) { const a = { up: 30, wave: 48, out: 85, down: 128, hold: 80, hug: 200 }[pose[i]], t = a * Math.PI / 180; s = `<path d="${edge(ell(Math.sin(t) * 17, -Math.cos(t) * 17, 14, 28, a), .6)}" fill="${c.shade}"/><path d="${edge(ell(Math.sin(t) * 16 - 2, -Math.cos(t) * 16 - 2, 11, 24, a), .5)}" fill="${c.base}"/>`; }
-      else if (arm.wing) { const a = { up: -34, wave: -20, out: 0, down: 42, hold: 0, hug: 62 }[pose[i]]; s = `<g transform="rotate(${a})"><path d="M-12-13C16-28 40-22 54-8C48-6 46-4 44-2C46 2 44 6 42 8C38 8 36 9 33 11C32 16 27 18 23 18C10 22-4 18-12 12Z" fill="${c.shade}"/><path d="M-12-13C16-28 40-22 54-8C36-10 16-8-12 4Z" fill="${c.base}"/></g>`; }
+      if (arm.nub) { const a = { up: 30, wave: 48, out: 85, down: 128, hug: 200 }[pose[i]], t = a * Math.PI / 180; s = `<path d="${edge(ell(Math.sin(t) * 17, -Math.cos(t) * 17, 14, 28, a), .6)}" fill="${c.shade}"/><path d="${edge(ell(Math.sin(t) * 16 - 2, -Math.cos(t) * 16 - 2, 11, 24, a), .5)}" fill="${c.base}"/>`; }
+      else if (arm.wing) { const a = { up: -34, wave: -20, out: 0, down: 42, hug: 62 }[pose[i]]; s = `<g transform="rotate(${a})"><path d="M-12-13C16-28 40-22 54-8C48-6 46-4 44-2C46 2 44 6 42 8C38 8 36 9 33 11C32 16 27 18 23 18C10 22-4 18-12 12Z" fill="${c.shade}"/><path d="M-12-13C16-28 40-22 54-8C36-10 16-8-12 4Z" fill="${c.base}"/></g>`; }
       else {
-        const hold = d.item && !nap && i === 1, tone = c[arm.tone];
+        const tone = c[arm.tone];
         s = `<path d="M${pose[i] === 'hug' ? '-5-7' : '-14 0'}Q${f(qx)} ${f(qy)} ${f(ex)} ${f(ey)}" fill="none" stroke="${tone}" stroke-width="${arm.w}" stroke-linecap="round"/>`;
-        s += hold ? `<g transform="translate(${f(ex + 5)} ${f(ey)})">${ITEMS[d.item].d(c)}<rect x="-10" y="-6" width="20" height="15" rx="7.5" fill="${arm.name === 'Варежки' || arm.name === 'Клешни' ? c.acc : tone}"/><path d="M-3-3V5M3-3V5" stroke="${INK}" stroke-width="1.6" opacity=".35" stroke-linecap="round"/></g>` : `<g transform="translate(${f(ex)} ${f(ey)}) rotate(${f(ang)})">${arm.hand(c)}</g>`;
+        s += `<g transform="translate(${f(ex)} ${f(ey)}) rotate(${f(ang)})">${arm.hand(c)}</g>`;
       }
       return `<g transform="translate(${f(X)} ${f(shoulder.y)}) scale(${g} 1)"><g class="arm a-${pose[i]}">${s}</g></g>`;
     }), front = i => pose[i] === 'hug' && !arm.wing, arms = armAt.filter((_, i) => !front(i)).join(''), paws = armAt.filter((_, i) => front(i)).join('');
@@ -2577,46 +2568,46 @@
       + `<clipPath id="${id}"><path d="${body}"/></clipPath><path d="${body}" fill="${c.shade}"/><g clip-path="url(#${id})"><path d="${edge(outline(b, cx - b.rx * .09, cy - b.ry * .11, .95), .9)}" fill="${c.base}"/>${pattern(d.pattern, b, cx, cy, c, coat, r)}${texture(coat, b, cx, cy, c, r)}</g>`
       + (ear.front ? ears : '') + face + paws + hat + `</g>` + legs('front') + `</g></g></svg>`;
   }
-  const KEYS = 'seed body coat color pattern eyes mouth nose ears arms legs back item mood mask acc'.split(' ');
+  const KEYS = 'seed body coat color pattern eyes mouth nose ears arms legs back mood mask acc'.split(' ');
   const POOL = {
-    a2: '102 2 0 1 0 2 5 0 3 2 2 0 0 0 0 250', a3: '103 0 1 2 0 1 1 0 1 1 1 0 0 5 0 15', a4: '104 0 0 3 0 0 6 0 16 1 1 0 0 1 0 100',
-    s4: '4 9 2 3 0 4 4 0 15 4 4 4 0 5 0 -', a9: '109 3 7 5 5 10 5 0 16 4 6 0 0 5 0 350', s5: '5 6 6 3 0 1 5 0 7 6 1 0 0 5 1 -',
-    s6: '6 5 0 10 0 10 1 0 6 6 1 5 0 0 0 -', a10: '110 8 2 8 0 8 6 0 13 3 5 0 4 1 0 10', s7: '7 0 0 15 4 9 1 0 3 3 5 0 0 6 0 -',
-    a14: '114 4 0 13 4 3 6 0 1 1 2 0 3 6 0 350', s9: '9 1 7 2 5 13 7 0 14 0 4 4 4 0 0 -', s10: '10 5 8 11 5 8 3 0 1 0 6 5 0 1 0 -',
-    a16: '116 0 0 10 0 2 0 0 11 0 0 2 0 0 0 25', s12: '12 2 0 9 6 2 0 0 10 3 5 0 0 0 0 -', s14: '14 4 3 8 0 3 1 0 0 6 6 0 0 6 0 -',
-    a24: '124 6 0 5 6 11 3 0 15 0 0 0 2 7 0 330', s17: '17 6 1 8 0 1 7 1 8 1 4 4 0 1 0 -', a28: '128 8 0 1 0 2 1 0 1 1 1 2 6 6 0 350',
-    a29: '129 3 2 12 5 10 1 0 16 3 5 0 0 1 0 95', a31: '131 0 0 9 0 4 3 0 7 1 1 0 0 5 1 60', a32: '132 5 1 0 0 0 7 0 0 2 2 0 0 0 1 80',
-    a33: '133 7 0 4 0 0 5 1 12 3 2 0 0 1 0 20', a36: '136 0 7 8 0 13 5 0 16 4 6 0 0 5 0 200', a37: '137 4 1 9 0 11 5 0 14 1 1 0 1 5 0 55',
-    a42: '142 2 0 2 4 0 5 0 6 3 2 0 0 5 0 85', s28: '28 4 6 11 0 0 2 0 1 6 1 5 0 7 1 -', a47: '147 0 0 8 0 0 2 0 4 0 4 0 0 1 0 10',
-    a50: '150 2 1 10 1 0 5 0 2 0 0 0 0 1 0 60', a51: '151 3 3 2 0 1 5 0 7 1 1 0 3 5 0 60', s33: '33 5 6 9 0 8 1 0 9 5 6 1 5 1 1 -',
-    a54: '154 1 0 13 0 17 1 0 5 3 2 0 6 4 0 350', a56: '156 0 3 1 0 2 7 0 1 3 4 2 5 0 0 80', a57: '157 4 7 3 5 11 1 0 7 4 6 0 0 6 0 170',
-    a58: '158 8 1 5 0 4 6 0 15 1 1 4 0 6 0 350', a59: '159 2 6 15 0 0 0 0 14 2 2 0 0 5 0 260', s39: '39 0 6 8 0 22 5 0 4 6 5 0 0 6 0 -',
-    b1: '301 0 0 2 0 3 5 0 1 1 1 0 0 5 0 340', b2: '302 8 0 8 4 21 5 0 3 3 5 0 0 5 0 190', b3: '303 4 1 19 0 20 1 0 14 1 1 0 0 6 0 100',
-    b4: '304 2 1 10 0 22 7 0 1 3 4 2 0 0 0 350', b5: '305 0 6 20 5 1 5 0 7 1 1 0 0 5 0 340', b6: '306 5 0 22 6 19 6 0 15 0 2 0 0 5 0 330',
-    b7: '307 3 1 16 0 13 5 0 16 1 4 4 0 5 0 340', b9: '309 2 0 5 4 10 1 0 16 3 2 0 0 6 0 320', b10: '310 4 0 18 0 4 5 0 7 1 1 0 4 5 0 60',
-    b16: '316 2 6 2 4 26 1 0 16 4 6 0 0 6 0 320', b18: '318 4 1 20 0 23 1 0 16 1 1 0 0 5 0 330', b20: '320 0 1 21 0 2 3 0 1 3 4 2 0 0 0 30',
-    b21: '321 6 0 22 4 24 5 0 6 3 2 0 0 5 0 340', b22: '322 3 0 8 0 10 5 0 16 4 6 0 0 5 0 200', b23: '323 4 6 9 6 1 7 0 14 1 1 5 0 7 0 330',
-    b25: '325 0 0 10 4 3 1 0 11 6 1 0 0 6 0 310', b26: '326 5 6 17 0 19 5 0 7 1 1 0 0 5 0 230', b27: '327 8 1 2 0 4 3 0 0 0 0 0 0 7 1 95',
-    b30: '330 0 7 22 5 23 5 0 16 4 6 0 0 5 0 330', b31: '331 4 0 21 0 0 5 0 1 3 4 1 0 5 0 350', b32: '332 6 1 15 6 22 1 0 2 3 2 0 0 6 0 280',
-    b33: '333 2 0 18 1 20 7 0 1 0 2 2 5 0 0 340', b35: '335 5 0 20 0 2 5 0 4 3 2 1 0 0 0 40', b36: '336 3 6 18 4 1 2 0 10 4 5 5 0 5 0 40',
-    b40: '340 0 1 19 0 26 5 0 1 1 4 0 0 5 1 190', b42: '342 2 1 22 0 0 7 0 0 0 4 0 5 6 0 20', b44: '344 0 6 10 4 10 5 0 16 1 1 2 0 0 0 330',
-    b45: '345 5 1 17 0 11 1 0 14 3 5 0 0 6 0 280', b46: '346 4 0 5 5 1 5 0 9 3 2 0 0 5 0 300', b47: '347 8 0 18 0 22 2 0 1 6 4 0 0 7 0 350',
-    b49: '349 0 0 11 6 21 5 0 6 3 2 0 0 5 0 20', b50: '350 2 3 22 0 0 5 0 2 1 1 0 0 4 0 340', b51: '351 3 1 20 4 3 3 0 1 1 4 0 0 7 0 330',
-    b52: '352 1 0 2 0 13 5 0 15 3 5 4 0 5 0 60', b53: '353 4 1 8 0 2 7 0 11 6 1 2 0 0 0 200', b55: '355 8 1 22 0 20 5 0 16 3 6 4 0 6 0 330',
-    b56: '356 5 0 21 5 22 5 0 14 1 1 0 0 5 0 320', b59: '359 6 1 18 0 8 3 0 0 0 0 5 0 7 0 40', b60: '360 4 0 17 0 21 1 0 1 3 4 1 0 6 0 280',
-    b64: '364 2 0 19 5 1 1 0 7 6 1 0 0 5 0 190', b65: '365 7 1 9 0 10 6 0 16 1 4 0 2 7 0 340', b69: '369 4 6 16 0 0 5 0 0 3 4 0 5 5 0 330',
-    b70: '370 1 1 17 6 24 7 0 1 6 1 0 0 0 0 300', b71: '371 2 7 2 0 26 5 0 16 4 6 0 0 5 0 330', b73: '373 6 6 8 0 22 1 0 7 1 1 4 0 6 0 230',
-    b77: '377 9 1 2 6 11 5 0 6 0 2 1 0 5 0 40', b78: '378 8 6 9 0 20 1 0 1 6 5 0 0 6 0 340', b79: '379 2 0 21 0 1 3 0 11 1 1 2 0 7 0 330',
-    b80: '380 3 2 22 5 0 5 0 15 3 5 4 0 5 0 330', c1: '501 3 1 18 0 26 3 0 0 1 4 5 0 7 0 40', c4: '504 6 1 12 0 20 3 0 1 1 4 0 0 7 1 95',
-    c9: '509 5 1 0 0 19 5 0 0 1 1 0 0 5 0 95', c10: '510 8 0 9 0 20 1 0 14 3 2 4 0 7 0 20', c13: '513 4 1 13 6 22 7 0 11 6 1 0 0 6 0 340',
-    c15: '515 7 1 5 0 0 3 0 1 1 1 1 0 5 0 330', c16: '516 5 0 2 0 26 7 0 1 1 4 2 0 7 1 340', c17: '517 4 0 17 4 10 5 0 16 3 5 0 0 5 0 190',
-    c21: '521 9 0 22 4 1 5 0 1 1 2 0 0 5 0 40', c22: '522 4 1 1 0 20 3 0 0 0 0 2 0 7 0 60', c23: '523 2 7 13 5 22 1 0 1 4 6 0 0 6 0 330',
-    c29: '529 2 1 9 4 24 5 0 6 3 2 0 0 5 0 330', c30: '530 6 6 15 0 26 3 0 16 4 6 0 0 7 0 230', c31: '531 3 1 10 0 10 5 0 16 3 1 1 0 5 0 340',
-    c34: '534 4 1 22 0 2 3 0 10 4 5 5 0 0 0 280', c35: '535 8 0 21 4 0 5 0 1 3 2 4 0 5 0 200', c36: '536 3 7 2 0 20 7 0 16 4 6 0 0 6 0 190',
-    c37: '537 5 1 11 0 1 5 0 6 3 2 0 5 5 0 20', c39: '539 4 6 16 6 19 7 0 1 3 4 2 0 0 0 40', c40: '540 2 1 20 0 3 1 0 0 3 2 0 0 6 0 40',
-    c43: '543 9 1 18 0 4 3 0 1 1 4 0 0 7 1 20', c47: '547 6 1 8 4 23 7 0 16 3 5 0 0 5 0 190', c52: '552 2 1 17 0 19 3 0 1 1 1 2 0 7 0 280',
-    c53: '553 1 0 18 0 22 5 0 9 3 4 4 0 6 0 330', c54: '554 7 0 22 5 20 5 0 16 1 5 0 0 5 0 340', c56: '556 3 1 2 6 21 5 0 15 1 2 0 0 5 0 20',
-    c59: '559 8 1 13 4 13 3 0 2 3 2 0 0 7 0 330',
+    a2: '102 2 0 1 0 2 5 0 3 2 2 0 0 0 250', a3: '103 0 1 2 0 1 1 0 1 1 1 0 5 0 15', a4: '104 0 0 3 0 0 6 0 16 1 1 0 1 0 100',
+    s4: '4 9 2 3 0 4 4 0 15 4 4 4 5 0 -', a9: '109 3 7 5 5 10 5 0 16 4 6 0 5 0 350', s5: '5 6 6 3 0 1 5 0 7 6 1 0 5 1 -',
+    s6: '6 5 0 10 0 10 1 0 6 6 1 5 0 0 -', a10: '110 8 2 8 0 8 6 0 13 3 5 0 1 0 10', s7: '7 0 0 15 4 9 1 0 3 3 5 0 6 0 -',
+    a14: '114 4 0 13 4 3 6 0 1 1 2 0 6 0 350', s9: '9 1 7 2 5 13 7 0 14 0 4 4 0 0 -', s10: '10 5 8 11 5 8 3 0 1 0 6 5 1 0 -',
+    a16: '116 0 0 10 0 2 0 0 11 0 0 2 0 0 25', s12: '12 2 0 9 6 2 0 0 10 3 5 0 0 0 -', s14: '14 4 3 8 0 3 1 0 0 6 6 0 6 0 -',
+    a24: '124 6 0 5 6 11 3 0 15 0 0 0 7 0 330', s17: '17 6 1 8 0 1 7 1 8 1 4 4 1 0 -', a28: '128 8 0 1 0 2 1 0 1 1 1 2 6 0 350',
+    a29: '129 3 2 12 5 10 1 0 16 3 5 0 1 0 95', a31: '131 0 0 9 0 4 3 0 7 1 1 0 5 1 60', a32: '132 5 1 0 0 0 7 0 0 2 2 0 0 1 80',
+    a33: '133 7 0 4 0 0 5 1 12 3 2 0 1 0 20', a36: '136 0 7 8 0 13 5 0 16 4 6 0 5 0 200', a37: '137 4 1 9 0 11 5 0 14 1 1 0 5 0 55',
+    a42: '142 2 0 2 4 0 5 0 6 3 2 0 5 0 85', s28: '28 4 6 11 0 0 2 0 1 6 1 5 7 1 -', a47: '147 0 0 8 0 0 2 0 4 0 4 0 1 0 10',
+    a50: '150 2 1 10 1 0 5 0 2 0 0 0 1 0 60', a51: '151 3 3 2 0 1 5 0 7 1 1 0 5 0 60', s33: '33 5 6 9 0 8 1 0 9 5 6 1 1 1 -',
+    a54: '154 1 0 13 0 17 1 0 5 3 2 0 4 0 350', a56: '156 0 3 1 0 2 7 0 1 3 4 2 0 0 80', a57: '157 4 7 3 5 11 1 0 7 4 6 0 6 0 170',
+    a58: '158 8 1 5 0 4 6 0 15 1 1 4 6 0 350', a59: '159 2 6 15 0 0 0 0 14 2 2 0 5 0 260', s39: '39 0 6 8 0 22 5 0 4 6 5 0 6 0 -',
+    b1: '301 0 0 2 0 3 5 0 1 1 1 0 5 0 340', b2: '302 8 0 8 4 21 5 0 3 3 5 0 5 0 190', b3: '303 4 1 19 0 20 1 0 14 1 1 0 6 0 100',
+    b4: '304 2 1 10 0 22 7 0 1 3 4 2 0 0 350', b5: '305 0 6 20 5 1 5 0 7 1 1 0 5 0 340', b6: '306 5 0 22 6 19 6 0 15 0 2 0 5 0 330',
+    b7: '307 3 1 16 0 13 5 0 16 1 4 4 5 0 340', b9: '309 2 0 5 4 10 1 0 16 3 2 0 6 0 320', b10: '310 4 0 18 0 4 5 0 7 1 1 0 5 0 60',
+    b16: '316 2 6 2 4 26 1 0 16 4 6 0 6 0 320', b18: '318 4 1 20 0 23 1 0 16 1 1 0 5 0 330', b20: '320 0 1 21 0 2 3 0 1 3 4 2 0 0 30',
+    b21: '321 6 0 22 4 24 5 0 6 3 2 0 5 0 340', b22: '322 3 0 8 0 10 5 0 16 4 6 0 5 0 200', b23: '323 4 6 9 6 1 7 0 14 1 1 5 7 0 330',
+    b25: '325 0 0 10 4 3 1 0 11 6 1 0 6 0 310', b26: '326 5 6 17 0 19 5 0 7 1 1 0 5 0 230', b27: '327 8 1 2 0 4 3 0 0 0 0 0 7 1 95',
+    b30: '330 0 7 22 5 23 5 0 16 4 6 0 5 0 330', b31: '331 4 0 21 0 0 5 0 1 3 4 1 5 0 350', b32: '332 6 1 15 6 22 1 0 2 3 2 0 6 0 280',
+    b33: '333 2 0 18 1 20 7 0 1 0 2 2 0 0 340', b35: '335 5 0 20 0 2 5 0 4 3 2 1 0 0 40', b36: '336 3 6 18 4 1 2 0 10 4 5 5 5 0 40',
+    b40: '340 0 1 19 0 26 5 0 1 1 4 0 5 1 190', b42: '342 2 1 22 0 0 7 0 0 0 4 0 6 0 20', b44: '344 0 6 10 4 10 5 0 16 1 1 2 0 0 330',
+    b45: '345 5 1 17 0 11 1 0 14 3 5 0 6 0 280', b46: '346 4 0 5 5 1 5 0 9 3 2 0 5 0 300', b47: '347 8 0 18 0 22 2 0 1 6 4 0 7 0 350',
+    b49: '349 0 0 11 6 21 5 0 6 3 2 0 5 0 20', b50: '350 2 3 22 0 0 5 0 2 1 1 0 4 0 340', b51: '351 3 1 20 4 3 3 0 1 1 4 0 7 0 330',
+    b52: '352 1 0 2 0 13 5 0 15 3 5 4 5 0 60', b53: '353 4 1 8 0 2 7 0 11 6 1 2 0 0 200', b55: '355 8 1 22 0 20 5 0 16 3 6 4 6 0 330',
+    b56: '356 5 0 21 5 22 5 0 14 1 1 0 5 0 320', b59: '359 6 1 18 0 8 3 0 0 0 0 5 7 0 40', b60: '360 4 0 17 0 21 1 0 1 3 4 1 6 0 280',
+    b64: '364 2 0 19 5 1 1 0 7 6 1 0 5 0 190', b65: '365 7 1 9 0 10 6 0 16 1 4 0 7 0 340', b69: '369 4 6 16 0 0 5 0 0 3 4 0 5 0 330',
+    b70: '370 1 1 17 6 24 7 0 1 6 1 0 0 0 300', b71: '371 2 7 2 0 26 5 0 16 4 6 0 5 0 330', b73: '373 6 6 8 0 22 1 0 7 1 1 4 6 0 230',
+    b77: '377 9 1 2 6 11 5 0 6 0 2 1 5 0 40', b78: '378 8 6 9 0 20 1 0 1 6 5 0 6 0 340', b79: '379 2 0 21 0 1 3 0 11 1 1 2 7 0 330',
+    b80: '380 3 2 22 5 0 5 0 15 3 5 4 5 0 330', c1: '501 3 1 18 0 26 3 0 0 1 4 5 7 0 40', c4: '504 6 1 12 0 20 3 0 1 1 4 0 7 1 95',
+    c9: '509 5 1 0 0 19 5 0 0 1 1 0 5 0 95', c10: '510 8 0 9 0 20 1 0 14 3 2 4 7 0 20', c13: '513 4 1 13 6 22 7 0 11 6 1 0 6 0 340',
+    c15: '515 7 1 5 0 0 3 0 1 1 1 1 5 0 330', c16: '516 5 0 2 0 26 7 0 1 1 4 2 7 1 340', c17: '517 4 0 17 4 10 5 0 16 3 5 0 5 0 190',
+    c21: '521 9 0 22 4 1 5 0 1 1 2 0 5 0 40', c22: '522 4 1 1 0 20 3 0 0 0 0 2 7 0 60', c23: '523 2 7 13 5 22 1 0 1 4 6 0 6 0 330',
+    c29: '529 2 1 9 4 24 5 0 6 3 2 0 5 0 330', c30: '530 6 6 15 0 26 3 0 16 4 6 0 7 0 230', c31: '531 3 1 10 0 10 5 0 16 3 1 1 5 0 340',
+    c34: '534 4 1 22 0 2 3 0 10 4 5 5 0 0 280', c35: '535 8 0 21 4 0 5 0 1 3 2 4 5 0 200', c36: '536 3 7 2 0 20 7 0 16 4 6 0 6 0 190',
+    c37: '537 5 1 11 0 1 5 0 6 3 2 0 5 0 20', c39: '539 4 6 16 6 19 7 0 1 3 4 2 0 0 40', c40: '540 2 1 20 0 3 1 0 0 3 2 0 6 0 40',
+    c43: '543 9 1 18 0 4 3 0 1 1 4 0 7 1 20', c47: '547 6 1 8 4 23 7 0 16 3 5 0 5 0 190', c52: '552 2 1 17 0 19 3 0 1 1 1 2 7 0 280',
+    c53: '553 1 0 18 0 22 5 0 9 3 4 4 6 0 330', c54: '554 7 0 22 5 20 5 0 16 1 5 0 5 0 340', c56: '556 3 1 2 6 21 5 0 15 1 2 0 5 0 20',
+    c59: '559 8 1 13 4 13 3 0 2 3 2 0 7 0 330',
   };
   const dna = id => Object.fromEntries(POOL[id].split(' ').map((v, i) => [KEYS[i], v === '-' ? null : +v]));
   const colorOf = id => { const d = dna(id); return d.acc == null ? COLORS[d.color] : tone([...RAW[d.color].slice(0, 4), d.acc]); };
@@ -6981,7 +6972,12 @@ function rig(svg, face) {
   return { svg, face, eyes: [...svg.querySelectorAll('.eye')].map(e => ({ e, lk: e.querySelector('.look'), max: +e.dataset.max, x: 0, y: 0 })), mouth: svg.querySelector('.mouth'), o: 0, chew: false };
 }
 // one drawing per state. A hungry one looks sad until something nice happens: food in sight, a stroke, a game
-const petState = r => (petAsleep() ? 'sleep' : petSad() && !r?.chew && !r?.svg.classList.contains('joy') && !(r && !r.face && (pdrag || feeding || petting)) ? 'sad' : 'happy');
+function petState(r) {
+  if (petAsleep()) return 'sleep';
+  if (!petSad()) return 'happy';
+  if (r && (r.chew || r.svg.classList.contains('joy') || (!r.face && (pdrag || feeding || petting)))) r.cheer = performance.now() + (r.face ? 0 : 2500); // (it doesn't sit down again at once)
+  return r?.cheer > performance.now() ? 'happy' : 'sad';
+}
 function drawPet(state, face) {
   const svg = svgEl(pet.born ? Monsters.draw(pet.mon, { state, crop: face, hats: face ? '' : HATS_SVG }) : EGG_SVG);
   svg.dataset.state = pet.born ? state : 'egg';
@@ -6996,7 +6992,9 @@ function restate(r) {
   if (old.dataset.hat) svg.dataset.hat = old.dataset.hat;
   old.before(svg); // (the old drawing fades out on top of the new one)
   if (r.face || reduceMotion) old.remove(); else old.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 160, easing: 'ease-out', fill: 'forwards' }).finished.then(() => old.remove(), () => old.remove());
+  const eyes = r.eyes;
   Object.assign(r, rig(svg, r.face), { chew: r.chew });
+  r.eyes.forEach((e, i) => { if (eyes[i]) { e.x = eyes[i].x; e.y = eyes[i].y; e.lk.setAttribute('transform', `translate(${e.x.toFixed(2)} ${e.y.toFixed(2)})`); } }); // (they keep looking where they looked)
 }
 function setMouth(r, o) {
   r.o = o;
@@ -7005,6 +7003,7 @@ function setMouth(r, o) {
   const hole = g.querySelector('.hole'), band = g.querySelector('.band'); // (only the happy drawing opens its mouth)
   if (band) band.setAttribute('transform', `scale(${(1 - .08 * o).toFixed(3)} ${(1 + .8 * o).toFixed(3)})`);
   if (hole) hole.setAttribute('d', o < .02 ? '' : `M-23 0Q0 21 23 0Q${(10 + 12 * o).toFixed(1)} ${(21 + 40 * o).toFixed(1)} 0 ${(10.5 + 24 * o).toFixed(1)}Q${(-10 - 12 * o).toFixed(1)} ${(21 + 40 * o).toFixed(1)} -23 0Z`);
+  g.querySelector('.tongue')?.setAttribute('transform', `translate(0 ${(19 * o).toFixed(1)})`); // (it rides on the lower lip)
 }
 function chompSeq(r, seq, step) {
   return new Promise(res => {

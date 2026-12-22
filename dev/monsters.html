@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="ru"><head><meta charset="utf-8"><title>Площадка монстриков</title>
+<meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
+<!-- Dev only: the real ../index.html runs in the frame with a throwaway localStorage and no account, so nothing here touches anybody's planner. -->
+<style>
+:root{color-scheme:light;--ink:#241b38;--dim:#5d5472;--line:#ddd7ea;--accent:#4a3a86}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;background:#f6f4fb;color:var(--ink);font:15px/1.4 system-ui,sans-serif}
+main{display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:20px;max-width:1240px;margin:auto;padding:16px}
+h1{font-size:20px;margin:0 0 10px}h2{font-size:14px;margin:18px 0 8px}
+iframe{display:block;width:100%;height:600px;border:0;border-radius:16px;background:#fff}
+button,textarea{font:inherit;color:inherit}
+button{cursor:pointer;min-height:36px;padding:0 12px;border:1px solid var(--line);border-radius:10px;background:#fff}
+button:hover{border-color:var(--accent)}button[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:#fff}
+button:focus-visible,textarea:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+label.sl{display:grid;grid-template-columns:90px 1fr 40px;gap:10px;align-items:center;margin:6px 0}
+#grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(52px,1fr));gap:6px;margin-top:10px}
+#grid button{position:relative;padding:2px;min-height:0;aspect-ratio:1;border-width:3px;border-color:transparent}
+#grid button[aria-current=true]{border-color:var(--accent)}#grid svg{display:block;width:100%;height:100%;border-radius:7px}
+#grid button.noted::after{content:"";position:absolute;right:-2px;top:-2px;width:12px;height:12px;border-radius:50%;background:#e0455e;border:2px solid #fff}
+textarea{width:100%;min-height:70px;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:#fff;resize:vertical}
+#msg{color:var(--dim);min-height:1.4em;margin:8px 0 0}
+@media(max-width:900px){main{grid-template-columns:minmax(0,1fr)}}
+</style></head><body><main>
+<section><h1>Площадка монстриков: <span id="who">...</span></h1><iframe id="f" title="Комната монстрика"></iframe>
+<h2>Все монстрики</h2><div class="row"><button id="prev">Предыдущий</button><button id="next">Следующий</button></div><div id="grid"></div></section>
+<aside><h2 style="margin-top:44px">Настроение</h2><div class="row" id="moods"><button data-m="happy">Радуется</button><button data-m="hungry">Голодный</button><button data-m="full">Объелся</button><button data-m="sleep">Спит</button></div>
+<label class="sl">Сытость<input type="range" id="belly" min="0" max="100"><output></output></label><label class="sl">Настроение<input type="range" id="mood" min="0" max="100"><output></output></label><label class="sl">Уровень<input type="range" id="lv" min="1" max="12"><output></output></label>
+<h2>Действия</h2><div class="row" id="acts"><button data-a="food">+5 снеков</button><button data-a="poke">Ткнуть</button><button data-a="stroke">Погладить</button><button data-a="ball">Мяч в голову</button><button data-a="chew">Пожевать</button><button data-a="blink">Моргнуть</button><button data-a="level">Новый уровень</button><button data-a="egg">Снова яйцо</button><button data-a="slow" aria-pressed="false">Замедлить в 4 раза</button></div>
+<h2>Что не так с этим монстриком</h2><textarea id="note" placeholder="Например: рот открывается криво, когда ест"></textarea>
+<div class="row"><button id="copy-notes">Скопировать все замечания</button></div>
+<h2>Сделать своим</h2><p style="margin:0 0 8px">Скопируйте код и вставьте его в консоль открытого Planner: монстрик сменится, имя и уровень останутся.</p><div class="row"><button id="copy-code">Скопировать код</button></div><p id="msg" role="status"></p></aside>
+</main><script>
+const $ = id => document.getElementById(id), KEY = 'planner-dev.monster-notes';
+let notes = {}, w = null, ids = [], cur = '';
+try { notes = JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) {}
+const run = code => w.eval(code); // (the app's own variables, by name)
+const msg = t => { $('msg').textContent = t; };
+const seed = { 'planner.setup.v1': { segments: [{ id: 'us', code: 'US', flag: '', name: 'United States' }], dests: [{ id: 'dtc', name: 'DTC', color: 'teal' }], destLabel: 'Destination', pet: true }, 'planner.general.v1': [{ id: 'g1', text: 'Test', done: false, segments: [], subtasks: [] }] };
+const shim = `<base href="../"><script>{const m=new Map(Object.entries(${JSON.stringify(seed)}).map(([k,v])=>[k,JSON.stringify(v)]));
+Object.defineProperty(window,'localStorage',{value:{getItem:k=>m.has(k)?m.get(k):null,setItem:(k,v)=>{m.set(k,String(v))},removeItem:k=>{m.delete(k)},clear:()=>m.clear(),key:i=>[...m.keys()][i]??null,get length(){return m.size}}})}<\/script>
+<style>body>*:not(#pet-dlg){visibility:hidden!important}html,body{background:#fff!important;overflow:hidden}#pet-dlg{margin:0 auto!important;box-shadow:none!important}#pet-dlg::backdrop{background:#fff!important;backdrop-filter:none!important}#pet-dlg .dlg-x{display:none}</style>`;
+async function start() {
+  let html = await (await fetch('../index.html', { cache: 'no-store' })).text();
+  const cdn = /https:\/\/cdn\.jsdelivr\.net\/npm\/@supabase[^']*/g;
+  if ((html.match(cdn) || []).length !== 1) throw Error('не нашёл, где отключить аккаунт'); // (never run it signed in)
+  html = html.replace(cdn, '').replace('<head>', () => '<head>' + shim);
+  const d = $('f').contentDocument; d.open(); d.write(html); d.close(); w = $('f').contentWindow;
+  if (run('localStorage') === localStorage) throw Error('память не отделилась');
+  ids = Object.keys(w.Monsters.POOL);
+  run('petDlg').addEventListener('close', () => setTimeout(open, 50));
+  $('grid').innerHTML = ids.map(i => `<button data-id="${i}" aria-label="${i}" style="background:${w.Monsters.colorOf(i).bg}">${w.Monsters.draw(i, { crop: true })}</button>`).join('');
+  choose(ids.includes(location.hash.slice(1)) ? location.hash.slice(1) : ids[0]);
+  setInterval(show, 300);
+}
+const open = () => run('if (!petDlg.open) petBtn.click()');
+function food(n) { run(`for (let i = 0; i < ${n}; i++) pet.pantry.push({ id: uid(), text: 'Снек', food: i ? pick(FOODS) : 'cake', urgent: !i, at: Date.now() }); savePet(); petCount(); renderPantry(true); 0`); }
+function choose(id) {
+  cur = id; history.replaceState(null, '', '#' + id);
+  run(`lightsOff = false; petWoke = Infinity; ball.moving = false; feeding = false; stopPetting(); Object.assign(pet, { mon: '${id}', born: pet.born || Date.now(), at: Date.now(), xp: Math.max(1, pet.xp), belly: 70, mood: 85 }); savePet(); petRefresh(); 0`);
+  open(); if (run('pet.pantry.length') < 3) food(5);
+  $('who').textContent = `${id} (${ids.indexOf(id) + 1} из ${ids.length})`; $('note').value = notes[id] || '';
+  for (const b of $('grid').children) { b.setAttribute('aria-current', b.dataset.id === id); b.classList.toggle('noted', !!notes[b.dataset.id]); }
+}
+function show() {
+  for (const [id, v] of [['belly', run('pet.belly')], ['mood', run('pet.mood')], ['lv', run('petLevel(pet.xp)')]]) { const el = $(id); if (document.activeElement !== el || !el.matches(':active')) el.value = v; el.nextElementSibling.textContent = Math.round(v); }
+}
+$('grid').onclick = e => { const b = e.target.closest('button'); if (b) choose(b.dataset.id); };
+$('prev').onclick = () => choose(ids[(ids.indexOf(cur) + ids.length - 1) % ids.length]);
+$('next').onclick = () => choose(ids[(ids.indexOf(cur) + 1) % ids.length]);
+const set = code => { run(code + '; savePet(); syncSleep(); renderStats(); 0'); show(); };
+$('moods').onclick = e => { const m = e.target.dataset.m; if (m && run('!!pet.born')) set({ happy: 'lightsOff = false; petWoke = Infinity; pet.belly = 70; pet.mood = 85', hungry: 'lightsOff = false; petWoke = Infinity; pet.belly = 10', full: 'lightsOff = false; petWoke = Infinity; pet.belly = 100', sleep: 'stopPetting(); lightsOff = true' }[m]); };
+$('belly').oninput = e => set(`pet.belly = ${+e.target.value}`); $('mood').oninput = e => set(`pet.mood = ${+e.target.value}`);
+$('lv').oninput = e => { set(`pet.xp = Math.max(1, lvStart(${+e.target.value}))`); run('renderWard()'); };
+$('acts').onclick = async e => {
+  const b = e.target.closest('button'), a = b?.dataset.a; if (!a) return;
+  if (a === 'slow') { const on = b.getAttribute('aria-pressed') !== 'true'; b.setAttribute('aria-pressed', on); if (on) (function slow() { const r = b.getAttribute('aria-pressed') === 'true' ? .25 : 1; for (const x of w.document.getAnimations()) x.playbackRate = r; if (r < 1) requestAnimationFrame(slow); })(); return; }
+  if (a === 'food') return food(5);
+  if (a === 'egg') { run('stopPetting(); lightsOff = false; Object.assign(pet, EGG); savePet(); petRefresh(); 0'); $('who').textContent = 'яйцо, киньте в него снек'; if (!run('pet.pantry.length')) food(3); return; }
+  if (!run('!!pet.born && !hatching')) return msg('Сначала пусть вылупится');
+  if (run('petAsleep()') && a !== 'poke') return msg('Он спит. Нажмите «Радуется»');
+  if (a === 'poke') run('poke()');
+  if (a === 'ball') run('ball.x = petStage.offsetLeft + 80; ball.y = 20; ball.vx = 0; ball.vy = 1; ball.cd = 0; ball.moving = true; petWake()');
+  if (a === 'chew') run('chompSeq(petMon, [.8, .1, .7, .05, .55, 0, .35, 0], 105); 0');
+  if (a === 'blink') run(`{ const s = petMon.svg; ['bq', 'bh', 'bc', 'bh', 'bq', ''].forEach((f, i) => setTimeout(() => { s.dataset.blink = f; }, i * 55)); }`);
+  if (a === 'level') run('pet.xp = lvStart(petLevel(pet.xp) + 1); savePet(); renderStats(); levelUp(petLevel(pet.xp))');
+  if (a === 'stroke') { const s = run('petStage'); for (let i = 0; i < 70; i++) { const r = s.getBoundingClientRect(), x = r.left + r.width / 2 + Math.sin(i / 4) * 45; s.dispatchEvent(new w.PointerEvent('pointermove', { bubbles: true, clientX: x, clientY: r.top + 160, movementX: 18 })); await new Promise(f => setTimeout(f, 30)); } }
+};
+$('note').oninput = e => { if (e.target.value.trim()) notes[cur] = e.target.value; else delete notes[cur]; localStorage.setItem(KEY, JSON.stringify(notes)); $('grid').querySelector(`[data-id="${cur}"]`).classList.toggle('noted', !!notes[cur]); };
+const copy = async (t, done) => { try { await navigator.clipboard.writeText(t); msg(done); } catch (e) { msg(t); } };
+$('copy-notes').onclick = () => { const l = Object.entries(notes); if (!l.length) return msg('Замечаний пока нет'); copy(l.map(([i, t]) => `${i}: ${t.trim()}`).join('\n'), `Скопировано: ${l.length}`); };
+$('copy-code').onclick = () => { const id = run('pet.mon'); if (!id) return msg('Сначала выберите монстрика'); copy(`pet.mon = '${id}'; pet.born ||= Date.now(); savePet(); petRefresh();`, `Код для ${id} скопирован`); };
+start().catch(e => { $('who').textContent = 'не запустилась'; msg(location.protocol === 'file:' ? 'Откройте страницу с сайта: с диска она не работает.' : e.message); });
+</script></body></html>
