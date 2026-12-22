@@ -47,6 +47,7 @@ async function start() {
   if ((html.match(cdn) || []).length !== 1) throw Error('не нашёл, где отключить аккаунт'); // (never run it signed in)
   html = html.replace(cdn, '').replace('<head>', () => '<head>' + shim);
   const d = $('f').contentDocument; d.open(); d.write(html); d.close(); w = $('f').contentWindow;
+  for (let i = 0; !w.Monsters || w.document.readyState === 'loading'; i++) { if (i > 300) throw Error('Planner не загрузился, обновите страницу'); await new Promise(f => setTimeout(f, 50)); } // (its scripts wait for the fonts' stylesheet)
   if (run('localStorage') === localStorage) throw Error('память не отделилась');
   ids = Object.keys(w.Monsters.POOL);
   run('petDlg').addEventListener('close', () => setTimeout(open, 50));
