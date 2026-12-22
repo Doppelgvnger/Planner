@@ -1385,9 +1385,9 @@
   .pet-fly svg, .pet-held svg { display: block; }
 
   /* the monster's parts: the same drawing in the top bar and in the house */
-  /* the blink is drawn frames (a little, half, closed), one shown at a time; closed eyes are also joy, and a move can hold a lid */
-  .pet-mon[data-blink="bq"] .bq, .pet-mon[data-blink="bh"] .bh, .pet-mon[data-blink="bc"] .bc, .pet-mon.joy .bc,
-  .pet-mon[data-lid="bq"] .bq, .pet-mon[data-lid="bh"] .bh, .pet-mon[data-lid="bc"] .bc { opacity: 1; }
+  /* the blink is drawn frames (b1 bq bh b3 bc: from just starting to closed), one shown at a time; closed eyes are also joy, and a move can hold a lid */
+  .pet-mon[data-blink="b1"] .b1, .pet-mon[data-blink="bq"] .bq, .pet-mon[data-blink="bh"] .bh, .pet-mon[data-blink="b3"] .b3, .pet-mon[data-blink="bc"] .bc, .pet-mon.joy .bc,
+  .pet-mon[data-lid="b1"] .b1, .pet-mon[data-lid="bq"] .bq, .pet-mon[data-lid="bh"] .bh, .pet-mon[data-lid="b3"] .b3, .pet-mon[data-lid="bc"] .bc { opacity: 1; }
   .pet-mon[data-blink="bc"] .bo, .pet-mon.joy .bo, .pet-mon[data-lid="bc"] .bo { opacity: 0; }
   .pet-mon .shadow { fill: rgba(var(--sh), .14); }
 
@@ -1461,8 +1461,10 @@
   }
   /* (drawn small, a bit too big, right) */
   .pet-bubble[data-f="1"] { visibility: visible; padding: 3px 8px; font-size: 6px; }
-  .pet-bubble[data-f="2"] { visibility: visible; padding: 6px 13px; font-size: 14px; }
-  .pet-bubble[data-f="3"] { visibility: visible; }
+  .pet-bubble[data-f="2"] { visibility: visible; padding: 5px 11px; font-size: 11px; }
+  .pet-bubble[data-f="3"] { visibility: visible; padding: 6px 13px; font-size: 14px; }
+  .pet-bubble[data-f="4"] { visibility: visible; padding: 5px 11px; font-size: 13.5px; }
+  .pet-bubble[data-f="5"] { visibility: visible; }
   .pet-bubble::after {
     content: ""; position: absolute; left: 50%; bottom: -5px; width: 8px; height: 8px; margin-left: -4px; background: inherit;
     border-right: 1px solid var(--line-strong); border-bottom: 1px solid var(--line-strong); transform: rotate(45deg);
@@ -2347,15 +2349,18 @@
   const sadPupil = ({ z, g, p }, c) => { const R = z * .7, x = -g * z * .1, y = z * .17, o = (dx, dy, k, col) => `<circle cx="${f(x + dx * R)}" cy="${f(y + dy * R)}" r="${f(k * R)}" fill="${col}"/>`; return (p === 'iris' ? o(0, 0, 1, c.acc2) + o(0, 0, .8, INK) : o(0, 0, 1, INK)) + o(-.3, -.4, .3, W) + o(.36, .34, .14, W); };
   const lidTo = (z, a, k, fill, edge) => `<path d="M${-z - 4} ${-z - 6}H${z + 4}V${f(a * z)}Q0 ${f(k * z)} ${-z - 4} ${f(a * z)}Z" fill="${fill}" stroke="${edge}" stroke-width="2.6"/>`;
   const shut = (z, ink) => `<path d="M${f(-z * .72)} 1Q0 ${f(z * .95)} ${f(z * .72)} 1" fill="none" stroke="${ink}" stroke-width="${z < 9 ? 3 : 4.5}" stroke-linecap="round"/>`;
-  const frames = (z, fill, edge, ink) => `<g class="bk bq" opacity="0">${lidTo(z, -.6, -.1, fill, edge)}</g><g class="bk bh" opacity="0">${lidTo(z, -.1, .75, fill, edge)}</g><g class="bk bc" opacity="0"><circle r="${z + 1}" fill="${fill}"/>${shut(z, ink)}</g>`;
+  const frames = (z, fill, edge, ink) => `<g class="bk b1" opacity="0">${lidTo(z, -.9, -.6, fill, edge)}</g><g class="bk bq" opacity="0">${lidTo(z, -.6, -.1, fill, edge)}</g><g class="bk bh" opacity="0">${lidTo(z, -.1, .75, fill, edge)}</g><g class="bk b3" opacity="0">${lidTo(z, .35, 1.05, fill, edge)}</g><g class="bk bc" opacity="0"><circle r="${z + 1}" fill="${fill}"/>${shut(z, ink)}</g>`;
+  // Where a pupil goes: at rest it sits where its owner's character puts it (aside, crossed...), but the further it looks, the
+  // more it is measured from the middle of the eye, so everyone reaches equally far left and right (up and down: what the lid leaves)
+  const REACH = { dot: .42, tiny: .46, iris: .34, shine: .26, slit: .42, star: .3, heart: .3, sad: .26 }, UNDER = { half: [.02, .42], tired: [.1, .3], mad: [-.04, .42], sad: [-.1, .42], sly: [-.14, .24], soft: [-.24, .42] };
   function drawEye(q, c, m, onMask, state, look) {
-    const gaze = k => (look ? ` transform="translate(${f(look[0] * k)} ${f(look[1] * k)})"` : '');
+    const gaze = (x, y, w, top, low) => { if (!look) return ''; const k = Math.min(1, Math.hypot(...look)); return ` transform="translate(${f(look[0] * w - x * k)} ${f(((top + low) / 2 - y) * k + look[1] * (low - top) / 2)})"`; };
     let { z, g } = q; const px = (q.px ?? m.px ?? 0) * z / 16, py = (q.py ?? m.py ?? 0) * z / 16, id = 'e' + (++uid), ink = onMask ? c.light : INK;
     const lidFill = onMask ? c.base : q.lid || (m.lid && m.lid !== 'soft') || c.L < .5 ? c.shade : c.light, skin = onMask ? c.deep : c.base, sclera = !/arc|bead|button/.test(q.p);
     if (state === 'sleep') return `<g transform="translate(${q.x} ${q.y})">${sclera ? `<circle r="${z + 2.6}" fill="${onMask ? INK : c.shade2}"/><circle r="${z}" fill="${onMask ? c.base : c.L < .5 ? c.shade : c.light}"/>` : ''}${shut(z, c.L < .5 ? c.light : sclera ? INK : ink)}</g>`;
     if (state === 'sad' && q.p === 'arc') { q = { ...q, p: 'bead' }; z = 9; }
     if (q.p === 'arc') return `<path d="M${q.x - z} ${q.y + 5}Q${q.x} ${q.y - z * 1.3} ${q.x + z} ${q.y + 5}" fill="none" stroke="${ink}" stroke-width="6" stroke-linecap="round"/>`;
-    if (q.p === 'bead') return `<g class="eye" data-max="2.5" transform="translate(${q.x} ${q.y})"><clipPath id="${id}"><circle r="${z + 1.6}"/></clipPath><circle r="${z + 1}" fill="${onMask ? W : INK}"/><g class="look"${gaze(2.5)}><circle cx="-3" cy="-4" r="3" fill="${onMask ? INK : W}"/></g><g clip-path="url(#${id})"><g class="bk bq" opacity="0">${lidTo(z, -.5, -.1, skin, skin)}</g><g class="bk bh" opacity="0">${lidTo(z, .1, .7, skin, skin)}</g><g class="bk bc" opacity="0"><circle r="${z + 3}" fill="${skin}"/></g></g><g class="bk bc" opacity="0">${shut(z, ink)}</g></g>`;
+    if (q.p === 'bead') return `<g class="eye" transform="translate(${q.x} ${q.y})"><clipPath id="${id}"><circle r="${z + 1.6}"/></clipPath><circle r="${z + 1}" fill="${onMask ? W : INK}"/><g class="look"${gaze(-3, -4, 5, -5, 5)}><circle cx="-3" cy="-4" r="3" fill="${onMask ? INK : W}"/></g><g clip-path="url(#${id})"><g class="bk b1" opacity="0">${lidTo(z, -.8, -.6, skin, skin)}</g><g class="bk bq" opacity="0">${lidTo(z, -.5, -.1, skin, skin)}</g><g class="bk bh" opacity="0">${lidTo(z, .1, .7, skin, skin)}</g><g class="bk b3" opacity="0">${lidTo(z, .4, 1.05, skin, skin)}</g><g class="bk bc" opacity="0"><circle r="${z + 3}" fill="${skin}"/></g></g><g class="bk bc" opacity="0">${shut(z, ink)}</g></g>`;
     if (q.p === 'button') return `<g><circle cx="${q.x}" cy="${q.y + 2}" r="${z}" fill="${c.acc2}"/><circle cx="${q.x}" cy="${q.y}" r="${z}" fill="${c.acc}"/><circle cx="${q.x}" cy="${q.y}" r="${z * .72}" fill="none" stroke="${c.acc2}" stroke-width="2"/><path d="M${q.x - 3.4} ${q.y - 3.4}l6.8 6.8m0-6.8l-6.8 6.8" stroke="${INK}" stroke-width="2.6" stroke-linecap="round"/></g>`;
     const P = (r, col = INK) => `<circle cx="${px}" cy="${py}" r="${f(r)}" fill="${col}"/>`, gl = (r, k = .34) => `<circle cx="${f(px - r * k)}" cy="${f(py - r * k * 1.2)}" r="${f(r * .3)}" fill="${W}"/>`;
     const pu = state === 'sad' && !q.solo ? sadPupil(q, c) : {
@@ -2366,6 +2371,8 @@
       heart: () => `<path transform="scale(${z / 17})" d="M0 11C-16 0-11-11-5-10C-2-10 0-7 0-5C0-7 2-10 5-10C11-11 16 0 0 11Z" fill="#e8476a"/><circle cx="-5" cy="-5" r="2.2" fill="${W}"/>`
     }[q.p]();
     const tired = `<path d="M${-z - 4} ${-z - 6}H${z + 4}V${f(z * .06)}Q0 ${f(z * .2)} ${-z - 4} ${f(z * .06)}Z" fill="${c.shade}" stroke="${onMask ? INK : c.shade2}" stroke-width="2.6"/>`, lid = state === 'sad' ? (q.solo ? 'tired' : '') : m.lid && m.lid !== 'soft' ? m.lid : q.lid || m.lid, cut = { half: `M${-z - 2}-${z + 2}H${z + 2}V${-z * .08}Q0 ${z * .16} ${-z - 2} ${-z * .08}Z`, soft: `M${-z - 2}-${z + 2}H${z + 2}V${-z * .45}Q0 ${-z * .3} ${-z - 2} ${-z * .45}Z`, mad: `M${-z - 2}-${z + 2}H${z + 2}V${-g * -z * -.62}L${-z - 2} ${g * -z * .62}Z`, sad: `M${-z - 2}-${z + 2}H${z + 2}V${g * z * .1 - z * .42}L${-z - 2} ${-g * z * .1 - z * .42}Z` };
+    const kind = state === 'sad' && !q.solo ? 'sad' : q.p, far = REACH[kind], own = kind === 'sad' ? [-g * z * .1, z * .17] : kind === 'slit' ? [px, 0] : /star|heart/.test(kind) ? [0, 0] : [px, py];
+    const [top, low] = kind === 'slit' ? [-.12, .12] : (UNDER[lid] || [-far, far]).map(v => Math.max(-far, Math.min(far, v)));
     let L = '';
     if (lid === 'tired') L = tired;
     else if (lid === 'mad') L = `<path d="M${-z - 2} ${-z - 4}H${z + 2}V${f(g > 0 ? -z * .85 : z * .05)}L${-z - 2} ${f(g > 0 ? z * .05 : -z * .85)}Z" fill="${c.shade}"/>`;
@@ -2374,7 +2381,7 @@
     else if (cut[lid]) L = `<path d="${cut[lid]}" fill="${c.shade}"/>`;
     const L1 = `<path d="M${g * z * .62} ${-z * .8}l${g * 6}-7M${g * z * .9} ${-z * .45}l${g * 8}-4M${g * z * .25} ${-z}l${g * 3}-8" stroke="${ink}" stroke-width="3.4" stroke-linecap="round"/>`;
     const L2 = `<path d="M${g * z * .5} ${z * .45}l${g * 5} 7M${g * z * .85} ${z * .12}l${g * 8} 4M${g * z * .12} ${z * .55}l${g * 2} 8" stroke="${ink}" stroke-width="3.4" stroke-linecap="round"/>`;
-    return `<g class="eye" data-max="${f(z * .24)}" transform="translate(${q.x} ${q.y})">${q.lash ? `<g class="bo">${L1}</g>` : ''}<clipPath id="${id}"><circle r="${z}"/></clipPath><circle r="${z + 2.6}" fill="${onMask ? INK : c.shade2}"/><circle r="${z}" fill="${q.col ? '#f6d04d' : W}"/><g clip-path="url(#${id})"><path d="M${-z} ${-z}H${z}V${-z * .3}Q0 ${-z * .95} ${-z} ${-z * .3}Z" fill="${INK}" opacity=".13"/><g class="look"${gaze(z * .24)}>${pu}</g>${L}${frames(z, lidFill, onMask ? INK : c.shade2, c.L < .5 ? c.light : INK)}</g>${q.lash ? `<g class="bk bc" opacity="0">${L2}</g>` : ''}</g>`;
+    return `<g class="eye" transform="translate(${q.x} ${q.y})">${q.lash ? `<g class="bo">${L1}</g>` : ''}<clipPath id="${id}"><circle r="${z}"/></clipPath><circle r="${z + 2.6}" fill="${onMask ? INK : c.shade2}"/><circle r="${z}" fill="${q.col ? '#f6d04d' : W}"/><g clip-path="url(#${id})"><path d="M${-z} ${-z}H${z}V${-z * .3}Q0 ${-z * .95} ${-z} ${-z * .3}Z" fill="${INK}" opacity=".13"/><g class="look"${gaze(...own, far * z, top * z, low * z)}>${pu}</g>${L}${frames(z, lidFill, onMask ? INK : c.shade2, c.L < .5 ? c.light : INK)}</g>${q.lash ? `<g class="bk bc" opacity="0">${L2}</g>` : ''}</g>`;
   }
 
   // ---------- mouths, around (0,0) ----------
@@ -7005,12 +7012,12 @@ const centerOf = el => { const r = el.getBoundingClientRect(); return { x: r.lef
 // Frame by frame, like drawn animation: a move is a strip of drawings, each held for a while and then replaced by the next one.
 // Nothing in the monster's world is tweened, scaled or rotated by the browser: a squash, a wave or a full cheek is a new drawing
 // (Monsters.draw with a `pose`; props get a new place and size per drawing).
-// Everything in it runs on one clock, 20 drawings a second, for every monster and every prop (`beat`). A strip,
+// Everything in it runs on one clock, 40 drawings a second, for every monster and every prop (`beat`). A strip,
 // [[exposures, pose], ...], holds only the key drawings, on a 24-frame count; `film` makes the drawings in between, one per beat.
-// What differs from style to style is the spacing: `on` = how many counts an exposure lasts, `ease` = how many beats it takes to
+// What differs from style to style is the spacing: `on` = how many counts an exposure lasts, `ease` = how many counts of 50 ms it takes to
 // reach a held pose (few = snappy, many = lazy), `amp` = how far it goes.
-// A pose is what Monsters.draw knows plus `lid` (bq / bh / bc) and `cut` (starts right there, with no way into it).
-const FRAME = 50; // (3 refreshes of a 60 Hz screen, so every drawing stays equally long; 18 a second would alternate 3 and 4)
+// A pose is what Monsters.draw knows plus `lid` (b1 / bq / bh / b3 / bc) and `cut` (starts right there, with no way into it).
+const FRAME = 25, PER = 50 / FRAME; // (3 refreshes of a 120 Hz screen; on a 60 Hz one drawings last 1 and 2 in turn) · drawings in a count of 50 ms, the unit moves are timed in
 let petSlow = 1, petStyle = ''; // (the playground slows time down and tries other styles)
 const rep = (n, ...strip) => Array.from({ length: n }, () => strip).flat();
 const MOVES = { // shared by every style unless it has its own
@@ -7068,13 +7075,14 @@ const stripOf = name => styleNow()[name] || MOVES[name];
 // the drawings of a strip, one per beat, starting from the pose it is in now
 const CHANNELS = { q: p => p.q, up: p => p.up, b: p => p.b, e: p => p.e, ck: p => p.ck, fat: p => p.fat, hat: p => p.hat, t: p => p.t, l: p => p.a?.[0], r: p => p.a?.[1] };
 const mouthMix = (a = '', b = '', k) => { if (a.includes('>')) { const [x, y, z] = a.split(/[>:]/); a = z < .5 ? x : y; } return a === b || k > .97 ? b : `${a}>${b}:${k.toFixed(2)}`; };
+const LIDS = ['', 'b1', 'bq', 'bh', 'b3', 'bc'], lidMix = (a = '', b = '', k) => LIDS[Math.round(LIDS.indexOf(a) + (LIDS.indexOf(b) - LIDS.indexOf(a)) * k)];
 function film(strip, from = {}, { on = 2, ease = 4 } = styleNow()) {
   if (strip[0][1].cut) from = strip[0][1];
   const keys = [{ at: 0, end: 0, p: from }], knots = [[0, from]];
   let ms = 0, end = 0;
   for (const [n, p] of strip) {
-    const start = end, at = start + Math.min(ease, Math.max(n * on < 2 ? 1 : 2, Math.round((ms += n * on * 1000 / 24) / FRAME) - start));
-    end = Math.max(start + (n * on < 2 ? 1 : 2), Math.round(ms / FRAME)); // (two beats at least: one drawing on the way, one there)
+    const start = end, at = start + Math.min(ease * PER, Math.max((n * on < 2 ? 1 : 2) * PER, Math.round((ms += n * on * 1000 / 24) / FRAME) - start));
+    end = Math.max(start + (n * on < 2 ? 1 : 2) * PER, Math.round(ms / FRAME)); // (100 ms at least, so that extreme poses have drawings on the way)
     keys.push({ start, at, end, p });
     knots.push([at, p]);
     if (end > at) knots.push([end, p]);
@@ -7091,11 +7099,11 @@ function film(strip, from = {}, { on = 2, ease = 4 } = styleNow()) {
     }
   }
   for (let i = 1; i < keys.length; i++) {
-    const { start, at, end: to, p } = keys[i], was = keys[i - 1].p, way = Math.min(4, at - start);
+    const { start, at, end: to, p } = keys[i], was = keys[i - 1].p, way = Math.min(4 * PER, at - start);
     for (let t = start + 1; t <= to; t++) {
       const o = out[t - 1], k = Math.min(1, (t - start) / way);
       if (was.m || p.m) o.m = mouthMix(was.m, p.m, k);
-      if ((k < .5 ? was : p).lid) o.lid = (k < .5 ? was : p).lid;
+      if (was.lid || p.lid) o.lid = lidMix(was.lid, p.lid, k);
       if (p.crack) o.crack = p.crack;
       if (o.l || o.r) o.a = [o.l || 0, o.r || 0];
     }
@@ -7118,9 +7126,9 @@ function turn(t) {
   clearTimeout(dog);
   rafId = 0;
   const len = FRAME * petSlow, late = t - dueAt;
-  if (late < -8 && late > -len - 8) return pump();
+  if (late < -6 && late > -len - 6) return pump();
   dueAt = Math.abs(late) > len ? t + len : dueAt + len + late * .2; // (it leans towards the screen's own rhythm, so no drawing comes a refresh early or late)
-  for (let n = document.hidden ? Math.min(20, Math.max(1, Math.floor(late / len))) : 1; n--;) beat(t);
+  for (let n = document.hidden ? Math.min(20 * PER, Math.max(1, Math.floor(late / len))) : 1; n--;) beat(t);
   if (beats.size || toDraw.size || (!document.hidden && (t < awakeTill || petDlg.open))) pump();
 }
 function beat(t) {
@@ -7169,7 +7177,7 @@ function drawMon(r) {
   r.svg.innerHTML = html.slice(html.indexOf('>') + 1, -6);
   if (r.face) r.svg.querySelector('.shadow')?.remove();
 }
-const tremble = r => { r.boil = Math.round(((r.boil - .7) % 3 + 1) * 10) / 10; }; // (1 to 4 and round again, .3 a beat)
+const tremble = r => { r.boil = Math.round(((r.boil - 1 + .3 / PER) % 3 + 1) * 100) / 100; }; // (1 to 4 and round again)
 // plays a strip once (a new one takes over at any moment, from the pose it finds); `keep` holds the last drawing
 function play(r, strip, keep) {
   if (typeof strip === 'string') strip = stripOf(strip);
@@ -7206,18 +7214,19 @@ function rest(r) {
   const slow = r.state === 'sad' || r.state === 'sleep';
   if (!r.film?.length) r.film = film(stripOf(slow ? r.state : 'idle'), r.now, slow ? { on: 3, ease: 9 } : undefined);
   r.idle = r.film.shift();
-  if (r.state === 'happy') r.idle = { ...r.idle, q: (r.idle.q || 0) + .009 * Math.sin(++breath / 48 * 6.2832) };
+  if (r.state === 'happy') r.idle = { ...r.idle, q: (r.idle.q || 0) + .009 * Math.sin(++breath / 48 / PER * 6.2832) };
   tremble(r);
   paintMon(r);
 }
 
-// props: `draw(i)` makes drawing i of n, one per beat
+// props: a move of n counts of 50 ms, drawn on every beat: `draw(i)` gets the count, in parts too (-.5, 0, .5 ... n - 1)
 const flip = (n, draw) => new Promise(done => {
-  let i = 0;
-  const next = () => { if (i === n) { beats.delete(next); done(); } else draw(i++); };
+  let k = 0;
+  const next = () => { if (k === n * PER) { beats.delete(next); done(); } else draw(++k / PER - 1); };
   beats.add(next);
   pump();
 });
+const along = (list, i) => { const a = Math.max(0, Math.floor(i)), b = Math.min(list.length - 1, a + 1); return list[a] + (list[b] - list[a]) * Math.max(0, i - a); }; // (sizes or heights given per count)
 const put = (el, x, y) => { el.style.left = `${Math.round(x)}px`; el.style.top = `${Math.round(y)}px`; };
 // a snack at a place and size (its centre)
 function putFood(el, x, y, size) { el.at = { x, y }; el.innerHTML = foodSVG(el.food, Math.round(size)); put(el, x - size / 2, y - size / 2); }
@@ -7229,6 +7238,7 @@ function flyFood(el, to, { n = 7, arc = 0, size = 34, end = 12 } = {}) {
 
 // the pupils are drawn where it looks: a part of the way on every beat
 let wand = { x: 0, y: 0 };
+const GLANCE = 1 - .55 ** (1 / PER);
 function lookAt(r, tgt) {
   const eye = r.svg.querySelector('.eye');
   if (!eye) return;
@@ -7236,7 +7246,7 @@ function lookAt(r, tgt) {
   if (tgt) { const c = centerOf(eye), dx = tgt.x - c.x, dy = tgt.y - c.y, d = Math.hypot(dx, dy) || 1, k = Math.min(1, d / 150) / d; x = dx * k; y = dy * k; }
   const [ox, oy] = r.look, far = Math.hypot(x - ox, y - oy), cent = v => Math.round(v * 100) / 100;
   if (far < .03) return;
-  r.look = far < .08 ? [cent(x), cent(y)] : [cent(ox + (x - ox) * .45), cent(oy + (y - oy) * .45)];
+  r.look = far < .08 ? [cent(x), cent(y)] : [cent(ox + (x - ox) * GLANCE), cent(oy + (y - oy) * GLANCE)];
   paintMon(r);
 }
 
@@ -7259,7 +7269,7 @@ function petCount(bump) {
   petCnt.hidden = !n;
   petBtn.setAttribute('aria-label', `${pet.name || 'Your monster'}${n ? ` (${plural(n, 'snack')} waiting)` : ''}`);
   petBtn.title = petBtn.getAttribute('aria-label');
-  if (bump && n && !reduceMotion) flip(6, i => { petCnt.style.fontSize = ['7px', '11px', '14px', '13px', '12px', ''][i]; });
+  if (bump && n && !reduceMotion) flip(6, i => { petCnt.style.fontSize = i < 5 ? `${along([7, 11, 14, 13, 12, 11], i)}px` : ''; });
 }
 
 // eyes follow the pointer anywhere on the page; the loop runs only while something moves
@@ -7272,7 +7282,7 @@ function petWake(ms = 1600) {
 (function wander() {
   setTimeout(() => { wand = { x: (Math.random() * 2 - 1) * .8, y: (Math.random() * 2 - 1) * .5 }; if (!document.hidden) petWake(900); wander(); }, 1500 + Math.random() * 2500);
 })();
-const BLINK = ['bq', 'bh', 'bc', 'bc', 'bh', 'bq', ''], blink = svg => flip(BLINK.length, i => { svg.dataset.blink = BLINK[i]; });
+const BLINK = ['b1', 'bq', 'bh', 'b3', 'bc', 'bc', 'bc', 'bc', 'b3', 'bh', 'bh', 'bq', 'b1', ''], blink = svg => flip(7, i => { svg.dataset.blink = BLINK[Math.round(i * 2) + 1]; });
 function blinker(get) {
   setTimeout(() => {
     const r = get();
@@ -7325,11 +7335,11 @@ function petFly(snacks) {
     el.className = ghost.className = 'pet-fly';
     el.food = s.food;
     document.body.append(ghost, el);
-    const mx = (from.x + to.x) / 2, my = Math.max(to.y + 30, (from.y + to.y) / 2 - 80), n = 20, gape = pet.born ? Math.max(4, n - 1 - film(stripOf('gape')).length) : 0;
+    const mx = (from.x + to.x) / 2, my = Math.max(to.y + 30, (from.y + to.y) / 2 - 80), n = 20, gape = pet.born ? Math.max(4, n - 1 - Math.ceil(film(stripOf('gape')).length / PER)) : 0;
     let was = null;
     flip(n, i => {
       if (was) { ghost.innerHTML = foodSVG(s.food, 18); ghost.style.opacity = .4; put(ghost, was.x - 9, was.y - 9); } // (the last place, still in the eye)
-      if (i < 4) return putFood(el, from.x, from.y - [4, 22, 38, 34][i], [16, 28, 36, 30][i]);
+      if (i <= 3) return putFood(el, from.x, from.y - along([4, 22, 38, 34], i), along([16, 28, 36, 30], i));
       if (i === gape && !petFace.svg.classList.contains('sleep') && pet.born) play(petFace, 'gape', true);
       const t = (i - 3) / (n - 4), k = t * t * (3 - 2 * t), y0 = from.y - 34;
       was = el.at;
@@ -7540,10 +7550,10 @@ function say(text, ms = 1500) {
   const r = petMon.svg.querySelector('.br').getBoundingClientRect(), p = inDlg(r.left + r.width / 2, r.top);
   petBub.textContent = text;
   Object.assign(petBub.style, { left: `${p.x}px`, top: `${p.y - 6}px` });
-  const n = Math.round(ms / FRAME) + 4;
+  const n = Math.round(ms / FRAME) + 8;
   let i = 0;
   beats.delete(bubble);
-  bubble = () => { if (i === n) return hush(); petBub.dataset.f = reduceMotion ? 3 : Math.min(3, i + 1, n - i); i++; };
+  bubble = () => { if (i === n) return hush(); petBub.dataset.f = reduceMotion ? 5 : Math.min(5, i + 1, n - i); i++; };
   beats.add(bubble);
   pump();
 }
@@ -7563,7 +7573,7 @@ const POPPED = '<g stroke="#ff7a9a" stroke-width="2.6" stroke-linecap="round"><p
 function heart() {
   const r = petMon.svg.querySelector('.br').getBoundingClientRect(), p = inDlg(r.left + r.width * (.25 + Math.random() * .5), r.top + r.height * .25), dx = (Math.random() * 2 - 1) * 26, n = 20;
   const size = [7, 11, 16, 20, 21, 19];
-  float(p, n, i => { const z = size[i] || 18, t = i / (n - 1); return [`<svg viewBox="0 0 24 24" width="${z}" height="${z}">${i === n - 1 ? POPPED : '<path d="M12 21s-7.5-4.6-9.6-9.2C1 8.6 3 5 6.6 5c2.2 0 3.6 1.2 5.4 3c1.8-1.8 3.2-3 5.4-3C21 5 23 8.6 21.6 11.8C19.5 16.4 12 21 12 21z" fill="#ff7a9a"/>'}</svg>`, dx * t + Math.sin(i * .66) * 3, -66 * t, z]; });
+  float(p, n, i => { const z = i < 5 ? along(size, i) : 19 - Math.min(1, i - 5), t = Math.max(0, i) / (n - 1); return [`<svg viewBox="0 0 24 24" width="${z}" height="${z}">${i > n - 2 ? POPPED : '<path d="M12 21s-7.5-4.6-9.6-9.2C1 8.6 3 5 6.6 5c2.2 0 3.6 1.2 5.4 3c1.8-1.8 3.2-3 5.4-3C21 5 23 8.6 21.6 11.8C19.5 16.4 12 21 12 21z" fill="#ff7a9a"/>'}</svg>`, dx * t + Math.sin(i * .66) * 3, -66 * t, z]; });
 }
 const crumbs = (p, food) => burst(p, (i, k) => `<svg width="14" height="14" viewBox="0 0 14 14"><circle cx="7" cy="7" r="${(2.4 + i % 3 * .5) * k}" fill="${CRUMB[food] || '#c98a45'}"/></svg>`, 6, 12, 1.5, .25);
 function stars() {
@@ -7573,7 +7583,7 @@ function stars() {
 function snore() {
   if (document.hidden || !petMon) return;
   const r = petMon.svg.querySelector('.br').getBoundingClientRect(), p = inDlg(r.right - r.width * .25, r.top + r.height * .2);
-  float(p, 40, i => { const t = i / 39, z = t > .95 ? 12 : Math.round((8 + 13 * (1 - (1 - t) ** 2)) * 10) / 10; return [`<span class="pet-z" style="font-size:${z}px">z</span>`, 22 * t + Math.sin(t * 10) * 4, -48 * t, z]; });
+  float(p, 40, i => { const t = Math.max(0, i) / 39, z = t > .95 ? 12 : Math.round((8 + 13 * (1 - (1 - t) ** 2)) * 10) / 10; return [`<span class="pet-z" style="font-size:${z}px">z</span>`, 22 * t + Math.sin(t * 10) * 4, -48 * t, z]; });
 }
 let joyT = 0;
 function joyFor(ms) {
@@ -7660,14 +7670,14 @@ petBall.addEventListener('pointerdown', e => {
   petWake();
   if (pet.born && !petAsleep() && Math.random() < .5) say(pick(['ball!', 'ooh', 'wheee']), 900);
 });
-function ballStep() {
+function ballStep(h) { // h = how much of a 1/60 s step
   const W = petRoom.clientWidth;
-  ball.vy += .48; ball.x += ball.vx; ball.y += ball.vy; ball.rot += ball.vx * 4;
-  if (ball.y > BALL_FLOOR - ball.r) { ball.y = BALL_FLOOR - ball.r; if (ball.vy > 4) ball.flat = true; ball.vy *= -.58; ball.vx *= .9; if (Math.abs(ball.vy) < 1.4) ball.vy = 0; }
+  ball.vy += .48 * h; ball.x += ball.vx * h; ball.y += ball.vy * h; ball.rot += ball.vx * 4 * h;
+  if (ball.y > BALL_FLOOR - ball.r) { ball.y = BALL_FLOOR - ball.r; if (ball.vy > 4) ball.flat = PER; ball.vx *= ball.vy > 1 ? .9 : .9 ** h; ball.vy *= -.58; if (Math.abs(ball.vy) < 1.4) ball.vy = 0; }
   if (ball.x < ball.r) { ball.x = ball.r; ball.vx *= -.8; }
   if (ball.x > W - ball.r) { ball.x = W - ball.r; ball.vx *= -.8; }
-  if (ball.vy === 0) ball.vx *= .975;
-  if (ball.cd > 0) ball.cd--;
+  if (ball.vy === 0) ball.vx *= .975 ** h;
+  ball.cd = Math.max(0, ball.cd - h);
   const hx = petStage.offsetLeft + 88, hy = petStage.offsetTop + 155;
   if (pet.born && !petAsleep() && !hatching && !ball.cd && Math.hypot(ball.x - hx, ball.y - hy) < 52 + ball.r && ball.vy > -2) {
     ball.vx = (ball.x < hx ? -1 : 1) * (4 + Math.random() * 2.5);
@@ -7683,16 +7693,16 @@ function ballStep() {
 }
 function ballFrame() {
   if (!ball.moving) return;
-  for (let i = 3; i-- && ball.moving;) ballStep(); // (60 steps a second)
-  ballDraw(ball.flat ? .28 : 0);
-  ball.flat = false;
+  for (let i = 3; i-- && ball.moving;) ballStep(1 / PER);
+  ballDraw(ball.flat ? .28 * ball.flat / PER : 0);
+  if (ball.flat) ball.flat--;
 }
 
 function houseFrame(t, live) {
   if (!petMon) return;
   restate(petMon);
   ballFrame();
-  petAcc *= .86;
+  petAcc *= .86 ** (1 / PER);
   if (petting) {
     if (t - petLast < 220 && t - heartAt > 230) { heart(); heartAt = t; pet.mood = Math.min(100, pet.mood + 1.2); renderStats(); }
     if (t - petLast > 650) stopPetting();
@@ -7701,11 +7711,11 @@ function houseFrame(t, live) {
   if (!pet.born) return;
   if (!petMon.svg.classList.contains('sleep')) lookAt(petMon, pdrag ? pdrag.pt : ball.moving ? centerOf(petBall) : live);
   const step = (v, to, by) => (Math.abs(to - v) <= by ? to : v + Math.sign(to - v) * by);
-  petMon.lean = reduceMotion ? 0 : step(petMon.lean, petting ? Math.round(leanT * 3) : 0, 2);
-  petMon.fat = step(petMon.fat, pet.belly >= 96 ? 1 : 0, .125);
+  petMon.lean = reduceMotion ? 0 : step(petMon.lean, petting ? Math.round(leanT * 3) : 0, 2 / PER);
+  petMon.fat = step(petMon.fat, pet.belly >= 96 ? 1 : 0, .125 / PER);
   let open = 0; // the mouth opens as a snack comes closer
   if (pdrag && !petMon.chew && pet.belly < 100) { const m = mouthPt(), d = Math.hypot(pdrag.pt.x - m.x, pdrag.pt.y - m.y); open = d < 70 ? 4 : d < 110 ? 3 : d < 150 ? 2 : d < 200 ? 1 : 0; }
-  petMon.m = step(petMon.m, open, .5);
+  petMon.m = step(petMon.m, open, .5 / PER);
   paintMon(petMon);
 }
 
@@ -7730,7 +7740,7 @@ petSnacks.addEventListener('pointerdown', e => {
   const fly = holdSnack(s, chip);
   pdrag = { s, chip, fly, pt: { x: e.clientX, y: e.clientY }, start: { x: e.clientX, y: e.clientY } };
   chip.classList.add('lifted');
-  if (!reduceMotion) flip(5, i => { if (fly.isConnected && pdrag?.fly === fly) putFood(fly, fly.at.x, fly.at.y, [28, 36, 40, 37, 34][i]); });
+  if (!reduceMotion) flip(5, i => { if (fly.isConnected && pdrag?.fly === fly) putFood(fly, fly.at.x, fly.at.y, along([28, 36, 40, 37, 34], i)); });
   if (pet.born && pet.belly < 100 && Math.random() < .5) say(pick(['ooh!', 'for me?', 'gimme!']), 900);
   petWake();
 });
@@ -7782,7 +7792,7 @@ function eat(s, fly, fromShelf) {
   return new Promise(done => {
     petMon.chew = true;
     restate(petMon);
-    const gape = stripOf('gape').slice(Math.min(Math.round(petMon.m), 3)), wide = film(gape).length; // (it goes on from how far it has opened)
+    const gape = stripOf('gape').slice(Math.min(Math.round(petMon.m), 3)), wide = Math.ceil(film(gape).length / PER); // (it goes on from how far it has opened)
     play(petMon, gape, true);
     petMon.m = 0;
     const m = mouthPt(), p = inDlg(m.x, m.y), lv0 = petLevel(pet.xp);
