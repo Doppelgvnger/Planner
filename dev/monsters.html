@@ -15,6 +15,7 @@ button:hover{border-color:var(--accent)}button[aria-pressed=true]{background:var
 button:focus-visible,textarea:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 label.sl{display:grid;grid-template-columns:90px 1fr 40px;gap:10px;align-items:center;margin:6px 0}
+.sw{display:flex;align-items:center;gap:6px;min-width:104px}.sw input{width:36px;height:36px;padding:2px;border:1px solid var(--line);border-radius:10px;background:#fff;cursor:pointer}
 #grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(52px,1fr));gap:6px;margin-top:10px}
 #grid button{position:relative;padding:2px;min-height:0;aspect-ratio:1;border-width:3px;border-color:transparent}
 #grid button[aria-current=true]{border-color:var(--accent)}#grid svg{display:block;width:100%;height:100%;border-radius:7px}
@@ -32,6 +33,7 @@ textarea{width:100%;min-height:70px;padding:8px 10px;border:1px solid var(--line
 <label class="sl">Сытость<input type="range" id="belly" min="0" max="100"><output></output></label><label class="sl">Настроение<input type="range" id="mood" min="0" max="100"><output></output></label><label class="sl">Уровень<input type="range" id="lv" min="1" max="12"><output></output></label>
 <h2>Действия</h2><div class="row" id="acts"><button data-a="food">+5 снеков</button><button data-a="poke">Ткнуть</button><button data-a="stroke">Погладить</button><button data-a="ball">Мяч в голову</button><button data-a="chew">Пожевать</button><button data-a="blink">Моргнуть</button><button data-a="level">Новый уровень</button><button data-a="egg">Снова яйцо</button><button data-a="slow" aria-pressed="false">Замедлить в 4 раза</button></div>
 <h2>Стиль движения: <span id="st"></span></h2><div class="row" id="styles"></div>
+<h2>Цвета комнаты (только проба)</h2><div class="row" id="room"></div>
 <h2>Что не так с этим монстриком</h2><textarea id="note" placeholder="Например: рот открывается криво, когда ест"></textarea>
 <div class="row"><button id="copy-notes">Скопировать все замечания</button></div>
 <h2>Сделать своим</h2><p style="margin:0 0 8px">Скопируйте код и вставьте его в консоль открытого Planner: монстрик сменится, имя и уровень останутся.</p><div class="row"><button id="copy-code">Скопировать код</button></div><p id="msg" role="status"></p></aside>
@@ -54,6 +56,9 @@ async function start() {
   for (let i = 0; !w.Monsters || w.document.readyState === 'loading'; i++) { if (i > 300) throw Error('Planner не загрузился, обновите страницу'); await new Promise(f => setTimeout(f, 50)); } // (its scripts wait for the fonts' stylesheet)
   if (run('localStorage') === localStorage) throw Error('память не отделилась');
   ids = Object.keys(w.Monsters.POOL);
+  const names = { wall: 'Стены', floor: 'Пол', window: 'Шторы', art: 'Картина', shelf: 'Полка', dresser: 'Комод', bed: 'Кровать', rug: 'Ковёр', bowl: 'Миска' };
+  $('room').innerHTML = Object.entries(run('ROOM')).map(([k, [, c]]) => `<label class="sw"><input type="color" data-r="${k}" value="${c}">${names[k] || k}</label>`).join('');
+  $('room').oninput = e => run(`ROOM['${e.target.dataset.r}'][1] = '${e.target.value}'; drawRoom()`);
   run('petDlg').addEventListener('close', () => setTimeout(open, 50));
   $('grid').innerHTML = ids.map(i => `<button data-id="${i}" aria-label="${i}" style="background:${w.Monsters.colorOf(i).bg}">${w.Monsters.draw(i, { crop: true })}</button>`).join('');
   choose(ids.includes(location.hash.slice(1)) ? location.hash.slice(1) : ids[0]);

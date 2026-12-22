@@ -1367,16 +1367,8 @@
   }
   /* ---------- pet: the monster (a face in the top bar, a house in a dialog) ---------- */
   :root {
-    --room-wall: #f7efe2; --room-dot: #efe3cf; --room-base: #e2d1b6; --room-floor: #ead7b8; --room-plank: #dcc4a0;
-    --room-wood: #c9a27a; --room-curtain: #9fd8d2; --room-poster: #fffdf8; --room-line: #e6dccb; --room-rug: #f6cdc6;
-    --room-rug2: #fbe3de; --room-bed: #b9adf7; --room-bedtop: #cfc6fa; --room-pillow: #ffffff; --room-bowl: #2cc5b7;
-    --room-bowl2: #24ab9f; --room-plate: #fffaf2; --room-knob: #d9cbb4;
   }
   :root[data-theme="dark"] {
-    --room-wall: #283041; --room-dot: #2d3547; --room-base: #21283a; --room-floor: #3a3445; --room-plank: #332e3d;
-    --room-wood: #6b5642; --room-curtain: #2f6460; --room-poster: #363e50; --room-line: #4b5468; --room-rug: #5b4152;
-    --room-rug2: #6a4d5e; --room-bed: #544a7a; --room-bedtop: #62588c; --room-pillow: #8a83a8; --room-bowl: #1f8d84;
-    --room-bowl2: #18776f; --room-plate: #3a4254; --room-knob: #59627a;
   }
   .top-tools { align-items: center; }
   .pet-btn { position: relative; width: 30px; height: 30px; flex: none; padding: 0; border: 0; border-radius: 50%; background: #2cc5b7; cursor: pointer; }
@@ -1419,18 +1411,11 @@
   #pet-xp { background: #8b85f0; }
   #pet-belly { background: #f0a830; }
   #pet-mood { background: #ff7a9a; }
-  .pet-room { position: relative; height: 330px; border-radius: 14px; overflow: hidden; background: var(--room-wall); }
+  .pet-room { position: relative; height: 330px; border-radius: 14px; overflow: hidden; background: #aee9d2; }
   .pet-scene { position: absolute; inset: 0; width: 100%; height: 100%; }
-  .pet-scene .pr-wall { fill: var(--room-wall); } .pet-scene .pr-dot { fill: var(--room-dot); } .pet-scene .pr-base { fill: var(--room-base); }
-  .pet-scene .pr-floor { fill: var(--room-floor); } .pet-scene .pr-plank { fill: none; stroke: var(--room-plank); stroke-width: 1.5; }
-  .pet-scene .pr-wood { fill: var(--room-wood); stroke: var(--room-wood); } .pet-scene .pr-rod { stroke: var(--room-wood); }
-  .pet-scene .pr-curtain { fill: var(--room-curtain); } .pet-scene .pr-poster { fill: var(--room-poster); } .pet-scene .pr-pl { stroke: var(--room-line); }
-  .pet-scene .pr-chk { stroke: #18c2b4; } .pet-scene .pr-rug { fill: var(--room-rug); } .pet-scene .pr-rug2 { stroke: var(--room-rug2); }
-  .pet-scene .pr-bed { fill: var(--room-bed); } .pet-scene .pr-bedtop { fill: var(--room-bedtop); } .pet-scene .pr-pillow { fill: var(--room-pillow); }
-  .pet-scene .pr-bowl { fill: var(--room-bowl); } .pet-scene .pr-bowl2 { fill: var(--room-bowl2); }
-  .pet-scene .pr-plate { fill: var(--room-plate); stroke: var(--room-knob); } .pet-scene .pr-knob { fill: var(--room-knob); }
+  [data-theme="dark"] .pet-scene { filter: brightness(.62) saturate(.85); }
   .pet-scene .pr-sw { cursor: pointer; }
-  .pet-scene .pr-sw.off .pr-knob { transform: translateY(10px); }
+  .pet-scene .pr-sw.off .pr-on, .pet-scene .pr-sw:not(.off) .pr-off { display: none; }
   .pet-stage { position: absolute; left: calc(50% - 88px); top: 56px; width: 176px; height: 244px; cursor: pointer; touch-action: none; }
   .pet-stage .pet-mon { position: absolute; left: -42px; top: 0; width: 260px; height: 243.75px; overflow: visible; pointer-events: none; }
   .pet-stage .pet-mon.egg { left: 13px; top: 94px; width: 150px; height: 150px; }
@@ -1874,34 +1859,8 @@
     </div>
     <div class="pet-room" id="pet-room">
       <svg class="pet-scene" viewBox="0 0 680 330" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
-        <defs>
-          <pattern id="pet-dots" width="40" height="68" patternUnits="userSpaceOnUse"><circle class="pr-dot" cx="14" cy="22" r="1.6"/><circle class="pr-dot" cx="34" cy="56" r="1.6"/></pattern>
-          <clipPath id="pet-skyclip"><rect x="58" y="48" width="114" height="86" rx="2"/></clipPath>
-        </defs>
-        <rect class="pr-wall" width="680" height="238"/>
-        <rect width="680" height="232" fill="url(#pet-dots)"/>
-        <rect class="pr-base" y="232" width="680" height="7"/>
-        <rect class="pr-floor" y="239" width="680" height="91"/>
-        <g class="pr-plank"><path d="M0 266H680M0 296H680"/><path d="M120 239V266M330 239V266M560 239V266M60 266V296M250 266V296M450 266V296M640 266V296M170 296V330M390 296V330M600 296V330"/></g>
-        <path class="pr-rod" d="M30 33H200" stroke-width="3" stroke-linecap="round"/>
-        <rect class="pr-wood" x="50" y="40" width="130" height="102" rx="6"/>
-        <g clip-path="url(#pet-skyclip)">
-          <rect id="pet-sky" x="58" y="48" width="114" height="86" fill="#a9dcff"/>
-          <g id="pet-day"><circle id="pet-sun" cx="146" cy="72" r="11" fill="#ffd36b"/><g fill="#fff"><ellipse cx="88" cy="104" rx="16" ry="7"/><ellipse cx="98" cy="99" rx="10" ry="8"/><ellipse cx="150" cy="118" rx="12" ry="5"/></g></g>
-          <g id="pet-stars"><path d="M146 62a11 11 0 1 0 8 18a9 9 0 1 1-8-18z" fill="#fff3c4"/><g fill="#fff"><circle cx="76" cy="62" r="1.2"/><circle cx="96" cy="78" r="1"/><circle cx="118" cy="58" r="1.3"/><circle cx="84" cy="112" r="1"/><circle cx="128" cy="100" r="1.1"/><circle cx="160" cy="120" r="1"/></g></g>
-        </g>
-        <path class="pr-wood" d="M115 48V134M58 91H172" stroke-width="4"/>
-        <rect class="pr-wood" x="42" y="140" width="146" height="8" rx="3"/>
-        <path class="pr-curtain" d="M30 34H58V150Q50 156 44 150Q37 156 30 150Z"/><path class="pr-curtain" d="M172 34H200V150Q193 156 186 150Q180 156 172 150Z"/>
-        <rect class="pr-wood" x="252" y="58" width="70" height="56" rx="3"/><rect class="pr-poster" x="257" y="63" width="60" height="46" rx="1.5"/>
-        <g stroke-linecap="round" stroke-linejoin="round" fill="none"><path class="pr-chk" d="M264 75l3 3l5-6M264 88l3 3l5-6" stroke-width="2"/><path class="pr-pl" d="M278 76H308M278 89H302M278 101H306" stroke-width="2.4"/><rect class="pr-pl" x="263" y="97" width="8" height="8" rx="1.5" stroke-width="1.6"/></g>
-        <rect class="pr-wood" x="468" y="104" width="136" height="7" rx="2"/>
-        <rect x="482" y="70" width="10" height="34" rx="1.5" fill="#a99bf5"/><rect x="494" y="76" width="9" height="28" rx="1.5" fill="#ffb38a"/><rect x="505" y="66" width="11" height="38" rx="1.5" fill="#2cc5b7"/><rect x="518" y="80" width="9" height="24" rx="1.5" transform="rotate(-14 522 104)" fill="#ffd36b"/>
-        <path d="M562 104h26l-3 -18h-20z" fill="#e8895c"/><path d="M575 86c-12-4-16-16-12-24c8 4 12 12 12 24zM575 86c10-6 18-6 22-14c-8-4-18 0-22 14zM575 86c0-10 4-22 2-30c-6 6-6 18-2 30z" fill="#5cc96b"/>
-        <g class="pr-sw" id="pet-sw"><title>Light switch</title><rect class="pr-plate" x="430" y="150" width="20" height="30" rx="3"/><rect class="pr-knob" x="436" y="155" width="8" height="10" rx="1.5"/></g>
-        <ellipse class="pr-rug" cx="340" cy="285" rx="150" ry="24"/><ellipse class="pr-rug2" cx="340" cy="285" rx="128" ry="18" fill="none" stroke-width="2.5" stroke-dasharray="6 6"/>
-        <ellipse class="pr-bed" cx="580" cy="290" rx="66" ry="20"/><ellipse class="pr-bedtop" cx="580" cy="283" rx="54" ry="13"/><ellipse class="pr-pillow" cx="552" cy="279" rx="16" ry="7"/>
-        <path class="pr-bowl" d="M92 292h56l-5 14a4 4 0 0 1-4 3h-38a4 4 0 0 1-4-3z"/><ellipse class="pr-bowl2" cx="120" cy="292" rx="28" ry="5"/>
+        <g id="pet-decor"></g>
+        <g class="pr-sw" id="pet-sw"><title>Light switch</title><rect x="456" y="134" width="30" height="42" fill="transparent"/><path d="M466 146h20l5 24h-20z" fill="#2a1b4a" opacity=".12"/><rect x="461" y="140" width="20" height="30" rx="3" fill="#fff"/><path d="M481 143v24a3 3 0 0 1-3 3h-14z" fill="#e3e6f2"/><g class="pr-on"><rect x="467" y="146" width="8" height="18" rx="2" fill="#cdd3e6"/><rect x="467" y="146" width="8" height="9" rx="2" fill="#ffc93c"/></g><g class="pr-off"><rect x="467" y="146" width="8" height="18" rx="2" fill="#cdd3e6"/><rect x="467" y="155" width="8" height="9" rx="2" fill="#8a90a8"/></g></g>
       </svg>
       <div class="pet-stage" id="pet-stage"></div>
       <div class="pet-ball" id="pet-ball" title="Kick the ball"></div>
@@ -7349,13 +7308,95 @@ function renderWard() {
     return `<button type="button" data-hat="${h.id}" aria-pressed="${pet.hat === h.id}"${locked ? ` disabled title="Unlocks at level ${h.lv}"` : ''}><svg viewBox="${h.vb}" aria-hidden="true">${h.art}</svg>${locked ? `Lv ${h.lv}` : h.name}</button>`;
   }).join('');
 }
+// ---------- the room: every thing in it can be swapped ----------
+// ROOM says what stands in each slot: [kind, colour]. FURNITURE[slot][kind] draws it from that one colour (tones: `l`ighter,
+// `ll`, `d`arker, `dd`), so a new wall colour or another bed is a changed value or one more kind. Strictly flat, seen from the
+// front: no vanishing points, a rug is a strip. The look: big plain shapes, hard slanting light and shadow, no outlines.
+// The order of ROOM is the order from back to front; things stand on y 258, the monster's rug lies at 266-304 (680 x 330).
+const ROOM = {
+  wall: ['stripes', '#aee9d2'], floor: ['boards', '#f08c7e'], window: ['curtains', '#ff9d2e'], art: ['pair', '#8fb0ff'], shelf: ['cubes', '#a8cc3a'],
+  dresser: ['drawers', '#ffc93c'], bed: ['wooden', '#d64d43'], rug: ['diamonds', '#8294ea'], bowl: ['plain', '#17b3a6'],
+};
+const blend = (a, b, k) => '#' + [1, 3, 5].map(i => Math.round(parseInt(a.slice(i, i + 2), 16) * (1 - k) + parseInt(b.slice(i, i + 2), 16) * k).toString(16).padStart(2, '0')).join('');
+const tones = c => ({ c, l: blend(c, '#ffffff', .25), ll: blend(c, '#ffffff', .6), d: blend(c, '#2a1b4a', .16), dd: blend(c, '#2a1b4a', .34) });
+const box = (x, y, w, h, fill, more = '') => `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${fill}"${more}/>`;
+const path = (d, fill, more = '') => `<path d="${d}" fill="${fill}"${more}/>`;
+const cast = d => path(d, '#2a1b4a', ' opacity=".13"'); // the hard shadow a thing throws on the wall, down to the right
+const shine = d => path(d, '#fff', ' opacity=".22"');
+const PAPER = '#ffffff', PAPER2 = '#e3e6f2', PAPER3 = '#c3c9de', DARK = '#5b2b3a';
+const potPlant = (x, y) => path(`M${x} ${y}C${x - 14} ${y - 6} ${x - 15} ${y - 20} ${x - 14} ${y - 27}C${x - 6} ${y - 21} ${x - 1} ${y - 11} ${x} ${y}Z`, '#3f9a46') + path(`M${x} ${y}C${x + 13} ${y - 4} ${x + 17} ${y - 16} ${x + 17} ${y - 24}C${x + 7} ${y - 20} ${x} ${y - 11} ${x} ${y}Z`, '#4fb455') + path(`M${x - 1} ${y}C${x - 7} ${y - 14} ${x - 1} ${y - 28} ${x + 3} ${y - 34}C${x + 9} ${y - 22} ${x + 6} ${y - 9} ${x + 2} ${y}Z`, '#7bcf57') + path(`M${x + 1} ${y}C${x + 4} ${y - 14} ${x + 4} ${y - 25} ${x + 3} ${y - 34}C${x + 9} ${y - 22} ${x + 6} ${y - 9} ${x + 2} ${y}Z`, '#4fb455');
+const FURNITURE = {
+  wall: {
+    stripes: t => box(0, 0, 680, 248, t.c) + [8, 58, 92, 150, 226, 262, 326, 392, 428, 498, 566, 604, 654].map((x, i) => box(x, 0, [20, 6, 30, 10][i % 4], 178, t.l, ' opacity=".7"')).join('')
+      + box(0, 0, 680, 9, PAPER) + box(0, 9, 680, 4, t.d) + box(0, 178, 680, 70, t.d) + path('M0 178H92L0 236Z', t.c, ' opacity=".55"') + box(0, 172, 680, 6, t.ll) + box(0, 178, 680, 4, t.dd, ' opacity=".55"') + box(0, 236, 680, 12, PAPER) + box(0, 244, 680, 4, PAPER3),
+  },
+  floor: {
+    boards: t => box(0, 248, 680, 82, t.c) + box(0, 248, 680, 7, t.dd, ' opacity=".5"') + path('M0 330V300L150 255H262L70 330Z', t.l, ' opacity=".6"') + path('M560 330L680 282V330Z', t.d, ' opacity=".6"')
+      + path('M0 274H680V276H0ZM0 306H680V308H0ZM96 255H98V274H96ZM402 255H404V274H402ZM214 276H216V306H214ZM520 276H522V306H520ZM330 308H332V330H330ZM40 308H42V330H40ZM620 308H622V330H620Z', t.d),
+  },
+  window: {
+    curtains: t => {
+      const half = path('M22 30H76C74 78 64 112 42 132C54 158 58 196 58 230H22Z', t.c) + path('M36 30H48C47 78 42 110 31 130H22V122C31 100 35 66 36 30Z', t.d) + path('M60 30H76C74 78 64 112 42 132L36 130C54 106 60 68 60 30Z', t.l) + path('M22 136H34C40 160 42 196 42 230H32C32 196 30 166 22 150Z', t.d) + path('M44 137C54 160 58 196 58 230H50C50 196 47 162 38 137Z', t.l) + path('M22 126H40L46 131L41 138H22Z', t.dd);
+      return cast('M190 36L206 52V164H64L52 150H190Z') + box(52, 36, 138, 114, PAPER) + path('M190 36V150H52L60 142H182V44Z', PAPER2)
+        + `<clipPath id="pet-skyclip"><rect x="60" y="44" width="122" height="98"/></clipPath><g clip-path="url(#pet-skyclip)"><rect id="pet-sky" x="60" y="44" width="122" height="98"/>
+          <g id="pet-day"><circle id="pet-sun" cx="150" cy="66" r="12"/><path d="M66 82h12l4-8h14l5 6h10l4 8H62zM124 104h10l5-7h13l4 5h12l4 7h-50z" fill="#fff"/><path d="M60 122L98 106L140 118L182 104V142H60Z" fill="#9ed23f"/><path d="M60 134L112 120L182 132V142H60Z" fill="#6fb53c"/><path d="M142 122c-4-9 5-15 10-12c3-8 16-6 16 2c8 0 9 8 5 12z" fill="#4c9a3c"/></g>
+          <g id="pet-stars"><path d="M146 58a12 12 0 1 0 10 19a10 10 0 1 1-10-19z" fill="#fff3c4"/><g fill="#fff"><circle cx="76" cy="60" r="1.4"/><circle cx="98" cy="76" r="1.1"/><circle cx="112" cy="56" r="1.5"/><circle cx="82" cy="98" r="1.1"/><circle cx="134" cy="98" r="1.2"/><circle cx="170" cy="92" r="1.1"/></g><path d="M60 122L98 106L140 118L182 104V142H60Z" fill="#1f3a5c"/><path d="M60 134L112 120L182 132V142H60Z" fill="#182c4a"/></g>
+          ${shine('M60 92L108 44H130L60 114ZM140 142L182 100V112L152 142Z')}</g>`
+        + box(118, 44, 6, 98, PAPER) + box(60, 88, 122, 5, PAPER) + box(122, 44, 2, 98, PAPER3) + box(60, 91, 122, 2, PAPER3) + box(44, 148, 154, 8, PAPER) + path('M198 148V156H44L50 153H190Z', PAPER2)
+        + cast('M58 30H76C74 78 64 112 50 130L62 158C70 190 70 210 70 230H56ZM200 132L216 30H232V230H226C226 196 220 158 208 140Z') + half + `<g transform="translate(242 0) scale(-1 1)">${half}</g>` + box(14, 22, 214, 9, PAPER) + box(14, 28, 214, 3, PAPER3);
+    },
+  },
+  art: {
+    pair: t => cast('M328 30L340 42V96H268L256 84H328Z') + box(254, 28, 74, 56, DARK) + box(258, 32, 66, 48, t.ll) + path('M324 32V80H276Z', blend(t.ll, t.c, .35))
+      + '<path d="M266 46l3 3l6-7M266 60l3 3l6-7" fill="none" stroke="#17b3a6" stroke-width="2.6"/>' + box(281, 43, 34, 4, t.c) + box(281, 57, 26, 4, t.c) + box(281, 69, 30, 4, t.c) + `<rect x="266.500" y="67.500" width="7" height="7" fill="none" stroke="${t.d}" stroke-width="2"/>`
+      + cast('M386 34L398 46V102H354L342 90H386Z') + box(342, 32, 44, 58, DARK) + box(346, 36, 36, 50, '#ff9f8f') + path('M382 36V86H352Z', '#f2806f') + box(355, 47, 18, 26, '#ffd95c') + path('M373 47V73H360Z', '#ffc93c'),
+  },
+  shelf: {
+    cubes: t => '<g transform="translate(0 14)">' + cast('M646 50L664 68V126H512L494 108H646Z') + box(492, 48, 154, 60, PAPER) + path('M646 48V108H492L498 102H640V54Z', PAPER2)
+      + [498, 547, 596].map(x => box(x, 54, 44, 48, '#8d3f55') + path(`M${x} 54H${x + 44}V72L${x} 88Z`, DARK)).join('')
+      + box(501, 66, 8, 36, '#ffc93c') + box(510, 62, 9, 40, '#4aa3e0') + box(520, 70, 7, 32, '#ff9f8f') + path('M529 72L536 70L541 101L534 102Z', '#17b3a6') + box(501, 73, 8, 4, PAPER) + box(510, 69, 9, 4, PAPER)
+      + box(547, 54, 44, 48, t.c) + path('M591 54V102H556Z', t.d) + path('M547 54H566L547 78Z', t.l) + box(582, 74, 4, 10, PAPER)
+      + box(600, 86, 36, 16, '#ff9d2e') + path('M636 86V102H608Z', '#e07f1d') + box(604, 74, 27, 12, '#8fb0ff') + path('M631 74V86H610Z', '#6f8fe6')
+      + potPlant(618, 36) + path('M607 33H629L626 48H610Z', PAPER) + path('M629 33L626 48H614Z', PAPER2) + '</g>',
+  },
+  dresser: {
+    drawers: t => cast('M168 186L182 200V248H164V192Z') + box(82, 254, 7, 8, DARK) + box(153, 254, 7, 8, DARK) + box(78, 190, 86, 65, PAPER) + path('M164 190V255H92Z', PAPER2) + box(73, 185, 96, 7, PAPER) + box(73, 190, 96, 3, PAPER3)
+      + [198, 227].map(y => box(85, y, 72, 23, t.c) + path(`M157 ${y}V${y + 23}H112Z`, t.d) + path(`M85 ${y}H104L85 ${y + 16}Z`, t.l) + box(111, y + 6, 20, 4, PAPER) + box(111, y + 10, 20, 2, t.dd)).join('')
+      + potPlant(98, 172) + path('M88 169H108L105 185H91Z', '#4aa3e0') + path('M108 169L105 185H95Z', '#3586c4')
+      + path('M141 169H145L147 181H152V185H134V181H139Z', DARK) + path('M133 148H153L160 170H126Z', '#e8643c') + path('M153 148L160 170H140Z', '#c94c2c') + path('M129 160H157L158 164H128Z', '#ffc93c'),
+  },
+  bed: {
+    wooden: t => cast('M660 170L676 186V248H654Z') + box(500, 250, 146, 9, '#2a1b4a', ' opacity=".22"') + box(486, 252, 8, 10, DARK) + box(648, 252, 8, 10, DARK)
+      + path('M642 176Q642 168 650 168H654Q662 168 662 176V255H642Z', t.c) + path('M656 168Q662 169 662 176V255H648Z', t.d)
+      + box(492, 208, 150, 24, PAPER) + path('M642 208V232H560Z', PAPER2)
+      + path('M588 211Q584 196 598 192L632 186Q643 186 642 198V210Z', '#2f6f8f') + path('M642 194V210H606Z', '#25597a') + [[600, 202], [612, 198], [624, 194], [634, 199], [620, 205], [607, 208], [632, 207]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="1.9" fill="#a9d8e6"/>`).join('')
+      + box(484, 228, 170, 23, t.c) + path('M654 228V251H540Z', t.d) + box(484, 228, 170, 3, t.l)
+      + path('M490 206Q492 199 500 199H590Q596 202 596 210L588 240L572 233L552 245L530 236L510 243L490 238Z', '#ffd95c') + path('M596 210L588 240L572 233L552 245L540 240L592 201Q596 204 596 210Z', '#f5bd3a') + path('M574 199H590Q596 202 596 210L588 240L574 234Z', '#8fb0ff') + path('M592 201Q596 204 596 210L588 240L578 236Z', '#6f8fe6') + path('M500 199H530L490 226V206Q492 199 500 199Z', '#ffe894')
+      + path('M480 208Q480 202 486 202H490Q496 202 496 208V255H480Z', t.c) + path('M491 202Q496 202 496 208V255H486Z', t.d),
+  },
+  rug: {
+    diamonds: t => box(212, 303, 256, 4, '#2a1b4a', ' opacity=".18"') + box(212, 266, 256, 38, t.c) + path('M468 266V304H330Z', t.d, ' opacity=".7"') + box(220, 271, 240, 2.5, t.ll) + box(220, 297, 240, 2.5, t.ll)
+      + [252, 296, 340, 384, 428].map((x, i) => path(`M${x - 17} 285L${x} 276L${x + 17} 285L${x} 294Z`, i % 2 ? t.l : t.ll)).join('') + [268, 274, 280, 286, 292, 298].map(y => box(204, y, 8, 3, t.ll) + box(468, y, 8, 3, t.ll)).join(''),
+  },
+  bowl: {
+    plain: t => path('M66 304H130V307H66Z', '#2a1b4a', ' opacity=".18"') + path('M78 288Q82 278 90 281Q96 273 103 280Q112 276 117 288Z', '#a8643a') + path('M100 279Q112 276 117 288H100Z', '#8a4d2b') + path('M66 287H128L121 304H73Z', t.c) + path('M128 287L121 304H92Z', t.d) + box(63, 285, 68, 5, t.l) + path('M131 285V290H104Z', t.c) + `<path d="M90 296h14" stroke="${PAPER}" stroke-width="3.6"/><g fill="${PAPER}"><circle cx="89" cy="294" r="2.600"/><circle cx="89" cy="298" r="2.600"/><circle cx="105" cy="294" r="2.600"/><circle cx="105" cy="298" r="2.600"/></g>`,
+  },
+};
+// sunlight falls in after the floor and before the furniture
+const BEAM = '<g id="pet-beam" fill="#fff" opacity=".2"><path d="M232 13H312L420 236H318ZM330 13H352L460 236H434Z"/><path d="M326 248H428L468 330H366ZM442 248H468L508 330H482Z"/></g>';
+function drawRoom() {
+  $pet('decor').innerHTML = Object.entries(ROOM).map(([slot, [kind, colour]]) => FURNITURE[slot][kind](tones(colour)) + (slot === 'floor' ? BEAM : '')).join('');
+  petSky();
+}
 function petSky() {
   const h = new Date().getHours(), night = h < 6 || h >= 20, eve = h >= 17 && h < 20;
-  $pet('sky').setAttribute('fill', night ? '#26345f' : eve ? '#ffbf94' : '#a9dcff');
-  $pet('day').style.display = night ? 'none' : '';
+  $pet('sky').setAttribute('fill', night ? '#26345f' : eve ? '#ffb27d' : '#8fdcf2');
+  $pet('day').style.display = $pet('beam').style.display = night ? 'none' : '';
+  $pet('beam').setAttribute('fill', eve ? '#ffd9a0' : '#fff');
   $pet('stars').style.display = night ? '' : 'none';
-  $pet('sun').setAttribute('fill', eve ? '#ff8a5c' : '#ffd36b');
-  $pet('sun').setAttribute('cy', eve ? 116 : 72);
+  $pet('sun').setAttribute('fill', eve ? '#ff6f4d' : '#ffd23f');
+  $pet('sun').setAttribute('cx', eve ? 98 : 150);
+  $pet('sun').setAttribute('cy', eve ? 104 : 66); // (setting behind the hill)
 }
 function syncSleep() {
   const asleep = petAsleep();
@@ -7368,14 +7409,14 @@ function syncSleep() {
 }
 petBtn.addEventListener('click', () => {
   petDecay();
-  petSky();
+  drawRoom();
   mountMon();
   renderTop();
   renderPantry();
   renderWard();
   openDlg(petDlg);
   // the ball starts left of the rug (the room has a size only now); later it stays where it rolled
-  ball.x = ball.x ? Math.min(ball.x, petRoom.clientWidth - ball.r) : Math.round(petRoom.clientWidth * .22);
+  ball.x = ball.x ? Math.min(ball.x, petRoom.clientWidth - ball.r) : Math.round(petRoom.clientWidth * .245);
   ballDraw();
   syncSleep();
   petWake();
