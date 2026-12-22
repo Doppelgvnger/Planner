@@ -1386,9 +1386,9 @@
 
   /* the monster's parts: the same drawing in the top bar and in the house */
   /* the blink is drawn frames (b1 bq bh b3 bc: from just starting to closed), one shown at a time; closed eyes are also joy, and a move can hold a lid */
-  .pet-mon[data-blink="b1"] .b1, .pet-mon[data-blink="bq"] .bq, .pet-mon[data-blink="bh"] .bh, .pet-mon[data-blink="b3"] .b3, .pet-mon[data-blink="bc"] .bc, .pet-mon.joy .bc,
+  .pet-mon[data-blink="b1"] .b1, .pet-mon[data-blink="bq"] .bq, .pet-mon[data-blink="bh"] .bh, .pet-mon[data-blink="b3"] .b3, .pet-mon[data-blink="bc"] .bc, .pet-mon[data-joy="b1"] .b1, .pet-mon[data-joy="bq"] .bq, .pet-mon[data-joy="bh"] .bh, .pet-mon[data-joy="b3"] .b3, .pet-mon[data-joy="bc"] .bc,
   .pet-mon[data-lid="b1"] .b1, .pet-mon[data-lid="bq"] .bq, .pet-mon[data-lid="bh"] .bh, .pet-mon[data-lid="b3"] .b3, .pet-mon[data-lid="bc"] .bc { opacity: 1; }
-  .pet-mon[data-blink="bc"] .bo, .pet-mon.joy .bo, .pet-mon[data-lid="bc"] .bo { opacity: 0; }
+  .pet-mon[data-blink="bc"] .bo, .pet-mon[data-joy="bc"] .bo, .pet-mon[data-lid="bc"] .bo { opacity: 0; }
   .pet-mon .shadow { fill: rgba(var(--sh), .14); }
 
   /* the house */
@@ -1416,8 +1416,10 @@
   [data-theme="dark"] .pet-scene { filter: brightness(.62) saturate(.85); }
   .pet-scene .pr-sw { cursor: pointer; }
   .pet-scene .pr-sw.off .pr-on, .pet-scene .pr-sw:not(.off) .pr-off { display: none; }
-  .pet-stage { position: absolute; left: calc(50% - 88px); top: 56px; width: 176px; height: 244px; cursor: pointer; touch-action: none; }
+  .pet-stage { position: absolute; left: calc(50% - 88px); top: 56px; width: 176px; height: 244px; cursor: pointer; touch-action: none; pointer-events: none; }
   .pet-stage .pet-mon { position: absolute; left: -42px; top: 0; width: 260px; height: 243.75px; overflow: visible; pointer-events: none; }
+  /* what can be stroked and poked is the drawn monster itself: not the air around it, its shadow or its pillow */
+  .pet-stage .pet-mon .br, .pet-stage .pet-mon .leg { pointer-events: auto; }
   .pet-stage .pet-mon.egg { left: 13px; top: 94px; width: 150px; height: 150px; }
   .pet-ball { position: absolute; left: 0; top: 0; z-index: 3; width: 28px; height: 28px; cursor: pointer; touch-action: none; }
   .pet-ball svg { display: block; margin: -4px; }
@@ -2589,16 +2591,16 @@
       const a = -13, t = a * Math.PI / 180, turn = q => [(q.x - cx) * Math.cos(t) - (q.y - cy) * Math.sin(t), (q.x - cx) * Math.sin(t) + (q.y - cy) * Math.cos(t)], P = p.map(turn);
       const pil = PILLOW(c, G), tf = () => `translate(${dx} ${f(dy)}) rotate(${a} ${cx} ${f(cy)})`, dx = 0, dy = G - 24 - cy - Math.max(...P.map(q => q[1]));
       return `<svg viewBox="0 0 320 300" class="pet-mon" aria-hidden="true"><ellipse class="shadow" cx="160" cy="${G + 2}" rx="144" ry="8"/>${pil.back}<g class="br"><g transform="${tf()}">${behind}${ear.front ? '' : ears}${arms}${stalk}`
-        + `<clipPath id="${id}"><path d="${body}"/></clipPath><path d="${body}" fill="${c.shade}"/><g clip-path="url(#${id})"><path d="${skin.edge(outline(b, cx - b.rx * .09, cy - b.ry * .11, .95), 0, .9)}" fill="${c.base}"/>${d.pattern === 3 ? xy(pattern(3, b, cx, cy, c, skin, r)) : d.pattern === 5 ? marks(pattern(5, b, cx, cy, c, skin, r)) : pattern(d.pattern, b, cx, cy, c, skin, r)}${marks(texture(coat, b, cx, cy, c, r))}</g>${ear.front ? ears : ''}${face}${paws}${hat}</g></g>${pil.front}<g transform="translate(${dx} ${f(dy)})">${legs('front')}</g>`
+        + `<clipPath id="${id}"><path d="${body}"/></clipPath><path class="torso" d="${body}" fill="${c.shade}"/><g clip-path="url(#${id})"><path d="${skin.edge(outline(b, cx - b.rx * .09, cy - b.ry * .11, .95), 0, .9)}" fill="${c.base}"/>${d.pattern === 3 ? xy(pattern(3, b, cx, cy, c, skin, r)) : d.pattern === 5 ? marks(pattern(5, b, cx, cy, c, skin, r)) : pattern(d.pattern, b, cx, cy, c, skin, r)}${marks(texture(coat, b, cx, cy, c, r))}</g>${ear.front ? ears : ''}${face}${paws}${hat}</g></g>${pil.front}<g transform="translate(${dx} ${f(dy)})">${legs('front')}</g>`
         + `</svg>`;
     }
     const eyeTop = fy + (Math.min(...E.e.map(q => q.y - q.z)) + stalkY) * fs - 16, face0 = E.stalk ? eyeTop : fy - 80, size = E.stalk ? fy + 52 * fs - eyeTop : 148; // (the face crop takes in eyes on stalks)
     const vb = crop ? [fx - size / 2, face0, size, size] : [0, 0, 320, 300];
     return `<svg viewBox="${vb.map(f).join(' ')}" class="pet-mon" aria-hidden="true">`
       + (crop ? '' : `<ellipse class="shadow" cx="${cx}" cy="${G + 1}" rx="${f(b.rx * .95 * (1 + sq * .6) * (1 - Math.min(.45, up / 90)))}" ry="${f(8 * (1 - Math.min(.45, up / 90)))}"/>`)
-      + legs('back') + `<g class="br">` + behind + (ear.front ? '' : ears) + arms + stalk
-      + `<clipPath id="${id}"><path d="${body}"/></clipPath><path d="${body}" fill="${c.shade}"/><g clip-path="url(#${id})"><path d="${skin.edge(outline(b, cx - b.rx * .09, cy - b.ry * .11, .95), 0, .9)}" fill="${c.base}"/>${d.pattern === 3 ? xy(pattern(3, b, cx, cy, c, skin, r)) : d.pattern === 5 ? marks(pattern(5, b, cx, cy, c, skin, r)) : pattern(d.pattern, b, cx, cy, c, skin, r)}${marks(texture(coat, b, cx, cy, c, r))}</g>`
-      + (ear.front ? ears : '') + face + paws + hat + `</g>` + legs('front') + `</svg>`;
+      + `<g class="leg">${legs('back')}</g><g class="br">` + behind + (ear.front ? '' : ears) + arms + stalk
+      + `<clipPath id="${id}"><path d="${body}"/></clipPath><path class="torso" d="${body}" fill="${c.shade}"/><g clip-path="url(#${id})"><path d="${skin.edge(outline(b, cx - b.rx * .09, cy - b.ry * .11, .95), 0, .9)}" fill="${c.base}"/>${d.pattern === 3 ? xy(pattern(3, b, cx, cy, c, skin, r)) : d.pattern === 5 ? marks(pattern(5, b, cx, cy, c, skin, r)) : pattern(d.pattern, b, cx, cy, c, skin, r)}${marks(texture(coat, b, cx, cy, c, r))}</g>`
+      + (ear.front ? ears : '') + face + paws + hat + `</g><g class="leg">${legs('front')}</g></svg>`;
   }
   const KEYS = 'seed body coat color pattern eyes mouth nose ears arms legs back mood mask acc'.split(' ');
   const POOL = {
@@ -7016,7 +7018,8 @@ const centerOf = el => { const r = el.getBoundingClientRect(); return { x: r.lef
 // [[exposures, pose], ...], holds only the key drawings, on a 24-frame count; `film` makes the drawings in between, one per beat.
 // What differs from style to style is the spacing: `on` = how many counts an exposure lasts, `ease` = how many counts of 50 ms it takes to
 // reach a held pose (few = snappy, many = lazy), `amp` = how far it goes.
-// A pose is what Monsters.draw knows plus `lid` (b1 / bq / bh / b3 / bc) and `cut` (starts right there, with no way into it).
+// A pose is what Monsters.draw knows plus `lid` (b1 / bq / bh / b3 / bc) `cut` (starts right there, with no way into it)
+// and `was` (still drawn in the state before).
 const FRAME = 25, PER = 50 / FRAME; // (3 refreshes of a 120 Hz screen; on a 60 Hz one drawings last 1 and 2 in turn) · drawings in a count of 50 ms, the unit moves are timed in
 let petSlow = 1, petStyle = ''; // (the playground slows time down and tries other styles)
 const rep = (n, ...strip) => Array.from({ length: n }, () => strip).flat();
@@ -7024,13 +7027,15 @@ const MOVES = { // shared by every style unless it has its own
   no: [[1, { b: -9, e: 6 }], [1, { b: -12, e: 9 }], [1, { b: 8, e: -9 }], [1, { b: 11, e: -6 }], [1, { b: -7, e: 5 }], [1, { b: 4 }]],
   head: [[1, { q: -.16, up: 12, e: 8 }], [1, { q: -.08, up: 21 }], [1, { q: -.12, up: 9, e: -8, a: [14, 14] }], [1, { q: .15, e: 9 }], [1, { q: .06 }], [1, { q: -.03 }]],
   gape: [[1, { m: 'p', q: .03 }], [1, { m: 'o1', q: .01 }], [1, { m: 'o2', q: -.03 }], [1, { m: 'o3', q: -.05, e: 4 }]],
-  wake: [[2, { q: .06, lid: 'bc' }], [2, { q: -.06, lid: 'bc', m: 'p', a: [20, 20] }], [1, { q: -.1, lid: 'bc', m: 'o2', a: [30, 30] }], [3, { q: -.12, lid: 'bc', m: 'o3', a: [40, 40], e: 8 }], [1, { q: -.04, lid: 'bh', m: 'o1' }], [1, { q: .08, lid: 'bh' }], [1, { q: -.03 }]],
-  settle: [[1, { q: .2, e: 8, cut: 1 }], [1, { q: .1 }], [1, { q: -.04 }], [1, { q: .02 }]], // (sitting down, getting up: the change hides in the squash)
+  wake: [[3, { q: .1, lid: 'bc' }], [3, { q: -.06, lid: 'bc', m: 'p', a: [20, 20] }], [2, { q: -.1, lid: 'bc', m: 'o2', a: [30, 30] }], [5, { q: -.12, lid: 'bc', m: 'o3', a: [40, 40], e: 8 }], [2, { q: -.04, lid: 'bh', m: 'o1' }], [3, { q: .08, lid: 'bh' }], [2, { q: -.03 }]],
+  settle: [[1, { q: .2, e: 8 }], [2, { q: .12 }], [1, { q: -.05 }], [1, { q: .025 }], [1, {}]], // (sitting down, getting up; `play` puts DUCK before it)
   born: [[2, { q: .42, cut: 1 }], [1, { q: .3 }], [1, { q: -.2, up: 16, e: 14 }], [2, { q: -.12, up: 27, a: [30, 30] }], [1, { q: -.16, up: 10, e: -12, a: [40, 40] }], [1, { q: .22, e: 12 }], [1, { q: .1 }], [1, { q: -.05 }], [1, { q: .02 }]],
   hat: [[1, { hat: 46, cut: 1 }], [1, { hat: 24 }], [1, { hat: 6 }], [1, { q: .12, e: 8 }], [1, { q: .05, hat: 4 }], [1, { q: -.03 }]],
   sad: [[8, {}], [2, { q: .015 }], [2, { q: .03, e: 3 }], [6, { q: .04, e: 5 }], [2, { q: .02, e: 2 }]],
   sleep: [[6, {}], [3, { q: -.015 }], [3, { q: -.03 }], [5, { q: -.04 }], [3, { q: -.025 }], [3, { q: -.01 }]],
 };
+// between two states it first ducks, still drawn as it was; the change hides in the squash, and the next move starts there
+const DUCK = [[2, { q: .2, e: 6, was: 1 }]];
 const n1 = { m: 'n1', ck: 9 }, n2 = { m: 'n2', ck: 13 }, l1 = { m: '-n1', ck: -9 }, l2 = { m: '-n2', ck: -13 };
 const STYLES = {
   // full stop, then a clean pose: the body stays put and the mouth does the work
@@ -7105,6 +7110,7 @@ function film(strip, from = {}, { on = 2, ease = 4 } = styleNow()) {
       if (was.m || p.m) o.m = mouthMix(was.m, p.m, k);
       if (was.lid || p.lid) o.lid = lidMix(was.lid, p.lid, k);
       if (p.crack) o.crack = p.crack;
+      if (p.was) o.was = 1;
       if (o.l || o.r) o.a = [o.l || 0, o.r || 0];
     }
   }
@@ -7144,7 +7150,7 @@ function beat(t) {
 
 // a drawn monster (or the egg). What it does now (`act`), or its idle drawing, plus gaze, mouth and lean make the next drawing.
 // One drawing set per state: a hungry one looks sad until something nice happens: food in sight, a stroke, a game
-const rig = (svg, face, state) => ({ svg, face, state, act: null, idle: {}, now: {}, film: null, m: 0, look: [0, 0], lean: 0, fat: 0, boil: 1, chew: false, key: '' });
+const rig = (svg, face, state) => ({ svg, face, state, act: null, idle: {}, now: {}, film: null, m: 0, look: [0, 0], lean: 0, fat: 0, joy: 0, boil: 1, chew: false, key: '' });
 function petState(r) {
   if (petAsleep()) return 'sleep';
   if (!petSad()) return 'happy';
@@ -7162,6 +7168,7 @@ const paintMon = r => { toDraw.add(r); pump(); }; // (drawn on the next beat, on
 const GAPE = ['', 'p', 'o1', 'o2', 'o3'];
 function drawMon(r) {
   const s = styleNow(), a = r.act || r.idle, k = reduceMotion ? 0 : s.amp, on = v => (v || 0) * k;
+  const state = r.shown = a.was ? r.was : r.state;
   let pose;
   if (r.state === 'egg') pose = reduceMotion ? {} : a;
   else pose = {
@@ -7169,10 +7176,10 @@ function drawMon(r) {
     m: a.m || (r.m % 1 ? mouthMix(GAPE[Math.floor(r.m)], GAPE[Math.ceil(r.m)], r.m % 1) : GAPE[r.m]), look: r.look, boil: s.boil && !reduceMotion && !r.face ? r.boil : 0,
   };
   r.now = { ...a, m: pose.m };
-  const key = JSON.stringify([r.state, pose, pet.mon, r.face || pet.hat]);
+  const key = JSON.stringify([state, pose, pet.mon, r.face || pet.hat]);
   if (key === r.key) return;
   r.key = key;
-  const html = drawPet(r.state, r.face, pose);
+  const html = drawPet(state, r.face, pose);
   r.svg.dataset.lid = a.lid || '';
   r.svg.innerHTML = html.slice(html.indexOf('>') + 1, -6);
   if (r.face) r.svg.querySelector('.shadow')?.remove();
@@ -7182,8 +7189,10 @@ const tremble = r => { r.boil = Math.round(((r.boil - 1 + .3 / PER) % 3 + 1) * 1
 function play(r, strip, keep) {
   if (typeof strip === 'string') strip = stripOf(strip);
   r.stop?.();
+  const turns = r.shown !== r.state && !reduceMotion;
+  if (turns) { r.was = r.shown; strip = [...DUCK, ...strip]; }
   const drawings = film(r.face && !keep ? [...strip, [1, {}]] : strip, r.now); // (the face has no resting loop to go on with)
-  r.act = r.now;
+  r.act = turns ? { ...r.now, was: 1 } : r.now;
   return new Promise(done => {
     let i = 0;
     const next = () => {
@@ -7200,12 +7209,12 @@ function play(r, strip, keep) {
 const free = r => { r.stop?.(); r.act = null; paintMon(r); };
 function restate(r) {
   const state = petState(r);
-  if (!pet.born || r.state === 'egg' || r.state === state) return;
+  if (!pet.born || r.state === 'egg' || r.state === state || (r.act && !r.face && r.state === 'happy' && state === 'sad')) return; // (it finishes what it does before it gets sad)
   r.state = state;
   r.idle = {};
   r.film = null;
   r.svg.classList.toggle('sleep', state === 'sleep');
-  if (r.face || r.act) paintMon(r); else play(r, 'settle');
+  if (r.chew) paintMon(r); else play(r, 'settle');
 }
 // the resting loop of the one in the house; it also breathes, so even a held pose is alive
 let breath = 0;
@@ -7607,7 +7616,7 @@ function stopPetting() {
   petMon?.svg.classList.remove('joy');
   savePet();
 }
-let pokeAt = null, pokes = [];
+let pokeAt = null, pokes = [], pokeFree = 0;
 petStage.addEventListener('pointermove', e => {
   if (e.buttons || pdrag || !pet.born || petAsleep()) return;
   petAcc = Math.min(420, petAcc + Math.hypot(e.movementX, e.movementY));
@@ -7615,19 +7624,20 @@ petStage.addEventListener('pointermove', e => {
   leanT = Math.max(-1, Math.min(1, (e.clientX - centerOf(petMon.svg.querySelector('.br')).x) / 60)) * 3;
 });
 petStage.addEventListener('pointerdown', e => { pokeAt = { x: e.clientX, y: e.clientY, t: performance.now() }; });
-petStage.addEventListener('pointerup', e => {
+addEventListener('pointerup', e => {
   if (pokeAt && Math.hypot(e.clientX - pokeAt.x, e.clientY - pokeAt.y) < 6 && performance.now() - pokeAt.t < 400) poke();
   pokeAt = null;
 });
+// one poke at a time: it answers only when it has finished what it is doing, and has had a moment to rest
 function poke() {
-  if (hatching) return;
-  if (!pet.born) return play(petMon, EGG_ROCK);
+  const t = performance.now(), react = strip => play(petMon, strip).then(() => { pokeFree = performance.now() + 300; });
+  if (hatching || petMon.act || petMon.chew || t < pokeFree) return;
+  if (!pet.born) return react(EGG_ROCK);
   if (petAsleep()) return wake();
-  const t = performance.now();
-  pokes = pokes.filter(p => t - p < 2600).concat(t);
-  if (pokes.length >= 5) { pokes = []; say('okay, okay!'); play(petMon, 'no'); return; }
+  pokes = pokes.filter(p => t - p < 8000).concat(t);
+  if (pokes.length >= 5) { pokes = []; say('okay, okay!'); react('no'); return; }
   joyFor(750);
-  if (!petMon.chew) play(petMon, 'boing');
+  react('boing');
   say(pick(['hehe', 'boop!', 'hey!', 'tee-hee', 'that tickles']), 1100);
   pet.mood = Math.min(100, pet.mood + 3);
   savePet();
@@ -7678,8 +7688,8 @@ function ballStep(h) { // h = how much of a 1/60 s step
   if (ball.x > W - ball.r) { ball.x = W - ball.r; ball.vx *= -.8; }
   if (ball.vy === 0) ball.vx *= .975 ** h;
   ball.cd = Math.max(0, ball.cd - h);
-  const hx = petStage.offsetLeft + 88, hy = petStage.offsetTop + 155;
-  if (pet.born && !petAsleep() && !hatching && !ball.cd && Math.hypot(ball.x - hx, ball.y - hy) < 52 + ball.r && ball.vy > -2) {
+  const { hx, hy, rx, ry } = ball.body || {};
+  if (pet.born && !petAsleep() && !hatching && !ball.cd && ball.body && Math.hypot((ball.x - hx) / (rx + ball.r), (ball.y - hy) / (ry + ball.r)) < 1 && ball.vy > -2) {
     ball.vx = (ball.x < hx ? -1 : 1) * (4 + Math.random() * 2.5);
     ball.vy = -(8 + Math.random() * 2);
     ball.cd = 30;
@@ -7693,6 +7703,8 @@ function ballStep(h) { // h = how much of a 1/60 s step
 }
 function ballFrame() {
   if (!ball.moving) return;
+  const t = petMon.svg.querySelector('.torso')?.getBoundingClientRect(), room = petRoom.getBoundingClientRect(); // (as wide and tall as this monster is)
+  ball.body = t && { hx: t.left + t.width / 2 - room.left, hy: t.top + t.height / 2 - room.top, rx: t.width / 2, ry: t.height / 2 };
   for (let i = 3; i-- && ball.moving;) ballStep(1 / PER);
   ballDraw(ball.flat ? .28 * ball.flat / PER : 0);
   if (ball.flat) ball.flat--;
@@ -7713,6 +7725,8 @@ function houseFrame(t, live) {
   const step = (v, to, by) => (Math.abs(to - v) <= by ? to : v + Math.sign(to - v) * by);
   petMon.lean = reduceMotion ? 0 : step(petMon.lean, petting ? Math.round(leanT * 3) : 0, 2 / PER);
   petMon.fat = step(petMon.fat, pet.belly >= 96 ? 1 : 0, .125 / PER);
+  petMon.joy = reduceMotion ? 5 * petMon.svg.classList.contains('joy') : step(petMon.joy, petMon.svg.classList.contains('joy') ? 5 : 0, 1 / PER); // the eyes close for joy, and open again
+  petMon.svg.dataset.joy = LIDS[Math.round(petMon.joy)];
   let open = 0; // the mouth opens as a snack comes closer
   if (pdrag && !petMon.chew && pet.belly < 100) { const m = mouthPt(), d = Math.hypot(pdrag.pt.x - m.x, pdrag.pt.y - m.y); open = d < 70 ? 4 : d < 110 ? 3 : d < 150 ? 2 : d < 200 ? 1 : 0; }
   petMon.m = step(petMon.m, open, .5 / PER);
@@ -7792,7 +7806,7 @@ function eat(s, fly, fromShelf) {
   return new Promise(done => {
     petMon.chew = true;
     restate(petMon);
-    const gape = stripOf('gape').slice(Math.min(Math.round(petMon.m), 3)), wide = Math.ceil(film(gape).length / PER); // (it goes on from how far it has opened)
+    const gape = stripOf('gape').slice(Math.min(Math.round(petMon.m), 3)), wide = Math.ceil(film(petMon.shown === petMon.state ? gape : [...DUCK, ...gape]).length / PER); // (it goes on from how far it has opened)
     play(petMon, gape, true);
     petMon.m = 0;
     const m = mouthPt(), p = inDlg(m.x, m.y), lv0 = petLevel(pet.xp);
