@@ -1365,7 +1365,7 @@
     .tk-ed { left: 0; right: 0; top: auto; bottom: 0; width: auto; max-height: 85vh; border-radius: 18px 18px 0 0; }
     .tk-search { width: 100%; }
   }
-  /* ---------- pet: Mochi (a face in the top bar, a house in a dialog) ---------- */
+  /* ---------- pet: the monster (a face in the top bar, a house in a dialog) ---------- */
   :root {
     --room-wall: #f7efe2; --room-dot: #efe3cf; --room-base: #e2d1b6; --room-floor: #ead7b8; --room-plank: #dcc4a0;
     --room-wood: #c9a27a; --room-curtain: #9fd8d2; --room-poster: #fffdf8; --room-line: #e6dccb; --room-rug: #f6cdc6;
@@ -1393,19 +1393,21 @@
   .pet-fly svg, .pet-held svg { display: block; }
 
   /* the monster's parts: the same drawing in the top bar and in the house */
-  .pet-mon .lean, .pet-mon .sq, .pet-mon .br { transform-box: view-box; transform-origin: 60px 107px; }
+  .pet-mon .lean, .pet-mon .sq, .pet-mon .br { transform-box: view-box; transform-origin: 160px 282px; }
+  .pet-mon.egg .lean, .pet-mon.egg .sq, .pet-mon.egg .br { transform-origin: 60px 107px; }
   .pet-mon .br { animation: pet-breathe 3.4s ease-in-out infinite; }
   .pet-btn .pet-mon .br, .pet-btn .pet-mon.egg .br { animation: none; }
   @keyframes pet-breathe { 50% { transform: scale(1.03, .97); } }
   .pet-mon.full .br { animation-name: pet-full; }
   @keyframes pet-full { 0%, 100% { transform: scale(1.06, .96); } 50% { transform: scale(1.09, .93); } }
   .pet-mon.sleep .br { animation-duration: 5.5s; }
-  .pet-mon .lid { transform-box: fill-box; transform-origin: center; transition: transform .08s; }
-  .pet-mon.blink .lid { transform: scaleY(.08); }
-  .pet-mon .happy { display: none; transform-box: fill-box; transform-origin: center; }
-  .pet-mon.joy .lid, .pet-mon.sleep .lid { display: none; }
-  .pet-mon.joy .happy, .pet-mon.sleep .happy { display: inline; }
-  .pet-mon.sleep .happy { transform: scaleY(-1); }
+  /* the blink is drawn frames (a little, half, closed), one shown at a time; closed eyes are also joy */
+  .pet-mon[data-blink="bq"] .bq, .pet-mon[data-blink="bh"] .bh, .pet-mon[data-blink="bc"] .bc, .pet-mon.joy .bc { opacity: 1; }
+  .pet-mon[data-blink="bc"] .bo, .pet-mon.joy .bo { opacity: 0; }
+  .pet-stage .pet-mon .arm { transform-box: view-box; transform-origin: 0 0; }
+  .pet-stage .a-wave { animation: pet-wave 1.7s ease-in-out infinite; }
+  .pet-stage .a-up { animation: pet-wave 1.1s ease-in-out infinite; }
+  @keyframes pet-wave { 50% { transform: rotate(-13deg); } }
   .pet-mon .shadow { fill: rgba(var(--sh), .14); }
   .pet-mon .hat { display: none; }
   .pet-mon[data-hat="bow"] .hat-bow, .pet-mon[data-hat="party"] .hat-party, .pet-mon[data-hat="flower"] .hat-flower,
@@ -1418,11 +1420,13 @@
   /* the house */
   #pet-dlg { width: min(720px, calc(100vw - 32px)); }
   .pet-wrap { padding: 20px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
-  .pet-top { display: flex; align-items: center; gap: 8px 14px; flex-wrap: wrap; padding-right: 36px; font-size: 12px; color: var(--ink-2); }
+  .pet-top { min-height: 33px; display: flex; align-items: center; gap: 8px 14px; flex-wrap: wrap; padding-right: 36px; font-size: 12px; color: var(--ink-2); }
   .pet-name {
     width: 7ch; max-width: 100%; margin-left: -6px; padding: 3px 6px; border: 0; border-radius: 8px; background: none;
     font-size: 18px; font-weight: 600; color: var(--ink);
   }
+  .pet-name[hidden] { display: none; }
+  .pet-name::placeholder { color: var(--ink-3); opacity: 1; }
   .pet-name:hover { background: var(--line-soft); }
   .pet-name:focus { outline: 2px solid var(--accent-soft); background: var(--surface); }
   .pet-lv { padding: 1px 9px; border-radius: 999px; background: var(--accent-soft); color: var(--accent); font-weight: 600; white-space: nowrap; }
@@ -1445,8 +1449,9 @@
   .pet-scene .pr-plate { fill: var(--room-plate); stroke: var(--room-knob); } .pet-scene .pr-knob { fill: var(--room-knob); transition: transform .15s; }
   .pet-scene .pr-sw { cursor: pointer; }
   .pet-scene .pr-sw.off .pr-knob { transform: translateY(10px); }
-  .pet-stage { position: absolute; left: calc(50% - 75px); top: 150px; width: 150px; height: 150px; cursor: pointer; touch-action: none; }
-  .pet-stage .pet-mon { position: absolute; inset: 0; width: 150px; height: 150px; overflow: visible; }
+  .pet-stage { position: absolute; left: calc(50% - 88px); top: 56px; width: 176px; height: 244px; cursor: pointer; touch-action: none; }
+  .pet-stage .pet-mon { position: absolute; left: -42px; top: 0; width: 260px; height: 243.75px; overflow: visible; pointer-events: none; }
+  .pet-stage .pet-mon.egg { left: 13px; top: 94px; width: 150px; height: 150px; }
   .pet-ball { position: absolute; left: 0; top: 0; z-index: 3; width: 28px; height: 28px; cursor: pointer; touch-action: none; }
   .pet-ball svg { display: block; }
   .pet-night { position: absolute; inset: 0; z-index: 4; background: #0b1433; opacity: 0; transition: opacity .7s; pointer-events: none; }
@@ -1498,7 +1503,7 @@
     .pet-top .spacer { display: none; }
   }
   @media (prefers-reduced-motion: reduce) {
-    .pet-mon .br { animation: none !important; }
+    .pet-mon .br, .pet-mon .arm { animation: none !important; }
   }
 </style>
 </head>
@@ -1519,7 +1524,7 @@
     <button class="link subtle" id="open-settings">Settings</button>
     <button type="button" class="acct-btn" id="acct-btn" hidden aria-label="Your account"><span class="acct-ini"></span><i class="acct-dot"></i></button>
     <button type="button" class="tour-q" id="open-tour" title="Take the tour" aria-label="Take the tour">?</button>
-    <button type="button" class="pet-btn" id="open-pet" aria-label="Your pet"><i class="pet-cnt" id="pet-cnt" hidden></i></button>
+    <button type="button" class="pet-btn" id="open-pet" aria-label="Your monster"><i class="pet-cnt" id="pet-cnt" hidden></i></button>
   </div>
 </header>
 <div class="ex-banner" id="ex-banner" hidden>
@@ -1864,7 +1869,7 @@
       <div class="set-quick" id="set-dest-add"></div>
     </section>
     <div class="set-row">
-      <span>Mochi <span class="set-sub">the pet that eats finished tasks</span></span>
+      <span>Monster <span class="set-sub">the pet that eats finished tasks</span></span>
       <label class="switch"><input type="checkbox" id="set-pet"><span class="s-hide">Off</span><span class="knob"></span><span class="s-show">On</span></label>
     </div>
     <div class="set-pop" id="set-pop" hidden></div>
@@ -1879,7 +1884,7 @@
   <div class="pet-wrap">
     <button type="button" class="dlg-x" aria-label="Close" title="Close">×</button>
     <div class="pet-top" id="pet-top">
-      <input class="pet-name" id="pet-name" maxlength="16" spellcheck="false" autocomplete="off" aria-label="Name">
+      <input class="pet-name" id="pet-name" maxlength="16" spellcheck="false" autocomplete="off" aria-label="Name" placeholder="Name me">
       <span class="pet-lv" id="pet-lv">Egg</span>
       <span class="pet-stat" title="Experience"><span class="pet-bar"><i id="pet-xp"></i></span></span>
       <span class="spacer"></span>
@@ -2080,7 +2085,7 @@
   <div class="ar-wrap">
     <button type="button" class="dlg-x" aria-label="Close" title="Close">×</button>
     <div class="ar-top"><h2>Backup</h2></div>
-    <p class="tr-note">Everything lives in this browser. Export saves all campaigns, tasks, notes, Trash, your pet and board settings to a file; Import loads such a file back. Use it to move to another browser or address, or just to keep a copy.</p>
+    <p class="tr-note">Everything lives in this browser. Export saves all campaigns, tasks, notes, Trash, your monster and board settings to a file; Import loads such a file back. Use it to move to another browser or address, or just to keep a copy.</p>
     <div class="bk-actions">
       <button type="button" class="btn primary" id="bk-export">Export backup</button>
       <button type="button" class="btn" id="bk-import">Import backup…</button>
@@ -2219,6 +2224,405 @@
   </form>
 </dialog>
 
+<script>
+// ---------- monsters: the curated pool and their artist ----------
+// Monsters.draw(id, { state: 'happy' | 'sad' | 'sleep', crop: face only, hats }) -> one SVG string; the same id always draws the
+// same monster, and every state keeps its one body, shape and size. POOL was picked by swiping: add rows, never change or drop
+// an id (people own them). Classes the pet code moves: .lean > .sq > .br, .eye > .look, .bk (blink frames), .mouth (.hole / .band)
+(function (root) {
+  const TAU = Math.PI * 2, INK = '#1d1730', BONE = '#f3e2c1', BONE2 = '#d9bd92', MAW = '#43142c', TONGUE = '#f27d92', W = '#fffdf6';
+  const f = n => Math.round(n * 10) / 10;
+  const rng = s => () => { s |= 0; s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+
+  // ---------- colour: every tone comes from one base in OKLCH, shadows drift to violet, lights to yellow ----------
+  function hex(L, C, H) {
+    const a = C * Math.cos(H * Math.PI / 180), b = C * Math.sin(H * Math.PI / 180);
+    const l = (L + .3963377774 * a + .2158037573 * b) ** 3, m = (L - .1055613458 * a - .0638541728 * b) ** 3, s = (L - .0894841775 * a - 1.291485548 * b) ** 3;
+    return '#' + [4.0767416621 * l - 3.3077115913 * m + .2309699292 * s, -1.2684380046 * l + 2.6097574011 * m - .3413193965 * s, -.0041960863 * l - .7034186147 * m + 1.707614701 * s]
+      .map(v => { v = Math.min(1, Math.max(0, v)); v = v <= .0031308 ? 12.92 * v : 1.055 * v ** (1 / 2.4) - .055; return Math.round(v * 255).toString(16).padStart(2, '0'); }).join('');
+  }
+  const toward = (h, t, d) => { const k = ((t - h + 540) % 360) - 180; return h + Math.sign(k) * Math.min(Math.abs(k), d); };
+  const RAW = [
+    ['Слива', .56, .1, 290, 85], ['Чили', .62, .21, 28, 250], ['Кобальт', .6, .15, 250, 20], ['Фуксия', .6, .21, 330, 100], ['Лайм', .8, .17, 125, 330],
+    ['Мята', .81, .1, 172, 30], ['Мандарин', .74, .16, 55, 200], ['Лимон', .86, .15, 92, 300], ['Жвачка', .77, .13, 355, 190], ['Лагуна', .63, .1, 205, 50],
+    ['Уголёк', .42, .035, 285, 20], ['Сливки', .9, .045, 80, 20], ['Болото', .62, .1, 118, 40], ['Лаванда', .77, .09, 303, 90], ['Какао', .5, .07, 50, 170], ['Льдинка', .86, .06, 222, 0],
+    ['Виноград', .5, .16, 300, 190], ['Роза', .71, .17, 5, 200], ['Океан', .52, .12, 238, 20], ['Сирень', .73, .13, 320, 180], ['Бирюза', .75, .12, 190, 350], ['Вишня', .51, .18, 12, 330], ['Небо', .76, .1, 240, 350]
+  ];
+  const tone = ([name, L, C, H, A]) => ({
+    name, L, H, base: hex(L, C, H), shade: hex(L - .1, C * .98, toward(H, 285, 14)), shade2: hex(L - .18, C * .9, toward(H, 285, 22)),
+    light: hex(Math.min(.96, L + .075), C * .85, toward(H, 95, 10)), deep: hex(.29, Math.min(C, .09), toward(H, 285, 20)),
+    limb: hex(Math.min(.4, L - .2), Math.min(C, .08) * .9, toward(H, 10, 40)), limb2: hex(Math.min(.32, L - .28), .06, toward(H, 10, 40)),
+    acc: hex(.76, .14, A), acc2: hex(.64, .14, toward(A, 285, 12)), line: L < .5 ? hex(.2, .03, H) : hex(.3, .08, toward(H, 285, 20)),
+    bg: hex(.93, .045, A), bgNight: hex(.3, .055, toward(H, 285, 30))
+  });
+  const COLORS = RAW.map(tone);
+
+  // ---------- body: a rounded silhouette, sampled as points with normals ----------
+  const BODIES = [
+    { name: 'Шар', rx: 80, ry: 76, n: 2 }, { name: 'Яйцо', rx: 70, ry: 84, n: 2.05, k: .15 }, { name: 'Груша', rx: 74, ry: 84, n: 2.1, k: .3 },
+    { name: 'Батон', rx: 96, ry: 62, n: 2.5, k: .05 }, { name: 'Столбик', rx: 57, ry: 92, n: 2.7 }, { name: 'Кубик', rx: 74, ry: 72, n: 3.8 },
+    { name: 'Репка', rx: 82, ry: 76, n: 2.2, k: -.2 }, { name: 'Капля', rx: 80, ry: 88, n: 2, drop: .62 }, { name: 'Сердечко', rx: 82, ry: 76, n: 2.3, k: -.12, dent: 22 }, { name: 'Боб', rx: 68, ry: 86, n: 2.3, k: .1, bend: 16 }
+  ];
+  function outline(b, cx, cy, sc = 1, N = 480) {
+    const p = [];
+    for (let i = 0; i < N; i++) {
+      const t = i / N * TAU, c = Math.cos(t), s = Math.sin(t);
+      let u = Math.sign(c) * Math.abs(c) ** (2 / b.n), v = Math.sign(s) * Math.abs(s) ** (2 / b.n);
+      let x = u * (1 + (b.k || 0) * v), y = v;
+      if (b.drop) x *= 1 - b.drop * ((1 - v) / 2) ** 1.6;
+      if (b.bend) x += (b.bend / b.rx) * (v * v - .5);
+      if (b.dent && v < 0) y += b.dent / b.ry * Math.exp(-((x / .3) ** 2));
+      p.push([cx + x * b.rx * sc, cy + y * b.ry * sc]);
+    }
+    return normals(p);
+  }
+  const ell = (cx, cy, rx, ry, rot = 0, N = 200) => { const a = rot * Math.PI / 180, p = []; for (let i = 0; i < N; i++) { const t = i / N * TAU, x = Math.cos(t) * rx, y = Math.sin(t) * ry; p.push([cx + x * Math.cos(a) - y * Math.sin(a), cy + x * Math.sin(a) + y * Math.cos(a)]); } return normals(p); };
+  function normals(p) {
+    const N = p.length; let len = 0;
+    const out = p.map((q, i) => { const a = p[(i + N - 1) % N], b = p[(i + 1) % N], dx = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dx, dy) || 1; const o = { x: q[0], y: q[1], nx: dy / l, ny: -dx / l, s: len }; len += Math.hypot(b[0] - q[0], b[1] - q[1]); return o; });
+    out.len = len; return out;
+  }
+  const plain = p => 'M' + p.filter((_, i) => i % 6 === 0).map(q => f(q.x) + ' ' + f(q.y)).join('L') + 'Z';
+  function pick(p, n, r, jit = .3) { const out = []; let j = 0; for (let i = 0; i < n; i++) { const s = (i + (r() - .5) * jit + .5) / n * p.len; while (j < p.length - 1 && p[j].s < s) j++; out.push(p[j]); } return out; }
+  // tufts comb downwards: the upper side of each bulges, the lower one is cut in
+  function tufts(p, step, len, lean, r) {
+    const q = pick(p, Math.max(7, Math.round(p.len / step)), r); let d = 'M' + f(q[0].x) + ' ' + f(q[0].y);
+    q.forEach((a, i) => {
+      const b = q[(i + 1) % q.length], dx = b.x - a.x, dy = b.y - a.y, l = Math.hypot(dx, dy) || 1, tx = dx / l, ty = dy / l, nx = (a.nx + b.nx) / 2, ny = (a.ny + b.ny) / 2;
+      const g = ty >= 0 ? 1 : -1, k = len * (.75 + r() * .55), mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2, up = Math.min(1, Math.abs(ty) + .35) * lean;
+      const T = [mx + nx * k + tx * g * k * up, my + ny * k + ty * g * k * up], hi = g > 0 ? a : b, lo = g > 0 ? b : a;
+      const U = [hi.x + nx * k * .72 + tx * g * l * .25, hi.y + ny * k * .72 + ty * g * l * .25], D = [lo.x + nx * k * .22, lo.y + ny * k * .22];
+      const [A, B] = g > 0 ? [U, D] : [D, U];
+      d += `Q${f(A[0])} ${f(A[1])} ${f(T[0])} ${f(T[1])}Q${f(B[0])} ${f(B[1])} ${f(b.x)} ${f(b.y)}`;
+    });
+    return d + 'Z';
+  }
+  function bumps(p, step, r) { const q = pick(p, Math.round(p.len / step), r, .35); return 'M' + f(q[0].x) + ' ' + f(q[0].y) + q.map((a, i) => { const b = q[(i + 1) % q.length], l = Math.hypot(b.x - a.x, b.y - a.y) * .56; return `A${f(l)} ${f(l)} 0 0 1 ${f(b.x)} ${f(b.y)}`; }).join('') + 'Z'; }
+  function spines(p, step, len, r) { const q = pick(p, Math.round(p.len / step), r, .2); return 'M' + q.map((a, i) => { const b = q[(i + 1) % q.length], k = len * (.8 + r() * .5); return `${f(a.x)} ${f(a.y)}L${f((a.x + b.x) / 2 + a.nx * k)} ${f((a.y + b.y) / 2 + a.ny * k)}`; }).join('L') + 'Z'; }
+  function drips(p, r, base) { const q = p.filter((_, i) => i % 6 === 0), ph = r() * 6; return 'M' + q.map(a => { const low = Math.max(0, a.ny), k = low ** 1.5 * (7 + 9 * Math.sin(a.x / 6.5 + ph)); return f(a.x) + ' ' + f(a.y + Math.max(-2, k)); }).join('L') + 'Z'; }
+
+  const COATS = [
+    { name: 'Пушистый', fur: 1, edge: (p, r, s = 1) => tufts(p, 15 * s, 12 * s, .75, r) },
+    { name: 'Лохматый', fur: 1.5, edge: (p, r, s = 1) => tufts(p, 21 * s, 20 * s, .95, r) },
+    { name: 'Плюшевый', fur: .55, edge: (p, r, s = 1) => tufts(p, 7.5 * s, 4.6 * s, .6, r) },
+    { name: 'Кудрявый', curl: 1, edge: (p, r, s = 1) => bumps(p, 21 * s, r) },
+    { name: 'Гладкий', edge: p => plain(p) },
+    { name: 'Чешуя', scale: 1, edge: p => plain(p) },
+    { name: 'Колючий', spine: 1, edge: (p, r, s = 1) => spines(p, 13 * s, 13 * s, r) },
+    { name: 'Желе', jelly: 1, edge: (p, r, s = 1) => s === 1 ? drips(p, r) : plain(p) },
+    { name: 'Перья', feather: 1, edge: (p, r, s = 1) => tufts(p, 24 * s, 11 * s, 1.1, r) }
+  ];
+  const TUFT = 'M-10 0Q-9 7-6 11Q-4 6-3 3Q-2 10 1 15Q3 8 4 3Q6 7 10 10Q10 3 8-1Q0-5-10 0Z';
+  function texture(coat, b, cx, cy, c, r, all) {
+    let s = ''; const inFace = (x, y) => !all && ((x - cx) / (b.rx * .72)) ** 2 + ((y - (cy - 4)) / (b.ry * .5)) ** 2 < 1;
+    if (coat.fur || coat.spine) {
+      const k = coat.fur || .8, dy = 19 * Math.max(.8, k), dx = 27 * Math.max(.75, k);
+      for (let y = cy - b.ry + 12, row = 0; y < cy + b.ry; y += dy, row++) for (let x = cx - b.rx; x < cx + b.rx + dx; x += dx) {
+        const X = x + (row % 2) * dx / 2 + (r() - .5) * 9, Y = y + (r() - .5) * 8; if (inFace(X, Y) || r() < .22) continue;
+        const v = (X - cx) / b.rx * .55 + (Y - cy) / b.ry, z = Math.max(.6, k) * (.7 + r() * .35);
+        const col = v < -.25 ? c.light : v < .45 ? c.shade : c.shade2;
+        s += coat.spine ? `<path d="M-4 5L0-7L4 5Z" transform="translate(${f(X)} ${f(Y)}) rotate(${f((X - cx) * .6)})" fill="${col}"/>` : `<path d="${TUFT}" transform="translate(${f(X)} ${f(Y)}) rotate(${f(-(X - cx) * .28)}) scale(${f(z * 10) / 10})" fill="${col}"/>`;
+      }
+    } else if (coat.scale || coat.feather) {
+      const w = coat.scale ? 15 : 25, h = coat.scale ? 11 : 18;
+      for (let y = cy - b.ry - 4, row = 0; y < cy + b.ry + 6; y += h, row++) for (let x = cx - b.rx - w; x < cx + b.rx + w; x += w) {
+        const X = x + (row % 2) * w / 2; if (inFace(X, y)) continue; const v = (X - cx) / b.rx * .55 + (y - cy) / b.ry, col = v < -.3 ? c.light : v < .45 ? c.shade : c.shade2;
+        s += `<path d="M${f(X - w * .44)} ${f(y)}Q${f(X - w * .4)} ${f(y + h * .95)} ${f(X)} ${f(y + h * (coat.scale ? 1 : 1.25))}Q${f(X + w * .4)} ${f(y + h * .95)} ${f(X + w * .44)} ${f(y)}" fill="${r() < .18 ? col : 'none'}" stroke="${col}" stroke-width="${coat.scale ? 2 : 2.6}" stroke-linecap="round"/>`;
+      }
+    } else if (coat.curl) {
+      for (let y = cy - b.ry + 4, row = 0; y < cy + b.ry + 8; y += 17, row++) for (let x = cx - b.rx - 6; x < cx + b.rx + 20; x += 23) {
+        const X = x + (row % 2) * 11.5 + (r() - .5) * 5, Y = y + (r() - .5) * 5; if (inFace(X, Y)) continue;
+        const v = (X - cx) / b.rx * .55 + (Y - cy) / b.ry, k = .85 + r() * .3;
+        s += `<path d="M-12 0A12 12 0 0 0 12 0A15.5 15.5 0 0 1-12 0Z" transform="translate(${f(X)} ${f(Y)}) rotate(${f(-(X - cx) * .3)}) scale(${f(k * 10) / 10})" fill="${v < -.25 ? c.light : v < .45 ? c.shade : c.shade2}"/>`;
+      }
+    } else {
+      const x = cx - b.rx * .56, y = cy - b.ry * .56, z = coat.jelly ? W : c.light, o = coat.jelly ? .75 : 1;
+      if (!b.drop && !b.dent) s += `<g fill="none" stroke="${z}" stroke-linecap="round" opacity="${o}" stroke-width="8"><path d="M${f(x - 6)} ${f(y + 20)}Q${f(x - 1)} ${f(y + 3)} ${f(x + 14)} ${f(y - 6)}"/><path d="M${f(x + 28)} ${f(y - 11)}h.1"/></g>`;
+      if (coat.jelly) for (let i = 0; i < 7; i++) { const X = cx + (r() - .5) * b.rx * 1.3, Y = cy + b.ry * (.45 + r() * .4); s += `<circle cx="${f(X)}" cy="${f(Y)}" r="${f(2 + r() * 4)}" fill="${c.light}"/>`; }
+    }
+    return s;
+  }
+
+  const PATTERNS = ['Без узора', 'Светлый живот', 'Пятна', 'Полоски', 'Носочки', 'Веснушки', 'Капюшон'];
+  function pattern(i, b, cx, cy, c, coat, r) {
+    if (i === 1) return `<path d="${coat.edge(ell(cx, cy + b.ry * .74, b.rx * .56, b.ry * .46), r, .7)}" fill="${c.light}"/>`;
+    if (i === 2) { let s = ''; [[-.7, -.5, 15], [.62, -.66, 12], [.8, .1, 14], [-.82, .32, 11], [-.45, .74, 14], [.42, .72, 17], [.02, -.86, 10], [-.3, -.78, 6], [.1, .9, 7]].forEach(([x, y, z]) => s += `<path d="${coat.edge(ell(cx + x * b.rx, cy + y * b.ry, z * 1.1, z, r() * 90), r, .45)}" fill="${c.acc}"/>`); return s; }
+    if (i === 3) { let s = ''; for (const g of [-1, 1]) [-.62, -.22, .2, .6].forEach((y, k) => { const X = cx + g * (b.rx + 14), Y = cy + y * b.ry, l = b.rx * (k === 1 || k === 2 ? .42 : .7); s += `<path d="M${f(X)} ${f(Y - 9)}Q${f(X - g * l * .6)} ${f(Y - 5)} ${f(X - g * l)} ${f(Y + 7)}Q${f(X - g * l * .5)} ${f(Y + 9)} ${f(X)} ${f(Y + 8)}Z" fill="${c.shade2}"/>`; }); return s; }
+    if (i === 4) return `<path d="${coat.edge(ell(cx, cy + b.ry * 1.25, b.rx * 1.5, b.ry * .72), r, .8)}" fill="${c.acc}"/>`;
+    if (i === 5) { let s = ''; for (let k = 0; k < 26; k++) { const a = r() * TAU, q = .72 + r() * .2; s += `<circle cx="${f(cx + Math.cos(a) * b.rx * q)}" cy="${f(cy + Math.sin(a) * b.ry * q)}" r="${f(1.8 + r() * 2.2)}" fill="${c.acc}"/>`; } return s; }
+    if (i === 6) return `<path d="${coat.edge(ell(cx, cy - b.ry * 1.12, b.rx * 1.3, b.ry * .62), r, .8)}" fill="${c.acc}"/>`;
+    return '';
+  }
+
+  // ---------- head: drawn pointing up from (0,0), outward is +x; the left one is mirrored ----------
+  let uid = 0;
+  const horn = (d, bands, fill = BONE, sh = BONE2) => { const id = 'h' + (++uid); return `<clipPath id="${id}"><path d="${d}"/></clipPath><path d="${d}" fill="${fill}"/><g clip-path="url(#${id})" fill="none" stroke="${sh}">${bands}</g>`; };
+  const EARS = [
+    { name: 'Бычьи рога', a: 42, t: .35, d: () => horn('M-12 12C-10-8 14-8 13-50C31-34 38-2 14 14Z', '<path stroke-width="4" d="M-12 0Q4 0 18 16M-3-10Q12-10 30 4M6-18Q18-20 34-10"/><path stroke-width="9" d="M14-54C38-34 42 2 14 20" opacity=".55"/>') },
+    { name: 'Рожки', a: 30, t: .6, d: c => horn('M-10 10Q-9-14 6-30Q13-10 11 10Z', `<path stroke-width="8" d="M7-32Q17-10 13 12"/>`, c.acc, c.acc2) },
+    { name: 'Бараньи', a: 50, t: .2, d: () => horn('M-14 8C-16-26 28-38 38-8C44 18 16 28 12 10C22 14 26 2 18-4C10-8 8 4 10 12Z', '<path stroke-width="4" d="M-14-6L6 2M-4-24L10-4M14-30L16-2M34-22L20 0M44 0L22 4M36 18L20 8"/>') },
+    { name: 'Мишка', a: 46, t: .8, fur: [0, -8, 20, 20], d: c => `<circle cy="-8" r="11" fill="${c.acc}"/>` },
+    { name: 'Котик', a: 38, t: .7, d: c => `<path d="M-19 12Q-14-22 2-38Q18-20 20 12Z" fill="${c.base}"/><path d="M2-38Q18-20 20 12H11Q12-18 2-38Z" fill="${c.shade}"/><path d="M-9 10Q-7-12 2-24Q10-10 11 10Z" fill="${c.acc}"/>` },
+    { name: 'Зайчик', a: 20, t: .7, d: c => `<path d="M-12 12C-20-30-12-68 2-70C18-68 20-28 12 12Z" fill="${c.base}"/><path d="M2-70C18-68 20-28 12 12H5C14-30 12-60 2-70Z" fill="${c.shade}"/><path d="M-5 8C-10-26-6-54 1-56C10-52 10-24 6 8Z" fill="${c.acc}"/>` },
+    { name: 'Лопоухий', a: 54, t: .3, front: 1, d: c => `<path d="M-14 4C-8-16 26-18 36 8C44 32 34 54 22 52C8 50 14 22-10 16Z" fill="${c.shade}"/><path d="M8-6C24-6 34 8 34 26C34 42 28 48 23 47C14 40 24 14 8-6Z" fill="${c.shade2}"/>` },
+    { name: 'Антенны', a: 20, t: .5, d: c => `<path d="M0 12Q2-22 14-40" fill="none" stroke="${c.limb}" stroke-width="5" stroke-linecap="round"/><circle cx="15" cy="-46" r="10" fill="${c.acc}"/><path d="M22-53A10 10 0 0 1 10-37A13 13 0 0 0 22-53Z" fill="${c.acc2}"/><circle cx="12" cy="-50" r="2.6" fill="${W}"/>` },
+    { name: 'Оленёнок', a: 28, t: .5, d: () => `<g fill="none" stroke="${BONE2}" stroke-linecap="round" stroke-linejoin="round"><path stroke-width="10" d="M0 12Q2-20 16-52M4-14Q22-16 32-32M8-28Q-4-36-6-48"/><path stroke="${BONE}" stroke-width="6" d="M-1 12Q1-20 15-52M4-15Q21-17 31-32M8-29Q-4-37-6-48"/></g>` },
+    { name: 'Единорог', a: 0, t: 0, one: 1, d: c => horn('M-13 14L2-54L15 14Z', `<path stroke-width="5" d="M-16 6L18-6M-12-10L16-22M-8-26L12-37"/>`, BONE, c.acc) },
+    { name: 'Плавники', a: 62, t: .85, d: c => `<path d="M-20 12Q-24-20-12-34Q-6-26-2-24Q2-38 14-42Q16-30 18-26Q28-34 36-28Q34-6 20 14Z" fill="${c.acc}"/><path d="M-10 10L-11-24M2 10L10-32M12 10L28-22" stroke="${c.acc2}" stroke-width="4" stroke-linecap="round"/>` },
+    { name: 'Летучая мышь', a: 42, t: .7, d: c => `<path d="M-20 12Q-16-10-20-24Q-8-22-2-28Q4-46 20-58Q30-26 20 12Z" fill="${c.shade}"/><path d="M-9 10Q-6-10 14-38Q18-12 11 10Z" fill="${c.deep}"/>` },
+    { name: 'Росток', a: 0, t: 0, one: 1, d: () => `<path d="M0 14Q-3-8 1-26" fill="none" stroke="#3f7d3b" stroke-width="5" stroke-linecap="round"/><path d="M1-22C-8-44-30-44-38-34C-30-18-14-14 1-22Z" fill="#7cc254"/><path d="M1-22C-12-26-26-32-38-34C-30-18-14-14 1-22Z" fill="#5aa545"/><path d="M1-24C6-48 26-54 38-46C34-28 18-18 1-24Z" fill="#8fd062"/><path d="M1-24C14-30 26-40 38-46C34-28 18-18 1-24Z" fill="#5aa545"/>` },
+    { name: 'Мышонок', a: 48, t: .7, d: c => `<circle cx="4" cy="-20" r="30" fill="${c.base}"/><path d="M26-40A30 30 0 0 1-10 6A36 36 0 0 0 26-40Z" fill="${c.shade}"/><circle cx="3" cy="-19" r="19" fill="${c.acc}"/><path d="M17-32A19 19 0 0 1-6-2A24 24 0 0 0 17-32Z" fill="${c.acc2}"/>` },
+    { name: 'Чубчик', a: 0, t: 0, one: 1, d: c => `<path d="M-22 14C-30-10-22-24-30-38C-12-34-6-24-4-14C-6-32 0-46 12-54C10-40 14-30 12-18C18-30 28-34 38-32C28-20 30-6 22 14Z" fill="${c.acc}"/><path d="M2 12C8-10 4-34 12-54C10-40 14-30 12-18C18-30 28-34 38-32C28-20 30-6 22 14Z" fill="${c.acc2}"/>` },
+    { name: 'Эльф', a: 74, t: .75, d: c => `<path d="M-15 12C-14-14 0-34 14-56C22-30 22-8 14 12Z" fill="${c.base}"/><path d="M-6 8C-4-10 4-24 12-38C15-20 14-6 8 8Z" fill="${c.acc}"/>` },
+    { name: 'Без ушей', a: 60, t: 0, d: () => '' }
+  ];
+
+  // ---------- eyes: layout x pupil x lid ----------
+  const eye = (x, y, z, o) => ({ x, y, z, ...o });
+  const pair = (z, gap, o, o2) => [eye(-gap, -11, z, { ...o, g: -1 }), eye(gap, -11, z, { ...o, ...o2, g: 1 })];
+  const EYES = [
+    { name: 'Круглые', e: pair(16, 21, { p: 'dot' }) }, { name: 'Чудик', e: pair(18, 20, { p: 'tiny', px: 5, py: 4 }, { px: -7, py: -5 }) },
+    { name: 'Хитрые', e: pair(16, 25, { p: 'dot', lid: 'sly' }) }, { name: 'Циклоп', e: [eye(0, -13, 27, { p: 'iris', g: 1, solo: 1 })] },
+    { name: 'Три глаза', e: [eye(-29, -7, 13, { p: 'dot', g: -1 }), eye(0, -20, 14, { p: 'dot', g: 1 }), eye(29, -7, 13, { p: 'dot', g: 1 })] },
+    { name: 'Сонные', e: pair(17, 22, { p: 'dot', lid: 'half', py: 3 }) }, { name: 'Бусинки', dark: 1, e: pair(9, 24, { p: 'bead' }) },
+    { name: 'Радостные', dark: 1, e: pair(13, 23, { p: 'arc' }) }, { name: 'Блестящие', e: pair(19, 22, { p: 'shine' }) },
+    { name: 'Ящерка', e: pair(16, 23, { p: 'slit', col: 1 }) }, { name: 'На стебельках', stalk: 1, e: pair(17, 24, { p: 'dot' }) },
+    { name: 'Большой и малый', e: [eye(-18, -14, 22, { p: 'dot', g: -1 }), eye(24, -7, 12, { p: 'dot', g: 1 })] },
+    { name: 'Сердитые', e: pair(17, 21, { p: 'dot', lid: 'mad' }) }, { name: 'Паучок', e: [eye(-32, -19, 7, { p: 'dot', g: -1 }), eye(-14, -9, 13, { p: 'dot', g: -1 }), eye(14, -9, 13, { p: 'dot', g: 1 }), eye(32, -19, 7, { p: 'dot', g: 1 }), eye(0, -27, 7, { p: 'dot', g: 1 })] },
+    { name: 'Пуговки', dark: 1, e: pair(13, 23, { p: 'button' }) }, { name: 'Звёздочки', e: pair(17, 21, { p: 'star' }) },
+    { name: 'Влюблённые', e: pair(17, 21, { p: 'heart' }) }, { name: 'Реснички', e: pair(16, 22, { p: 'iris', lash: 1 }) }, { name: 'Грустинка', e: pair(17, 22, { p: 'shine', lid: 'sad' }) },
+    { name: 'Косые', e: pair(18, 19, { p: 'dot', px: 7, py: 2 }, { px: -7, py: 2 }) },
+    { name: 'Четыре глаза', e: [eye(-15, -26, 11, { p: 'dot', g: -1 }), eye(15, -26, 11, { p: 'dot', g: 1 }), eye(-19, -2, 14, { p: 'dot', g: -1 }), eye(19, -2, 14, { p: 'dot', g: 1 })] },
+    { name: 'Врозь', e: pair(18, 21, { p: 'tiny', px: -8, py: 0 }, { px: 8, py: 0 }) },
+    { name: 'Глазищи', e: pair(24, 24, { p: 'dot' }) },
+    { name: 'Три стебелька', stalk: 1, e: [eye(-33, -4, 13, { p: 'dot', g: -1 }), eye(0, -18, 16, { p: 'dot', g: 1 }), eye(33, -4, 13, { p: 'dot', g: 1 })] },
+    { name: 'Перекос', e: [eye(-20, -17, 19, { p: 'dot', g: -1 }), eye(20, -5, 15, { p: 'tiny', px: 4, py: 5, g: 1 })] },
+    { name: 'Один стебелёк', stalk: 1, e: [eye(0, -14, 23, { p: 'iris', g: 1, solo: 1 })] },
+    { name: 'Шесть глазок', e: [eye(-32, -7, 9, { p: 'dot', g: -1 }), eye(-11, -4, 11, { p: 'dot', g: -1 }), eye(11, -4, 11, { p: 'dot', g: 1 }), eye(32, -7, 9, { p: 'dot', g: 1 }), eye(-13, -27, 8, { p: 'dot', g: -1 }), eye(13, -27, 8, { p: 'dot', g: 1 })] }
+  ];
+  const sadPupil = ({ z, g, p }, c) => { const R = z * .7, x = -g * z * .1, y = z * .17, o = (dx, dy, k, col) => `<circle cx="${f(x + dx * R)}" cy="${f(y + dy * R)}" r="${f(k * R)}" fill="${col}"/>`; return (p === 'iris' ? o(0, 0, 1, c.acc2) + o(0, 0, .8, INK) : o(0, 0, 1, INK)) + o(-.3, -.4, .3, W) + o(.36, .34, .14, W); };
+  const lidTo = (z, a, k, fill, edge) => `<path d="M${-z - 4} ${-z - 6}H${z + 4}V${f(a * z)}Q0 ${f(k * z)} ${-z - 4} ${f(a * z)}Z" fill="${fill}" stroke="${edge}" stroke-width="2.6"/>`;
+  const shut = (z, ink) => `<path d="M${f(-z * .72)} 1Q0 ${f(z * .95)} ${f(z * .72)} 1" fill="none" stroke="${ink}" stroke-width="${z < 9 ? 3 : 4.5}" stroke-linecap="round"/>`;
+  const frames = (z, fill, edge, ink) => `<g class="bk bq" opacity="0">${lidTo(z, -.6, -.1, fill, edge)}</g><g class="bk bh" opacity="0">${lidTo(z, -.1, .75, fill, edge)}</g><g class="bk bc" opacity="0"><circle r="${z + 1}" fill="${fill}"/>${shut(z, ink)}</g>`;
+  function drawEye(q, c, m, onMask, state) {
+    let { z, g } = q; const px = (q.px ?? m.px ?? 0) * z / 16, py = (q.py ?? m.py ?? 0) * z / 16, id = 'e' + (++uid), ink = onMask ? c.light : INK;
+    const lidFill = onMask ? c.base : q.lid || (m.lid && m.lid !== 'soft') || c.L < .5 ? c.shade : c.light, skin = onMask ? c.deep : c.base, sclera = !/arc|bead|button/.test(q.p);
+    if (state === 'sleep') return `<g transform="translate(${q.x} ${q.y})">${sclera ? `<circle r="${z + 2.6}" fill="${onMask ? INK : c.shade2}"/><circle r="${z}" fill="${onMask ? c.base : c.L < .5 ? c.shade : c.light}"/>` : ''}${shut(z, c.L < .5 ? c.light : sclera ? INK : ink)}</g>`;
+    if (state === 'sad' && q.p === 'arc') { q = { ...q, p: 'bead' }; z = 9; }
+    if (q.p === 'arc') return `<path d="M${q.x - z} ${q.y + 5}Q${q.x} ${q.y - z * 1.3} ${q.x + z} ${q.y + 5}" fill="none" stroke="${ink}" stroke-width="6" stroke-linecap="round"/>`;
+    if (q.p === 'bead') return `<g class="eye" data-max="2.5" transform="translate(${q.x} ${q.y})"><clipPath id="${id}"><circle r="${z + 1.6}"/></clipPath><circle r="${z + 1}" fill="${onMask ? W : INK}"/><g class="look"><circle cx="-3" cy="-4" r="3" fill="${onMask ? INK : W}"/></g><g clip-path="url(#${id})"><g class="bk bq" opacity="0">${lidTo(z, -.5, -.1, skin, skin)}</g><g class="bk bh" opacity="0">${lidTo(z, .1, .7, skin, skin)}</g><g class="bk bc" opacity="0"><circle r="${z + 3}" fill="${skin}"/></g></g><g class="bk bc" opacity="0">${shut(z, ink)}</g></g>`;
+    if (q.p === 'button') return `<g><circle cx="${q.x}" cy="${q.y + 2}" r="${z}" fill="${c.acc2}"/><circle cx="${q.x}" cy="${q.y}" r="${z}" fill="${c.acc}"/><circle cx="${q.x}" cy="${q.y}" r="${z * .72}" fill="none" stroke="${c.acc2}" stroke-width="2"/><path d="M${q.x - 3.4} ${q.y - 3.4}l6.8 6.8m0-6.8l-6.8 6.8" stroke="${INK}" stroke-width="2.6" stroke-linecap="round"/></g>`;
+    const P = (r, col = INK) => `<circle cx="${px}" cy="${py}" r="${f(r)}" fill="${col}"/>`, gl = (r, k = .34) => `<circle cx="${f(px - r * k)}" cy="${f(py - r * k * 1.2)}" r="${f(r * .3)}" fill="${W}"/>`;
+    const pu = state === 'sad' && !q.solo ? sadPupil(q, c) : {
+      dot: () => P(z * .5) + gl(z * .5), tiny: () => P(z * .33) + gl(z * .33), iris: () => P(z * .62, c.acc2) + P(z * .5, c.acc) + P(z * .3) + gl(z * .62),
+      shine: () => P(z * .74) + `<path d="M${px - z * .5} ${py + z * .3}A${z * .6} ${z * .6} 0 0 0 ${px + z * .5} ${py + z * .3}Z" fill="${c.acc2}"/>` + gl(z * .8) + `<circle cx="${f(px + z * .28)}" cy="${f(py + z * .2)}" r="${f(z * .12)}" fill="${W}"/>`,
+      slit: () => `<path d="M${px} ${-z * .8}Q${px + z * .42} 0 ${px} ${z * .8}Q${px - z * .42} 0 ${px} ${-z * .8}Z" fill="${INK}"/><circle cx="${px - z * .35}" cy="${-z * .38}" r="${z * .15}" fill="${W}"/>`,
+      star: () => `<path transform="scale(${z / 17})" d="M0-12L3.4-4L12-3.4L5.4 2.2L7.4 10.6L0 6L-7.4 10.6L-5.4 2.2L-12-3.4L-3.4-4Z" fill="${INK}" stroke="${INK}" stroke-width="2" stroke-linejoin="round"/><circle cx="-3" cy="-2" r="2.2" fill="${W}"/>`,
+      heart: () => `<path transform="scale(${z / 17})" d="M0 11C-16 0-11-11-5-10C-2-10 0-7 0-5C0-7 2-10 5-10C11-11 16 0 0 11Z" fill="#e8476a"/><circle cx="-5" cy="-5" r="2.2" fill="${W}"/>`
+    }[q.p]();
+    const tired = `<path d="M${-z - 4} ${-z - 6}H${z + 4}V${f(z * .06)}Q0 ${f(z * .2)} ${-z - 4} ${f(z * .06)}Z" fill="${c.shade}" stroke="${onMask ? INK : c.shade2}" stroke-width="2.6"/>`, lid = state === 'sad' ? (q.solo ? 'tired' : '') : m.lid && m.lid !== 'soft' ? m.lid : q.lid || m.lid, cut = { half: `M${-z - 2}-${z + 2}H${z + 2}V${-z * .08}Q0 ${z * .16} ${-z - 2} ${-z * .08}Z`, soft: `M${-z - 2}-${z + 2}H${z + 2}V${-z * .45}Q0 ${-z * .3} ${-z - 2} ${-z * .45}Z`, mad: `M${-z - 2}-${z + 2}H${z + 2}V${-g * -z * -.62}L${-z - 2} ${g * -z * .62}Z`, sad: `M${-z - 2}-${z + 2}H${z + 2}V${g * z * .1 - z * .42}L${-z - 2} ${-g * z * .1 - z * .42}Z` };
+    let L = '';
+    if (lid === 'tired') L = tired;
+    else if (lid === 'mad') L = `<path d="M${-z - 2} ${-z - 4}H${z + 2}V${f(g > 0 ? -z * .85 : z * .05)}L${-z - 2} ${f(g > 0 ? z * .05 : -z * .85)}Z" fill="${c.shade}"/>`;
+    else if (lid === 'sad') L = `<path d="M${-z - 2} ${-z - 4}H${z + 2}V${f(g > 0 ? -z * .05 : -z * .85)}L${-z - 2} ${f(g > 0 ? -z * .85 : -z * .05)}Z" fill="${c.shade}"/>`;
+    else if (lid === 'sly') L = `<path d="M${-z - 2} ${-z - 4}H${z + 2}V${f(g > 0 ? -z * .75 : z * .0)}Q0 ${f(-z * .25)} ${-z - 2} ${f(g > 0 ? 0 : -z * .75)}Z" fill="${c.shade}"/><path d="M${-z - 2} ${z + 4}H${z + 2}V${f(z * .45)}Q0 ${f(z * .75)} ${-z - 2} ${f(z * .45)}Z" fill="${c.shade}"/>`;
+    else if (cut[lid]) L = `<path d="${cut[lid]}" fill="${c.shade}"/>`;
+    const L1 = `<path d="M${g * z * .62} ${-z * .8}l${g * 6}-7M${g * z * .9} ${-z * .45}l${g * 8}-4M${g * z * .25} ${-z}l${g * 3}-8" stroke="${ink}" stroke-width="3.4" stroke-linecap="round"/>`;
+    const L2 = `<path d="M${g * z * .5} ${z * .45}l${g * 5} 7M${g * z * .85} ${z * .12}l${g * 8} 4M${g * z * .12} ${z * .55}l${g * 2} 8" stroke="${ink}" stroke-width="3.4" stroke-linecap="round"/>`;
+    return `<g class="eye" data-max="${f(z * .24)}" transform="translate(${q.x} ${q.y})">${q.lash ? `<g class="bo">${L1}</g>` : ''}<clipPath id="${id}"><circle r="${z}"/></clipPath><circle r="${z + 2.6}" fill="${onMask ? INK : c.shade2}"/><circle r="${z}" fill="${q.col ? '#f6d04d' : W}"/><g clip-path="url(#${id})"><path d="M${-z} ${-z}H${z}V${-z * .3}Q0 ${-z * .95} ${-z} ${-z * .3}Z" fill="${INK}" opacity=".13"/><g class="look">${pu}</g>${L}${frames(z, lidFill, onMask ? INK : c.shade2, c.L < .5 ? c.light : INK)}</g>${q.lash ? `<g class="bk bc" opacity="0">${L2}</g>` : ''}</g>`;
+  }
+
+  // ---------- mouths, around (0,0) ----------
+  const cres = (w, a, b) => `M${-w} 0Q0 ${a} ${w} 0Q0 ${b} ${-w} 0Z`, at = (w, h, x) => { const t = (x + w) / (2 * w); return 2 * t * (1 - t) * h; };
+  const maw = (d, inner, l) => { const id = 'm' + (++uid); return `<clipPath id="${id}"><path d="${d}"/></clipPath><path d="${d}" fill="${MAW}"/><g clip-path="url(#${id})">${inner}</g><path d="${d}" fill="none" stroke="${l}" stroke-width="3" stroke-linejoin="round"/>`; };
+  const st = (d, l, w = 4.5) => `<path d="${d}" fill="none" stroke="${l}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`;
+  // Every mouth is one character in three states: happy (default), sad (hungry) and sleep. What makes it special
+  // (tongue, tusks, buck teeth...) stays in all three.
+  const arc = (w, y, k) => ({ d: `M${-w} ${y}Q0 ${k} ${w} ${y}`, at: x => { const t = (x + w) / (2 * w), q = 2 * t * (1 - t); return y * (1 - q) + k * q; } });
+  const FACE = { happy: arc(23, 0, 21), sad: arc(12, 9, -4), sleep: arc(19, 1, 16) };
+  const bite = (at, x, w, h) => { const l = at(x - w), q = at(x + w), t = at(x) + h, b = 2 * at(x) - (l + q) / 2; return `<path d="M${f(x - w)} ${f(l)}Q${f(x - w * .55)} ${f(l + (t - l) * .75)} ${f(x)} ${f(t)}Q${f(x + w * .55)} ${f(q + (t - q) * .75)} ${f(x + w)} ${f(q)}Q${f(x)} ${f(b)} ${f(x - w)} ${f(l)}Z" fill="${W}"/>`; };
+  const line = (m, l) => st(FACE[m].d, l);
+  const lick = (x, at, h) => { const y = at(x), a = at(x - 8), b = at(x + 8); return `<path d="M${x - 8} ${f(a)}V${f(y + h - 8)}Q${x - 8} ${f(y + h)} ${x} ${f(y + h)}Q${x + 8} ${f(y + h)} ${x + 8} ${f(y + h - 8)}V${f(b)}Q${x} ${f(2 * y - (a + b) / 2)} ${x - 8} ${f(a)}Z" fill="${TONGUE}"/><path d="M${x} ${f(y + 3)}V${f(y + h - 8)}" stroke="#c9546c" stroke-width="2.4" stroke-linecap="round"/>`; };
+  const teethBand = (d, bars, l) => { const id = 'm' + (++uid); return `<clipPath id="${id}"><path d="${d}"/></clipPath><path d="${d}" fill="${W}"/><g clip-path="url(#${id})">${st(bars, l, 2)}</g><path d="${d}" fill="none" stroke="${l}" stroke-width="3.6" stroke-linejoin="round"/>`; };
+  const MOUTHS = [
+    { name: 'Клыкастая улыбка', d: (l, c, m) => m === 'happy' ? maw(cres(38, 14, 42), [-27, -13, 13, 27].map((x, i) => bite(v => at(38, 14, v), x, 5, i % 3 ? 8 : 12)).join('') + `<ellipse cy="26" rx="15" ry="8" fill="${TONGUE}"/>`, l)
+      : m === 'sad' ? [-6.5, 6.5].map(x => bite(FACE.sad.at, x, 3.2, 8)).join('') + line(m, l) : [-10, 10].map(x => bite(FACE.sleep.at, x, 3.6, 9)).join('') + line(m, l) },
+    { name: 'Улыбка', d: (l, c, m) => line(m, l) },
+    { name: 'Нижние клычки', d: (l, c, m) => { const x = { happy: 14, sad: 7.5, sleep: 11 }[m]; return [-x, x].map(v => bite(FACE[m].at, v, m === 'happy' ? 4.8 : 3.4, m === 'happy' ? -14 : -9)).join('') + line(m, l); } },
+    { name: 'Пила', d: (l, c, m) => m === 'happy' ? maw('M-32 0Q0 10 32 0Q28 24 0 25Q-28 24-32 0Z', `<path d="M-34-2L-26 13L-18 3L-9 16L0 5L9 16L18 3L26 13L34-2ZM-26 30L-18 15L-9 26L0 17L9 26L18 15L26 30Z" fill="${W}"/>`, l)
+      : m === 'sad' ? st('M-15 11L-10 5L-5 8L0 2L5 8L10 5L15 11', l, 4) : [-11, -4, 4, 11].map(x => bite(FACE.sleep.at, x, 3.4, 6.5)).join('') + line(m, l) },
+    { name: 'Все зубы', d: (l, c, m) => m === 'happy' ? teethBand('M-30 0Q0 9 30 0Q30 22 0 23Q-30 22-30 0Z', 'M-18 0V24M-6 0V24M6 0V24M18 0V24M-30 10Q0 19 30 10', l)
+      : m === 'sad' ? teethBand('M-16 14Q-16 1 0 0Q16 1 16 14Q0 7-16 14Z', 'M-8 0V18M0 0V18M8 0V18', l) : teethBand('M-20 0Q0 8 20 0Q18 15 0 16Q-18 15-20 0Z', 'M-10 0V18M0 0V18M10 0V18', l) },
+    { name: 'Язык наружу', d: (l, c, m) => m === 'sad' ? line(m, l) : lick(m === 'happy' ? 7 : 4, FACE[m].at, m === 'happy' ? 20 : 17) + line(m, l) },
+    { name: 'Два зубика', d: (l, c, m) => { const F = FACE[m].at, w = m === 'happy' ? 8.5 : 6.5, a = F(w), o = F(0), h = m === 'happy' ? 12 : 9; return `<path d="M${-w} ${f(a)}L-.4 ${f(o)}V${f(o + h)}Q${-w / 2} ${f(o + h + 2)} ${-w} ${f(o + h - 1)}ZM.4 ${f(o)}L${w} ${f(a)}V${f(o + h - 1)}Q${w / 2} ${f(o + h + 2)} .4 ${f(o + h)}Z" fill="${W}" stroke="${l}" stroke-width="1.6"/>` + line(m, l); } },
+    { name: 'Один клык', d: (l, c, m) => { const x = { happy: 11, sad: 6, sleep: 9 }[m]; return bite(FACE[m].at, x, m === 'happy' ? 5.2 : 3.6, m === 'happy' ? 14 : 9) + line(m, l); } }
+  ];
+  const NOSES = [
+    { name: 'Без носа', d: () => '' }, { name: 'Кнопка', d: c => `<ellipse rx="7" ry="5.5" fill="${c.acc2}"/><ellipse cx="-2" cy="-2" rx="2.4" ry="1.5" fill="${W}"/>` },
+    { name: 'Картошка', d: c => `<ellipse cy="1" rx="13" ry="10.5" fill="${c.acc2}"/><ellipse cx="-1" cy="-.6" rx="11.6" ry="8.6" fill="${c.acc}"/><ellipse cx="-5" cy="-4" rx="3" ry="2" fill="${W}"/>` },
+    { name: 'Пятачок', d: c => `<ellipse cy="1.5" rx="14" ry="10" fill="${c.acc2}"/><ellipse rx="14" ry="9" fill="${c.acc}"/><ellipse cx="-5" rx="2.4" ry="3.6" fill="${INK}"/><ellipse cx="5" rx="2.4" ry="3.6" fill="${INK}"/>` },
+    { name: 'Сердечко', d: () => `<path d="M0 7C-12 0-8-7-4-6Q-1-6 0-3Q1-6 4-6C8-7 12 0 0 7Z" fill="#e8627e"/>` },
+    { name: 'Ноздри', d: (c, l) => `<path d="M-6-2L-4 3M6-2L4 3" stroke="${l}" stroke-width="4" stroke-linecap="round"/>` }
+  ];
+
+  // ---------- limbs ----------
+  const POSE = { wave: [30, 14, 36, -26], up: [34, 0, 27, -56], out: [18, 10, 40, 2], down: [30, 6, 23, 40], hold: [22, 20, 34, 2], hug: [15, 17, -10, 27] };
+  const ARMS = [
+    { name: 'Лапы с когтями', w: 14, tone: 'limb', hand: c => `<circle cy="-5" r="11" fill="${c.limb}"/>` + [-32, 0, 32].map(a => `<g transform="rotate(${a})"><path d="M0-6V-17" stroke="${c.limb}" stroke-width="8" stroke-linecap="round"/><path d="M-3.4-19Q0-30 3.4-19Z" fill="${BONE}"/></g>`).join('') },
+    { name: 'Макаронины', w: 7, tone: 'limb2', long: 1.12, hand: c => `<circle cy="-4" r="6.5" fill="${c.limb2}"/><path d="M0-4L-13-12M0-4L-6-21M0-4L4-22M0-4L13-15" stroke="${c.limb2}" stroke-width="5" stroke-linecap="round"/>` },
+    { name: 'Пушистые култышки', nub: 1 },
+    { name: 'Варежки', w: 13, tone: 'shade', hand: c => `<ellipse cy="-9" rx="12" ry="14" fill="${c.acc}"/><ellipse cx="-12" cy="-5" rx="5" ry="8" transform="rotate(-38 -12 -5)" fill="${c.acc}"/><path d="M-10 2H10" stroke="${c.acc2}" stroke-width="6" stroke-linecap="round"/>` },
+    { name: 'Щупальца', w: 13, tone: 'shade', long: 1.1, hand: c => `<path d="M-6.5 2Q-7-14 4-18Q12-19 11-11Q10-6 5-8Q8-13 4-12Q6-6 6.5 2Z" fill="${c.shade}"/><circle cx="-3" cy="-5" r="2" fill="${c.acc}"/>` },
+    { name: 'Клешни', w: 9, tone: 'shade2', hand: c => `<path d="M-3 2C-22-6-18-32-4-34L-1-17L7-32C22-24 18-4 4 2Z" fill="${c.acc}"/><path d="M4 2C18-4 22-24 7-32C13-20 10-6 4 2Z" fill="${c.acc2}"/>` },
+    { name: 'Крылышки', wing: 1 }
+  ];
+  const LEGS = [
+    { name: 'Когтистые', L: 25, sole: c => [-8, 0, 8].map(x => `<path d="M${x - 3.4} -13Q${x} ${x ? -24 : -27} ${x + 3.4} -13Z" fill="${BONE}"/>`).join('') + `<ellipse rx="14" ry="17" fill="${c.limb}"/><g fill="#f3a3b0"><ellipse cy="5" rx="7" ry="6"/><circle cx="-7" cy="-5" r="2.7"/><circle cy="-8" r="2.9"/><circle cx="7" cy="-5" r="2.7"/></g>`, back: (g, x, y, c) => `<g transform="translate(${x} ${y}) scale(${g} 1)"><path d="M0-50V-6" stroke="${c.limb}" stroke-width="15"/><path d="M-9 0Q-10-14 2-14Q18-13 18 0Z" fill="${c.limb}"/>` + [-4, 5, 14].map(k => `<path d="M${k - 3} 0q3-9 6 0Z" fill="${BONE}"/>`).join('') + `</g>` },
+    { name: 'Палочки', L: 32, sole: c => `<ellipse rx="12" ry="16" fill="${c.limb2}"/><ellipse cy="1" rx="7.5" ry="11" fill="${c.shade2}"/>`, back: (g, x, y, c) => `<path d="M${x} ${y - 70}V${y - 6}" stroke="${c.limb2}" stroke-width="7"/><path d="M${x - g * 7} ${y}Q${x - g * 8} ${y - 13} ${x + g * 3} ${y - 13}Q${x + g * 19} ${y - 11} ${x + g * 19} ${y}Z" fill="${c.limb2}"/>` },
+    { name: 'Большие лапы', L: 13, sole: (c, E) => `<path d="${E(ell(1, 1, 16, 18), .5)}" fill="${c.shade}"/><path d="${E(ell(0, 0, 14, 16), .45)}" fill="${c.base}"/><g fill="#f3a3b0"><ellipse cy="5" rx="7" ry="6"/><circle cx="-7" cy="-5" r="2.7"/><circle cy="-8" r="2.9"/><circle cx="7" cy="-5" r="2.7"/></g>`, front: (g, x, y, c, E) => `<path d="${E(ell(x + g * 5, y - 11, 23, 13), .55)}" fill="${c.shade}"/><path d="${E(ell(x + g * 4, y - 13, 20, 10), .5)}" fill="${c.base}"/><path d="M${x + g * 5 - 7} ${y - 3}v-7M${x + g * 5 + 6} ${y - 3}v-7" stroke="${c.shade2}" stroke-width="3" stroke-linecap="round"/>` },
+    { name: 'Птичьи', L: 32, back: (g, x, y) => `<path d="M${x} ${y - 70}V${y - 8}M${x} ${y - 9}L${x - 13} ${y - 2}M${x} ${y - 9}L${x + 1} ${y - 1}M${x} ${y - 9}L${x + 14} ${y - 2}" stroke="#e59a36" stroke-width="6" stroke-linecap="round"/>` },
+    { name: 'Копытца', L: 26, sole: c => `<ellipse rx="13" ry="15" fill="${c.shade2}"/><ellipse rx="10" ry="12" fill="${c.deep}"/><path d="M0-12V2" stroke="${c.shade2}" stroke-width="3"/>`, back: (g, x, y, c) => `<path d="M${x} ${y - 50}V${y - 9}" stroke="${c.shade2}" stroke-width="17"/><path d="M${x - 9} ${y - 13}H${x + 9}L${x + 12} ${y}H${x - 12}Z" fill="${c.deep}"/><path d="M${x} ${y - 6}V${y}" stroke="${c.shade2}" stroke-width="2.6"/>` },
+    { name: 'Перепонки', L: 23, sole: c => `<path d="M0 15C-10 14-11 4-17-11Q-10-9-6-16Q0-11 6-16Q10-9 17-11C11 4 10 14 0 15Z" fill="${c.acc}" stroke="${c.acc}" stroke-width="3" stroke-linejoin="round"/><path d="M0 9L-10-7M0 9V-9M0 9L10-7" stroke="${c.acc2}" stroke-width="2.6" stroke-linecap="round"/>`, back: (g, x, y, c) => `<path d="M${x} ${y - 50}V${y - 8}" stroke="${c.acc2}" stroke-width="10"/><path d="M${x} ${y - 14}Q${x - 14} ${y - 8} ${x - 20} ${y}Q${x - 13} ${y - 4} ${x - 7} ${y}Q${x} ${y - 4} ${x + 7} ${y}Q${x + 13} ${y - 4} ${x + 20} ${y}Q${x + 14} ${y - 8} ${x} ${y - 14}Z" fill="${c.acc}"/>` },
+    { name: 'Без ног', L: 2 }
+  ];
+  const BACKS = [
+    { name: 'Ничего', d: () => '' },
+    { name: 'Хвост с кисточкой', d: (b, cx, cy, c) => `<g transform="translate(${cx - b.rx * .72} ${cy + b.ry * .5})"><path d="M10 6C-22 18-44 0-36-26" fill="none" stroke="${c.shade2}" stroke-width="8" stroke-linecap="round"/><path d="M-32-20C-48-26-46-44-34-58C-32-48-24-46-24-36C-24-28-26-22-32-20Z" fill="${c.acc}"/></g>` },
+    { name: 'Чертёнок', d: (b, cx, cy, c) => `<g transform="translate(${cx - b.rx * .72} ${cy + b.ry * .5})"><path d="M10 6C-22 22-42 6-32-14C-26-26-40-30-42-34" fill="none" stroke="${c.shade2}" stroke-width="6" stroke-linecap="round"/><path d="M-42-30L-56-34L-44-54L-30-38Z" fill="${c.acc2}" stroke="${c.acc2}" stroke-width="4" stroke-linejoin="round"/></g>` },
+    { name: 'Гребень', d: (b, cx, cy, c, p) => { let s = ''; for (let a = -84; a <= 84; a += 21) { const q = p[Math.round(((a + 270) % 360) / 360 * p.length) % p.length], z = 1.12 - Math.abs(a) / 190; s += `<path d="M-14 6Q-4-10 0-27Q8-12 14 6Z" fill="${a > 20 ? c.acc2 : c.acc}" transform="translate(${f(q.x)} ${f(q.y)}) rotate(${f(Math.atan2(q.nx, -q.ny) * 57.3)}) scale(${f(z)})"/>`; } return s; } },
+    { name: 'Крылья', d: (b, cx, cy, c) => [-1, 1].map(g => `<g transform="translate(${cx + g * b.rx * .7} ${cy - b.ry * .25}) scale(${g} 1)"><path d="M0 10C8-26 32-46 58-48C52-38 54-28 58-20C48-20 42-12 42-2C32-6 24 0 20 12Z" fill="${c.acc}"/><path d="M4 8C20-14 36-34 58-48M12 8Q30-10 58-20" fill="none" stroke="${c.acc2}" stroke-width="4" stroke-linecap="round"/></g>`).join('') },
+    { name: 'Хвост ящерицы', d: (b, cx, cy, c) => `<g transform="translate(${cx - b.rx * .6} ${cy + b.ry * .8})"><path d="M16-26C-14-22-22 8-44 2C-54-2-52-16-44-20C-68-22-74 6-54 16C-26 28 0 20 24 6Z" fill="${c.shade}"/><path d="M-6-8L-18-22L-20-2M-24 4L-38-10L-37 5" fill="${c.acc}" stroke="${c.acc}" stroke-width="3" stroke-linejoin="round"/></g>` }
+  ];
+  const ITEMS = [
+    { name: 'Ничего', d: () => '' },
+    { name: 'Карандаш', d: () => `<path d="M-6 26V-44H6V26Z" fill="#f7c440"/><path d="M1-44H6V26H1Z" fill="#dfa126"/><path d="M-6-44L0-62L6-44Z" fill="${BONE}"/><path d="M-2.4-55L0-62L2.4-55Z" fill="${INK}"/><path d="M-6 26H6V32H-6Z" fill="#b8bfce"/><path d="M-6 32H6V37Q0 42-6 37Z" fill="#ef7f92"/>` },
+    { name: 'Посох', d: () => `<path d="M0 62C4 30-5 8 1-18C4-36-4-44-12-46C-22-48-22-62-10-62C6-62 16-48 9-30C6-18 12 18 6 62Z" fill="#6a4632"/><path d="M3 62C8 30 0 8 5-18C8-36 6-50-4-58C8-58 16-46 9-30C6-18 12 18 6 62Z" fill="#4d3026"/><circle cx="-6" cy="-54" r="5" fill="#7fe0c8"/>` },
+    { name: 'Леденец', d: c => `<path d="M0 34V-26" stroke="${W}" stroke-width="5" stroke-linecap="round"/><circle cy="-42" r="19" fill="#f27d92"/><path d="M0-42C6-48 12-40 6-34C-4-26-18-40-8-52C2-62 20-54 18-40" fill="none" stroke="${W}" stroke-width="5" stroke-linecap="round"/>` },
+    { name: 'Шарик', d: c => `<path d="M0 8Q6-30-2-58" fill="none" stroke="${INK}" stroke-width="2"/><path d="M-2-60C-26-72-26-112-2-112C22-112 22-72-2-60Z" fill="${c.acc}"/><path d="M-2-60C14-72 18-96 6-111C24-104 20-70-2-60Z" fill="${c.acc2}"/><path d="M-6-56L-2-62L3-56Z" fill="${c.acc2}"/><ellipse cx="-11" cy="-96" rx="4" ry="7" transform="rotate(24 -11 -96)" fill="${W}"/>` },
+    { name: 'Кружка', d: c => `<path d="M12-18Q28-20 26-6Q24 6 11 4" fill="none" stroke="#dbe3ee" stroke-width="5"/><path d="M-15-26H15V6Q14 13 6 13H-6Q-14 13-15 6Z" fill="${W}"/><path d="M6-26H15V6Q14 13 6 13H2Q8 8 6-26Z" fill="#dbe3ee"/><ellipse cy="-26" rx="15" ry="4" fill="#6b4030"/><path d="M-5-35Q-9-41-5-46T-5-56M6-35Q2-41 6-46" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".8"/>` },
+    { name: 'Цветок', d: () => `<path d="M0 34Q5 0 0-34" fill="none" stroke="#4c8f46" stroke-width="5" stroke-linecap="round"/><path d="M2 6Q18-10 24 2Q14 14 2 6Z" fill="#7cc254"/>${[0, 72, 144, 216, 288].map(a => `<ellipse cy="-13" rx="8.5" ry="11" fill="${W}" transform="translate(0 -44) rotate(${a})"/>`).join('')}<circle cy="-44" r="7.5" fill="#f7c440"/>` }
+  ];
+  // personality: brows, gaze, resting lids, how it holds its arms and how it moves
+  const MOODS = [
+    { name: 'Хитрюга', px: 4, py: 1, lid: 'soft', brow: [[-10, 9], [-9, -7]], arms: ['down', 'out'], move: 'sway' },
+    { name: 'Добряк', px: 0, py: 1, cheeks: 1, arms: ['down', 'wave'], move: 'breathe' },
+    { name: 'Ворчун', px: 0, py: 3, lid: 'mad', brow: [[-14, 14], [-3, -3]], arms: ['down', 'down'], move: 'breathe' },
+    { name: 'Соня', px: 0, py: 4, lid: 'half', arms: ['down', 'down'], move: 'slow' },
+    { name: 'Стесняшка', px: -4, py: 5, cheeks: 1, brow: [[7, -7], [-8, -8]], arms: ['down', 'down'], move: 'slow' },
+    { name: 'Энерджайзер', px: 0, py: -1, arms: ['up', 'up'], move: 'hop' },
+    { name: 'Мечтатель', px: 3, py: -5, brow: [[4, -4], [-12, -12]], cheeks: 1, arms: ['down', 'out'], move: 'sway' },
+    { name: 'Храбрец', px: 0, py: 0, brow: [[-9, 9], [-9, -9]], arms: ['up', 'out'], move: 'breathe' }
+  ];
+
+  const STATE = {
+    sad: { px: 0, py: 5, lid: '', brow: [[9, -11], [-12, -12]], cheeks: 0, arms: ['hug', 'hug'], move: 'slow' },
+    sleep: { px: 0, py: 0, brow: null, arms: ['hug', 'hug'], move: 'slow' }
+  };
+  const PILLOW = (c, G) => {
+    const id = 'w' + (++uid), d = 'M10 214C6 203 18 200 28 205C44 192 66 192 84 204Q160 214 236 204C254 192 276 192 292 205C302 200 314 203 310 214C303 226 302 246 309 266C314 280 302 285 292 279C262 290 210 293 160 293C110 293 58 290 28 279C18 285 6 280 11 266C18 246 17 226 10 214Z', g = (x, k = '') => `<g transform="translate(0 ${G - 282})">${x}</g>`;
+    return {
+      back: g(`<path d="${d}" fill="#efe9f8"/>`),
+      front: g(`<clipPath id="${id}"><path d="${d}"/></clipPath><g clip-path="url(#${id})"><path d="M0 190H40C62 196 66 226 92 240Q160 262 228 240C254 226 258 196 280 190H320V300H0Z" fill="${W}"/><path d="M0 262C60 282 110 284 160 284C210 284 260 282 320 262V300H0Z" fill="#e4dcf1"/><path d="M34 180C48 215 48 255 36 300" fill="none" stroke="${c.acc}" stroke-width="9"/><path d="M48 180C62 215 62 255 50 300" fill="none" stroke="${c.light}" stroke-width="5"/><path d="M286 180C272 215 272 255 284 300" fill="none" stroke="${c.acc}" stroke-width="9"/><path d="M272 180C258 215 258 255 270 300" fill="none" stroke="${c.light}" stroke-width="5"/></g>`)
+    };
+  };
+  function draw(who, { crop = false, state = 'happy', hats = '' } = {}) {
+    const d = dna(who);
+    const r = rng(d.seed * 7 + 13), nap = state === 'sleep', b = BODIES[d.body], coat = COATS[d.coat], c = d.acc == null ? COLORS[d.color] : tone([...RAW[d.color].slice(0, 4), d.acc]), leg = LEGS[d.legs], ear = EARS[d.ears], arm = ARMS[d.arms], m = state === 'happy' ? MOODS[d.mood] : { ...MOODS[d.mood], ...STATE[state] }, E = EYES[d.eyes];
+    const G = 282, cx = 160, sit = state === 'sad' || nap, L = sit ? Math.min(leg.L, 5) : leg.L, cy = G - L - b.ry - (coat.jelly && L < 6 ? 10 : 0), p = outline(b, cx, cy), id = 'b' + (++uid), edge = (q, s) => coat.edge(q, r, s);
+    const body = edge(p), top = a => p[Math.round(((a + 270) % 360) / 360 * p.length) % p.length];
+    const shoulder = p.reduce((q, o) => Math.abs(o.y - (cy + b.ry * .16)) < Math.abs(q.y - (cy + b.ry * .16)) - (o.x > cx ? 0 : 999) ? o : q, p[0]), sx = shoulder.x - cx, left = p.reduce((q, o) => o.x < cx && Math.abs(o.y - shoulder.y) < Math.abs(q.y - shoulder.y) ? o : q, p[p.length >> 1]);
+
+    const sink = coat.fur ? 1 + coat.fur * 4 : coat.spine ? 5 : -6;
+    const ears = (ear.one ? [1] : [-1, 1]).map(g => {
+      const q = top(g * ear.a), rot = (ear.one ? 6 : ear.a * ear.t) + (state === 'sad' && !ear.one ? 20 : 0), fur = ear.fur ? `<path d="${edge(ell(...ear.fur), .6)}" fill="${c.base}"/>` : '';
+      return `<g transform="translate(${f(q.x + q.nx * sink)} ${f(q.y + q.ny * sink)}) scale(${g} 1) rotate(${f(rot)})"><g class="ear">${fur}${ear.d(c)}</g></g>`;
+    }).join('');
+
+    const pose = [...m.arms]; if (d.item && !nap) pose[1] = 'hold';
+    const armAt = [-1, 1].map((g, i) => {
+      const [qx, qy, ex, ey] = POSE[pose[i]].map(v => v * (arm.long || 1)), X = g > 0 ? shoulder.x : left.x, ang = Math.atan2(ex - qx, -(ey - qy)) * 57.3; let s;
+      if (arm.nub) { const a = { up: 30, wave: 48, out: 85, down: 128, hold: 80, hug: 200 }[pose[i]], t = a * Math.PI / 180; s = `<path d="${edge(ell(Math.sin(t) * 17, -Math.cos(t) * 17, 14, 28, a), .6)}" fill="${c.shade}"/><path d="${edge(ell(Math.sin(t) * 16 - 2, -Math.cos(t) * 16 - 2, 11, 24, a), .5)}" fill="${c.base}"/>`; }
+      else if (arm.wing) { const a = { up: -34, wave: -20, out: 0, down: 42, hold: 0, hug: 62 }[pose[i]]; s = `<g transform="rotate(${a})"><path d="M-12-13C16-28 40-22 54-8C48-6 46-4 44-2C46 2 44 6 42 8C38 8 36 9 33 11C32 16 27 18 23 18C10 22-4 18-12 12Z" fill="${c.shade}"/><path d="M-12-13C16-28 40-22 54-8C36-10 16-8-12 4Z" fill="${c.base}"/></g>`; }
+      else {
+        const hold = d.item && !nap && i === 1, tone = c[arm.tone];
+        s = `<path d="M${pose[i] === 'hug' ? '-5-7' : '-14 0'}Q${f(qx)} ${f(qy)} ${f(ex)} ${f(ey)}" fill="none" stroke="${tone}" stroke-width="${arm.w}" stroke-linecap="round"/>`;
+        s += hold ? `<g transform="translate(${f(ex + 5)} ${f(ey)})">${ITEMS[d.item].d(c)}<rect x="-10" y="-6" width="20" height="15" rx="7.5" fill="${arm.name === 'Варежки' || arm.name === 'Клешни' ? c.acc : tone}"/><path d="M-3-3V5M3-3V5" stroke="${INK}" stroke-width="1.6" opacity=".35" stroke-linecap="round"/></g>` : `<g transform="translate(${f(ex)} ${f(ey)}) rotate(${f(ang)})">${arm.hand(c)}</g>`;
+      }
+      return `<g transform="translate(${f(X)} ${f(shoulder.y)}) scale(${g} 1)"><g class="arm a-${pose[i]}">${s}</g></g>`;
+    }), front = i => pose[i] === 'hug' && !arm.wing, arms = armAt.filter((_, i) => !front(i)).join(''), paws = armAt.filter((_, i) => front(i)).join('');
+
+    const lx = b.rx * (b.k < 0 ? .3 : .4), legs = k => sit ? (k === 'front' && leg.sole ? [-1, 1].map(g => `<g transform="translate(${f(cx + g * (lx + 12))} ${G - 15}) scale(${g} 1) rotate(16)">${leg.sole(c, edge)}</g>`).join('') : '') : leg[k] ? [-1, 1].map(g => leg[k](g, f(cx + g * lx), G, c, edge)).join('') : '';
+    const fs = Math.min(1.3, b.rx / 68), fy = cy - b.ry * (b.drop ? -.08 : b.dent ? -.02 : b.k > .2 ? .02 : .08), fx = b.bend ? cx - b.bend * .4 : cx, line = d.mask ? c.light : c.line;
+    const mask = d.mask ? `<path d="${tufts(ell(0, 5, 56, 41), coat.fur ? 13 : 400, coat.fur ? -9 : 0, .2, r)}" fill="${c.deep}"/>` : '';
+    const maskD = d.mask && !coat.fur ? `<ellipse cy="5" rx="53" ry="40" fill="${c.deep}"/>` : mask;
+    const stalkY = E.stalk ? (cy - b.ry - 32 - fy) / fs + 11 : 0, eyes = E.e.map(q => drawEye(E.stalk ? { ...q, y: q.y + stalkY } : q, c, m, d.mask, state)).join('');
+    const stalk = E.stalk ? E.e.map(q => `<path d="M${f(fx + q.x * fs)} ${f(fy + (q.y + stalkY) * fs)}Q${f(fx + q.x * fs * 1.1)} ${f(cy - b.ry)} ${f(fx + q.x * .6)} ${f(cy - b.ry + 34)}" stroke="${c.shade}" stroke-width="12" fill="none"/>`).join('') : '';
+    const big = Math.max(...E.e.map(q => q.z)), out = E.e.filter(q => q.x).sort((u, v) => u.x - v.x), brow = state === 'sad' && E.e.length > 1 ? [-1, 1].map(g => { const q = E.e.filter(q => q.x * g > 0).sort((u, v) => (u.y - u.z) - (v.y - v.z))[0], x = q.x, y = q.y - q.z - (d.mask ? 15 : 9) + stalkY; return `<path d="M${f(x - g * 9)} ${f(y - 5)}Q${f(x + g * 3)} ${f(y - 6)} ${f(x + g * 10)} ${f(y + 4)}" fill="none" stroke="${c.line}" stroke-width="5.5" stroke-linecap="round"/>`; }).join('') : m.brow && (!E.stalk || state === 'sad') && E.e.length < 4 ? E.e.length === 1 ? (y => `<path d="${m.brow[0][1] > 0 ? `M-16 ${f(y + 5)}Q0 ${f(y - 5)} 16 ${f(y - 4)}` : `M-15 ${f(y + 5)}Q0 ${f(y - 9)} 15 ${f(y + 5)}`}" fill="none" stroke="${line}" stroke-width="6" stroke-linecap="round"/>`)(-11 - big - 16 + stalkY) : [-1, 1].map((g, i) => { const x = 23, y = -11 - big - 5 + stalkY, t = m.brow[0][1]; return `<path d="M${g * (x - 11)} ${f(y + t * .5)}Q${g * x} ${f(y - 3)} ${g * (x + 11)} ${f(y - t * .5)}" fill="none" stroke="${line}" stroke-width="5.5" stroke-linecap="round"/>`; }).join('') : '';
+    const cheeks = (m.cheeks || nap) && !d.mask ? `<ellipse cx="-42" cy="13" rx="9" ry="6" fill="#f2708a" opacity=".55"/><ellipse cx="42" cy="13" rx="9" ry="6" fill="#f2708a" opacity=".55"/>` : '';
+    const low = E.e.length === 1 ? 7 : big > 18 ? 4 : 0, nose = d.nose ? `<g transform="translate(0 ${9 + low - (E.stalk ? 12 : 0)})">${NOSES[d.nose].d(c, line)}</g>` : '';
+    const face = `<g transform="translate(${f(fx)} ${f(fy)}) scale(${f(fs * 100) / 100})">${maskD}${cheeks}<g class="mouth" transform="translate(0 ${(d.nose ? 23 : 18) + low - (E.stalk ? 12 : 0)})">${state !== 'happy' ? MOUTHS[d.mouth].d(line, c, state) : [0, 3, 4].includes(d.mouth) ? `<g class="band">${MOUTHS[d.mouth].d(line, c, state)}</g>` : `<path class="hole" fill="${MAW}" stroke="${line}" stroke-width="4" stroke-linejoin="round"/>${MOUTHS[d.mouth].d(line, c, state)}`}</g>${nose}${eyes}${brow}</g>`;
+    const peak = top(0), hat = hats && `<g transform="translate(${f(peak.x)} ${f(peak.y + 3)}) scale(1.5) translate(-60 -26)">${hats}</g>`;
+    if (nap && !crop) {
+      const a = -13, t = a * Math.PI / 180, turn = q => [(q.x - cx) * Math.cos(t) - (q.y - cy) * Math.sin(t), (q.x - cx) * Math.sin(t) + (q.y - cy) * Math.cos(t)], P = p.map(turn);
+      const pil = PILLOW(c, G), tf = () => `translate(${dx} ${f(dy)}) rotate(${a} ${cx} ${f(cy)})`, dx = 0, dy = G - 24 - cy - Math.max(...P.map(q => q[1]));
+      return `<svg viewBox="0 0 320 300" class="pet-mon" aria-hidden="true"><ellipse class="shadow" cx="160" cy="${G + 2}" rx="144" ry="8"/><g class="lean"><g class="sq">${pil.back}<g class="br"><g transform="${tf()}">${BACKS[d.back].d(b, cx, cy, c, p)}${ear.front ? '' : ears}${arms}${stalk}`
+        + `<clipPath id="${id}"><path d="${body}"/></clipPath><path d="${body}" fill="${c.shade}"/><g clip-path="url(#${id})"><path d="${edge(outline(b, cx - b.rx * .09, cy - b.ry * .11, .95), .9)}" fill="${c.base}"/>${pattern(d.pattern, b, cx, cy, c, coat, r)}${texture(coat, b, cx, cy, c, r)}</g>${ear.front ? ears : ''}${face}${paws}${hat}</g></g>${pil.front}<g transform="translate(${dx} ${f(dy)})">${legs('front')}</g>`
+        + `</g></g></svg>`;
+    }
+    const eyeTop = fy + (Math.min(...E.e.map(q => q.y - q.z)) + stalkY) * fs - 16, face0 = E.stalk ? eyeTop : fy - 80, size = E.stalk ? fy + 52 * fs - eyeTop : 148; // (the face crop takes in eyes on stalks)
+    const vb = crop ? [fx - size / 2, face0, size, size] : [0, 0, 320, 300];
+    return `<svg viewBox="${vb.map(f).join(' ')}" class="pet-mon" aria-hidden="true">`
+      + (crop ? '' : `<ellipse class="shadow" cx="${cx}" cy="${G + 1}" rx="${f(b.rx * .95)}" ry="8"/>`)
+      + `<g class="lean"><g class="sq">` + legs('back') + `<g class="br">` + BACKS[d.back].d(b, cx, cy, c, p) + (ear.front ? '' : ears) + arms + stalk
+      + `<clipPath id="${id}"><path d="${body}"/></clipPath><path d="${body}" fill="${c.shade}"/><g clip-path="url(#${id})"><path d="${edge(outline(b, cx - b.rx * .09, cy - b.ry * .11, .95), .9)}" fill="${c.base}"/>${pattern(d.pattern, b, cx, cy, c, coat, r)}${texture(coat, b, cx, cy, c, r)}</g>`
+      + (ear.front ? ears : '') + face + paws + hat + `</g>` + legs('front') + `</g></g></svg>`;
+  }
+  const KEYS = 'seed body coat color pattern eyes mouth nose ears arms legs back item mood mask acc'.split(' ');
+  const POOL = {
+    a2: '102 2 0 1 0 2 5 0 3 2 2 0 0 0 0 250', a3: '103 0 1 2 0 1 1 0 1 1 1 0 0 5 0 15', a4: '104 0 0 3 0 0 6 0 16 1 1 0 0 1 0 100',
+    s4: '4 9 2 3 0 4 4 0 15 4 4 4 0 5 0 -', a9: '109 3 7 5 5 10 5 0 16 4 6 0 0 5 0 350', s5: '5 6 6 3 0 1 5 0 7 6 1 0 0 5 1 -',
+    s6: '6 5 0 10 0 10 1 0 6 6 1 5 0 0 0 -', a10: '110 8 2 8 0 8 6 0 13 3 5 0 4 1 0 10', s7: '7 0 0 15 4 9 1 0 3 3 5 0 0 6 0 -',
+    a14: '114 4 0 13 4 3 6 0 1 1 2 0 3 6 0 350', s9: '9 1 7 2 5 13 7 0 14 0 4 4 4 0 0 -', s10: '10 5 8 11 5 8 3 0 1 0 6 5 0 1 0 -',
+    a16: '116 0 0 10 0 2 0 0 11 0 0 2 0 0 0 25', s12: '12 2 0 9 6 2 0 0 10 3 5 0 0 0 0 -', s14: '14 4 3 8 0 3 1 0 0 6 6 0 0 6 0 -',
+    a24: '124 6 0 5 6 11 3 0 15 0 0 0 2 7 0 330', s17: '17 6 1 8 0 1 7 1 8 1 4 4 0 1 0 -', a28: '128 8 0 1 0 2 1 0 1 1 1 2 6 6 0 350',
+    a29: '129 3 2 12 5 10 1 0 16 3 5 0 0 1 0 95', a31: '131 0 0 9 0 4 3 0 7 1 1 0 0 5 1 60', a32: '132 5 1 0 0 0 7 0 0 2 2 0 0 0 1 80',
+    a33: '133 7 0 4 0 0 5 1 12 3 2 0 0 1 0 20', a36: '136 0 7 8 0 13 5 0 16 4 6 0 0 5 0 200', a37: '137 4 1 9 0 11 5 0 14 1 1 0 1 5 0 55',
+    a42: '142 2 0 2 4 0 5 0 6 3 2 0 0 5 0 85', s28: '28 4 6 11 0 0 2 0 1 6 1 5 0 7 1 -', a47: '147 0 0 8 0 0 2 0 4 0 4 0 0 1 0 10',
+    a50: '150 2 1 10 1 0 5 0 2 0 0 0 0 1 0 60', a51: '151 3 3 2 0 1 5 0 7 1 1 0 3 5 0 60', s33: '33 5 6 9 0 8 1 0 9 5 6 1 5 1 1 -',
+    a54: '154 1 0 13 0 17 1 0 5 3 2 0 6 4 0 350', a56: '156 0 3 1 0 2 7 0 1 3 4 2 5 0 0 80', a57: '157 4 7 3 5 11 1 0 7 4 6 0 0 6 0 170',
+    a58: '158 8 1 5 0 4 6 0 15 1 1 4 0 6 0 350', a59: '159 2 6 15 0 0 0 0 14 2 2 0 0 5 0 260', s39: '39 0 6 8 0 22 5 0 4 6 5 0 0 6 0 -',
+    b1: '301 0 0 2 0 3 5 0 1 1 1 0 0 5 0 340', b2: '302 8 0 8 4 21 5 0 3 3 5 0 0 5 0 190', b3: '303 4 1 19 0 20 1 0 14 1 1 0 0 6 0 100',
+    b4: '304 2 1 10 0 22 7 0 1 3 4 2 0 0 0 350', b5: '305 0 6 20 5 1 5 0 7 1 1 0 0 5 0 340', b6: '306 5 0 22 6 19 6 0 15 0 2 0 0 5 0 330',
+    b7: '307 3 1 16 0 13 5 0 16 1 4 4 0 5 0 340', b9: '309 2 0 5 4 10 1 0 16 3 2 0 0 6 0 320', b10: '310 4 0 18 0 4 5 0 7 1 1 0 4 5 0 60',
+    b16: '316 2 6 2 4 26 1 0 16 4 6 0 0 6 0 320', b18: '318 4 1 20 0 23 1 0 16 1 1 0 0 5 0 330', b20: '320 0 1 21 0 2 3 0 1 3 4 2 0 0 0 30',
+    b21: '321 6 0 22 4 24 5 0 6 3 2 0 0 5 0 340', b22: '322 3 0 8 0 10 5 0 16 4 6 0 0 5 0 200', b23: '323 4 6 9 6 1 7 0 14 1 1 5 0 7 0 330',
+    b25: '325 0 0 10 4 3 1 0 11 6 1 0 0 6 0 310', b26: '326 5 6 17 0 19 5 0 7 1 1 0 0 5 0 230', b27: '327 8 1 2 0 4 3 0 0 0 0 0 0 7 1 95',
+    b30: '330 0 7 22 5 23 5 0 16 4 6 0 0 5 0 330', b31: '331 4 0 21 0 0 5 0 1 3 4 1 0 5 0 350', b32: '332 6 1 15 6 22 1 0 2 3 2 0 0 6 0 280',
+    b33: '333 2 0 18 1 20 7 0 1 0 2 2 5 0 0 340', b35: '335 5 0 20 0 2 5 0 4 3 2 1 0 0 0 40', b36: '336 3 6 18 4 1 2 0 10 4 5 5 0 5 0 40',
+    b40: '340 0 1 19 0 26 5 0 1 1 4 0 0 5 1 190', b42: '342 2 1 22 0 0 7 0 0 0 4 0 5 6 0 20', b44: '344 0 6 10 4 10 5 0 16 1 1 2 0 0 0 330',
+    b45: '345 5 1 17 0 11 1 0 14 3 5 0 0 6 0 280', b46: '346 4 0 5 5 1 5 0 9 3 2 0 0 5 0 300', b47: '347 8 0 18 0 22 2 0 1 6 4 0 0 7 0 350',
+    b49: '349 0 0 11 6 21 5 0 6 3 2 0 0 5 0 20', b50: '350 2 3 22 0 0 5 0 2 1 1 0 0 4 0 340', b51: '351 3 1 20 4 3 3 0 1 1 4 0 0 7 0 330',
+    b52: '352 1 0 2 0 13 5 0 15 3 5 4 0 5 0 60', b53: '353 4 1 8 0 2 7 0 11 6 1 2 0 0 0 200', b55: '355 8 1 22 0 20 5 0 16 3 6 4 0 6 0 330',
+    b56: '356 5 0 21 5 22 5 0 14 1 1 0 0 5 0 320', b59: '359 6 1 18 0 8 3 0 0 0 0 5 0 7 0 40', b60: '360 4 0 17 0 21 1 0 1 3 4 1 0 6 0 280',
+    b64: '364 2 0 19 5 1 1 0 7 6 1 0 0 5 0 190', b65: '365 7 1 9 0 10 6 0 16 1 4 0 2 7 0 340', b69: '369 4 6 16 0 0 5 0 0 3 4 0 5 5 0 330',
+    b70: '370 1 1 17 6 24 7 0 1 6 1 0 0 0 0 300', b71: '371 2 7 2 0 26 5 0 16 4 6 0 0 5 0 330', b73: '373 6 6 8 0 22 1 0 7 1 1 4 0 6 0 230',
+    b77: '377 9 1 2 6 11 5 0 6 0 2 1 0 5 0 40', b78: '378 8 6 9 0 20 1 0 1 6 5 0 0 6 0 340', b79: '379 2 0 21 0 1 3 0 11 1 1 2 0 7 0 330',
+    b80: '380 3 2 22 5 0 5 0 15 3 5 4 0 5 0 330', c1: '501 3 1 18 0 26 3 0 0 1 4 5 0 7 0 40', c4: '504 6 1 12 0 20 3 0 1 1 4 0 0 7 1 95',
+    c9: '509 5 1 0 0 19 5 0 0 1 1 0 0 5 0 95', c10: '510 8 0 9 0 20 1 0 14 3 2 4 0 7 0 20', c13: '513 4 1 13 6 22 7 0 11 6 1 0 0 6 0 340',
+    c15: '515 7 1 5 0 0 3 0 1 1 1 1 0 5 0 330', c16: '516 5 0 2 0 26 7 0 1 1 4 2 0 7 1 340', c17: '517 4 0 17 4 10 5 0 16 3 5 0 0 5 0 190',
+    c21: '521 9 0 22 4 1 5 0 1 1 2 0 0 5 0 40', c22: '522 4 1 1 0 20 3 0 0 0 0 2 0 7 0 60', c23: '523 2 7 13 5 22 1 0 1 4 6 0 0 6 0 330',
+    c29: '529 2 1 9 4 24 5 0 6 3 2 0 0 5 0 330', c30: '530 6 6 15 0 26 3 0 16 4 6 0 0 7 0 230', c31: '531 3 1 10 0 10 5 0 16 3 1 1 0 5 0 340',
+    c34: '534 4 1 22 0 2 3 0 10 4 5 5 0 0 0 280', c35: '535 8 0 21 4 0 5 0 1 3 2 4 0 5 0 200', c36: '536 3 7 2 0 20 7 0 16 4 6 0 0 6 0 190',
+    c37: '537 5 1 11 0 1 5 0 6 3 2 0 5 5 0 20', c39: '539 4 6 16 6 19 7 0 1 3 4 2 0 0 0 40', c40: '540 2 1 20 0 3 1 0 0 3 2 0 0 6 0 40',
+    c43: '543 9 1 18 0 4 3 0 1 1 4 0 0 7 1 20', c47: '547 6 1 8 4 23 7 0 16 3 5 0 0 5 0 190', c52: '552 2 1 17 0 19 3 0 1 1 1 2 0 7 0 280',
+    c53: '553 1 0 18 0 22 5 0 9 3 4 4 0 6 0 330', c54: '554 7 0 22 5 20 5 0 16 1 5 0 0 5 0 340', c56: '556 3 1 2 6 21 5 0 15 1 2 0 0 5 0 20',
+    c59: '559 8 1 13 4 13 3 0 2 3 2 0 0 7 0 330',
+  };
+  const dna = id => Object.fromEntries(POOL[id].split(' ').map((v, i) => [KEYS[i], v === '-' ? null : +v]));
+  const colorOf = id => { const d = dna(id); return d.acc == null ? COLORS[d.color] : tone([...RAW[d.color].slice(0, 4), d.acc]); };
+  root.Monsters = { POOL, draw, colorOf };
+})(globalThis);
+</script>
 <script>
 // markets (Timeline rows, in this order) and destinations are the user's own (Settings); these defaults are the
 // original setup, so a planner from before keeps working unchanged. `flag` is any emoji (a flag, a globe…).
@@ -4704,8 +5108,8 @@ bkFile.addEventListener('change', async () => {
     saveSetup();
     applySetup(true);
   }
-  // the pet comes along (an older backup keeps the current one); its tasks already done don't turn into snacks again
-  if (b.pet) pet = normPet(b.pet);
+  // the monster comes along (an older backup, with no pet or with Mochi, keeps the current one); its tasks already done don't turn into snacks again
+  if (b.pet && 'mon' in b.pet) pet = normPet(b.pet);
   pet.seen = [...new Set([...pet.seen, ...doneIds()])];
   savePet();
   petRefresh();
@@ -4741,7 +5145,7 @@ document.querySelector('#settings-dlg .zoom').addEventListener('click', e => {
 syncThemePick();
 document.getElementById('open-settings').addEventListener('click', () => { renderSetup(); openDlg(document.getElementById('settings-dlg')); });
 
-// ---------- setup: the user's markets, destinations (and what to call them), Mochi on / off ----------
+// ---------- setup: the user's markets, destinations (and what to call them), the monster on / off ----------
 const saveSetup = () => store(SETUP_STORE, JSON.stringify(setup));
 // country flags for the picker and the "add a market" list (names from the browser); then globes and other symbols
 const flagOf = cc => String.fromCodePoint(...[...cc].map(ch => 0x1f1a5 + ch.charCodeAt(0)));
@@ -5098,7 +5502,7 @@ function seedExample() {
     + '<li><b>Campaigns</b>: a column per campaign with its tasks. Park the ones you\'re not working on; ended ones move to <b>Past</b>.</li>'
     + '<li><b>Tasks</b>: every task in one place. Urgent, due dates, subtasks; <b>General</b> holds tasks with no campaign.</li>'
     + '<li><b>Calendar</b>: your tasks by due date. <b>Notes</b>: pages like this one.</li>'
-    + '<li>The little face in the top bar is <b>Mochi</b>: finished tasks feed it (you can switch it off in Settings).</li></ul>'
+    + '<li>The <b>egg</b> in the top bar: your first finished task hatches a monster, the next ones feed it (you can switch it off in Settings).</li></ul>'
     + '<div><mark class="hl-yellow">Everything is saved in this browser only.</mark> Use <b>Backup</b> to keep a copy or move to another computer.</div>' }));
   pet.seen = [...new Set([...pet.seen, ...doneIds()])]; // (the example's finished tasks aren't snacks)
   savePet();
@@ -5133,8 +5537,8 @@ const TOUR = [
     text: 'A column per campaign with its status and tasks. Park the ones you are not working on; ended ones move to Past.' },
   { view: 'tasks', at: '#tk-main', title: 'All tasks in one place',
     text: 'Pick a list on the left, drag tasks to reorder, + New task for the full form. General holds tasks that belong to no campaign.' },
-  { view: null, at: '#open-pet', title: 'Meet Mochi', when: () => setup.pet,
-    text: 'Every task you finish becomes a snack. Click the face to feed it. Not your thing? Switch it off in Settings.' },
+  { view: null, at: '#open-pet', title: () => (pet.born ? 'Your monster' : 'Who is in the egg?'), when: () => setup.pet,
+    text: 'Every task you finish becomes a snack. The first one hatches a monster, the next ones feed it. Not your thing? Switch it off in Settings.' },
   // signed in: the account keeps everything; signed out: sign in, or keep a backup
   { view: null, at: () => (user ? '#acct-btn' : sb ? '#open-auth' : '#open-backup'),
     title: () => (user ? 'Saved to your account' : sb ? 'Open it on any computer' : 'Keep a backup'),
@@ -6498,10 +6902,11 @@ window.addEventListener('resize', () => {
 
 document.getElementById('save-warn-backup').addEventListener('click', () => { showBkMsg(''); openDlg(bkDlg); });
 
-// ---------- pet: Mochi lives next to Settings and eats the tasks you finish ----------
+// ---------- pet: the monster lives next to Settings and eats the tasks you finish ----------
 // A task that gets done (anywhere, once per task) becomes a snack: it flies from where you clicked to the face in the
 // top bar and waits in the pantry until it's fed in the house. Belly and mood go down slowly, on weekdays only, and
-// Mochi never dies: a hungry one just looks sad. It starts as an egg that the first snack hatches.
+// it never dies: a hungry one just looks sad. It starts as an egg; the first snack hatches a random monster from
+// Monsters.POOL (`pet.mon` = its id), nameless until its owner names it.
 const PET_STORE = 'planner.pet.v1';
 const FOOD_ART = {
   cookie: '<circle cx="12" cy="12" r="9" fill="#e0a45e"/><circle cx="12" cy="12" r="9" fill="none" stroke="#c98a45"/><circle cx="8.8" cy="9" r="1.5" fill="#6b3e1d"/><circle cx="14.6" cy="10.2" r="1.3" fill="#6b3e1d"/><circle cx="10.4" cy="15" r="1.4" fill="#6b3e1d"/><circle cx="15.2" cy="15.4" r="1.1" fill="#6b3e1d"/>',
@@ -6516,7 +6921,7 @@ const CRUMB = { cookie: '#c98a45', donut: '#ff9ec4', apple: '#ff6b6b', cupcake: 
 const FOODS = ['cookie', 'donut', 'apple', 'cupcake', 'onigiri', 'strawberry']; // urgent tasks give cake
 const foodOf = id => FOODS[[...id].reduce((h, ch) => (h * 31 + ch.charCodeAt(0)) >>> 0, 7) % FOODS.length];
 const foodSVG = (k, size) => `<svg viewBox="0 0 24 24" width="${size}" height="${size}" aria-hidden="true">${FOOD_ART[k] || FOOD_ART.cookie}</svg>`;
-// hats, unlocked by level; `at` places each on Mochi's head (drawn around its own base centre)
+// hats, unlocked by level; `at` places each on a head whose top is at 60 26 (drawn around its own base centre)
 const HATS = [
   { id: 'bow', lv: 2, name: 'Bow', vb: '-15 -11 30 22', at: 'translate(60 26)', art: '<path d="M0 0L-11 -7Q-13.5 0 -11 7Z" fill="#ff8fb3" stroke="#ff8fb3" stroke-width="2" stroke-linejoin="round"/><path d="M0 0L11 -7Q13.5 0 11 7Z" fill="#ff8fb3" stroke="#ff8fb3" stroke-width="2" stroke-linejoin="round"/><circle r="3.4" fill="#ff6f9c"/>' },
   { id: 'party', lv: 3, name: 'Party hat', vb: '-15 -31 30 34', at: 'translate(60 27) rotate(-10)', art: '<path d="M-12 0L0 -25L12 0Z" fill="#ffd36b" stroke="#ffd36b" stroke-width="2" stroke-linejoin="round"/><path d="M-8.2 -8.5L8.2 -8.5L6.6 -12L-6.6 -12Z" fill="#ff8fa3"/><path d="M-4 -17.5L4 -17.5L2.8 -20L-2.8 -20Z" fill="#ff8fa3"/><circle cy="-26" r="3.6" fill="#ff8fa3"/><ellipse cy=".4" rx="13" ry="2.4" fill="#f5b942"/>' },
@@ -6527,36 +6932,28 @@ const HATS = [
 const PET_LV = [0, 0, 3, 8, 15, 25, 40, 60, 85, 115, 150]; // the xp each level starts at; past 10, every 40 more
 const lvStart = l => (l < PET_LV.length ? PET_LV[l] : 150 + (l - 10) * 40);
 const petLevel = xp => { let l = 1; while (xp >= lvStart(l + 1)) l++; return l; };
-const petEye = x => `<g class="eye" transform="translate(${x} 64)" data-max="2.4"><g class="look"><g class="lid"><ellipse rx="5" ry="6.4" fill="#1d2433"/><circle cx="-1.6" cy="-2.4" r="1.8" fill="#fff"/></g></g><path class="happy" d="M-5 1.5Q0 -5 5 1.5" fill="none" stroke="#1d2433" stroke-width="2.4" stroke-linecap="round"/></g>`;
-const MOCHI_SVG = `<svg class="pet-mon" viewBox="0 0 120 120" aria-hidden="true"><ellipse class="shadow" cx="60" cy="108" rx="34" ry="4.2"/><g class="lean"><g class="sq"><g class="br">
-<path d="M43 33Q36 21 39 13Q47 21 51 29Z" fill="#ffe2a8" stroke="#ffe2a8" stroke-width="3" stroke-linejoin="round"/><path d="M77 33Q84 21 81 13Q73 21 69 29Z" fill="#ffe2a8" stroke="#ffe2a8" stroke-width="3" stroke-linejoin="round"/>
-<ellipse cx="45" cy="105" rx="9" ry="5" fill="#16a093"/><ellipse cx="75" cy="105" rx="9" ry="5" fill="#16a093"/>
-<path d="M60 24C86 24 101 48 101 76C101 98 86 107 60 107C34 107 19 98 19 76C19 48 34 24 60 24Z" fill="#2cc5b7"/>
-<ellipse cx="60" cy="90" rx="23" ry="13" fill="#7fe0d5" opacity=".55"/><ellipse cx="41" cy="40" rx="8" ry="4.5" transform="rotate(-32 41 40)" fill="#fff" opacity=".28"/>
-<ellipse cx="35" cy="75" rx="6.2" ry="3.4" fill="#ff8fa3" opacity=".6"/><ellipse cx="85" cy="75" rx="6.2" ry="3.4" fill="#ff8fa3" opacity=".6"/>
-${petEye(47)}${petEye(73)}
-<g class="mouth" transform="translate(60 74)" data-w="5" data-b="4" data-o="16"><path class="m" d="M-5 0Q0 0 5 0Q0 4 -5 0Z" fill="#1d2433" stroke="#1d2433" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/><path class="fang" d="M1.6 .2L4.6 .2L3.1 3.6Z" fill="#fff"/></g>
-${HATS.map(h => `<g class="hat hat-${h.id}" transform="${h.at}"><g class="hat-in">${h.art}</g></g>`).join('')}
-</g></g></g></svg>`;
+const HATS_SVG = HATS.map(h => `<g class="hat hat-${h.id}" transform="${h.at}"><g class="hat-in">${h.art}</g></g>`).join('');
 const EGG_EDGE = 'M27 70L40 64L46 72L54 63L62 71L70 62L78 70L93.4 66';
 const EGG_SVG = `<svg class="pet-mon egg" viewBox="0 0 120 120" aria-hidden="true"><ellipse class="shadow" cx="60" cy="108" rx="28" ry="4"/><g class="lean"><g class="sq"><g class="br">
 <path class="shell-full" d="M60 22C80 22 94 54 94 77C94 96 79 107 60 107C41 107 26 96 26 77C26 54 40 22 60 22Z" fill="#fff4e0" stroke="#e8d2aa" stroke-width="1.6"/>
-<g class="shell-bot"><path d="${EGG_EDGE}C94 70 94 74 94 77C94 96 79 107 60 107C41 107 26 96 26 77C26 74 26.4 72 27 70Z" fill="#fff4e0"/><ellipse cx="72" cy="85" rx="8" ry="6" fill="#2cc5b7" opacity=".8"/><ellipse cx="47" cy="92" rx="5" ry="4" fill="#2cc5b7" opacity=".8"/></g>
-<g class="shell-top"><path d="${EGG_EDGE}C91.5 45 78 22 60 22C42 22 28.5 45 27 70Z" fill="#fff4e0"/><ellipse cx="48" cy="47" rx="5" ry="6.5" fill="#2cc5b7" opacity=".8"/><ellipse cx="71" cy="39" rx="4" ry="5" fill="#2cc5b7" opacity=".8"/><ellipse cx="44" cy="34" rx="5" ry="2.6" transform="rotate(-35 44 34)" fill="#fff" opacity=".8"/></g>
+<g class="shell-bot"><path d="${EGG_EDGE}C94 70 94 74 94 77C94 96 79 107 60 107C41 107 26 96 26 77C26 74 26.4 72 27 70Z" fill="#fff4e0"/><ellipse cx="72" cy="85" rx="8" ry="6" fill="#a99bf5" opacity=".85"/><ellipse cx="47" cy="92" rx="5" ry="4" fill="#2cc5b7" opacity=".8"/></g>
+<g class="shell-top"><path d="${EGG_EDGE}C91.5 45 78 22 60 22C42 22 28.5 45 27 70Z" fill="#fff4e0"/><ellipse cx="48" cy="47" rx="5" ry="6.5" fill="#2cc5b7" opacity=".8"/><ellipse cx="71" cy="39" rx="4" ry="5" fill="#ff9ec4" opacity=".9"/><ellipse cx="44" cy="34" rx="5" ry="2.6" transform="rotate(-35 44 34)" fill="#fff" opacity=".8"/></g>
 <path class="crack" d="${EGG_EDGE}" fill="none" stroke="#c9a27a" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" pathLength="1" stroke-dasharray="1" stroke-dashoffset="1"/>
 </g></g></g></svg>`;
 const svgEl = html => { const t = document.createElement('template'); t.innerHTML = html; return t.content.firstElementChild; };
 
 const doneIds = () => lists().flatMap(c => c.tasks.filter(t => t.done).map(t => t.id));
-const normPet = p => ({ name: 'Mochi', born: 0, xp: 0, belly: 70, mood: 80, at: Date.now(), seen: [], pantry: [], eaten: 0, hat: '', ...p });
+const EGG = { mon: '', name: '', born: 0, xp: 0, belly: 70, mood: 80, eaten: 0, hat: '' };
+// (Mochi, the one pet everybody had before, is gone: a pet with no monster is an egg again; its snacks stay)
+const normPet = p => ({ ...EGG, at: Date.now(), seen: [], pantry: [], ...p, ...(!Monsters.POOL[p.mon] && EGG) });
 function loadPet() {
   try { const p = JSON.parse(localStorage.getItem(PET_STORE)); return p ? normPet(p) : null; } catch (e) { return null; }
 }
 const savePet = () => store(PET_STORE, JSON.stringify(pet));
 let pet = loadPet();
-if (!pet) { pet = normPet({ seen: doneIds() }); savePet(); } // tasks done before Mochi arrived don't count
+if (!pet) { pet = normPet({ seen: doneIds() }); savePet(); } // tasks done before the egg arrived don't count
 
-// weekday time between two moments: weekends don't make Mochi hungry
+// weekday time between two moments: weekends don't make it hungry
 function workMs(a, b) {
   let ms = 0;
   for (let t = a; t < b;) {
@@ -6580,24 +6977,41 @@ const pick = a => a[Math.floor(Math.random() * a.length)];
 const centerOf = el => { const r = el.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; };
 
 // a drawn monster: its eyes follow a point, its mouth opens (o: 0 shut … 1 wide)
-function rig(svg) {
-  return { svg, eyes: [...svg.querySelectorAll('.eye')].map(e => ({ e, lk: e.querySelector('.look'), max: +e.dataset.max, x: 0, y: 0 })), mouth: svg.querySelector('.mouth'), o: 0, chew: false };
+function rig(svg, face) {
+  return { svg, face, eyes: [...svg.querySelectorAll('.eye')].map(e => ({ e, lk: e.querySelector('.look'), max: +e.dataset.max, x: 0, y: 0 })), mouth: svg.querySelector('.mouth'), o: 0, chew: false };
+}
+// one drawing per state. A hungry one looks sad until something nice happens: food in sight, a stroke, a game
+const petState = r => (petAsleep() ? 'sleep' : petSad() && !r?.chew && !r?.svg.classList.contains('joy') && !(r && !r.face && (pdrag || feeding || petting)) ? 'sad' : 'happy');
+function drawPet(state, face) {
+  const svg = svgEl(pet.born ? Monsters.draw(pet.mon, { state, crop: face, hats: face ? '' : HATS_SVG }) : EGG_SVG);
+  svg.dataset.state = pet.born ? state : 'egg';
+  return svg;
+}
+function restate(r) {
+  const state = petState(r), old = r.svg;
+  if (!pet.born || old.dataset.state === state || old.dataset.state === 'egg') return;
+  const svg = drawPet(state, r.face);
+  svg.setAttribute('class', old.getAttribute('class'));
+  svg.classList.toggle('sleep', state === 'sleep');
+  if (old.dataset.hat) svg.dataset.hat = old.dataset.hat;
+  old.before(svg); // (the old drawing fades out on top of the new one)
+  if (r.face || reduceMotion) old.remove(); else old.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 160, easing: 'ease-out', fill: 'forwards' }).finished.then(() => old.remove(), () => old.remove());
+  Object.assign(r, rig(svg, r.face), { chew: r.chew });
 }
 function setMouth(r, o) {
   r.o = o;
   const g = r.mouth;
   if (!g) return;
-  const w = +g.dataset.w, b = +g.dataset.b, open = +g.dataset.o, sad = o < .02 && petSad() && !petAsleep();
-  g.querySelector('.m').setAttribute('d', sad
-    ? `M${-w} 1.5Q0 ${-b * .9} ${w} 1.5Q0 ${-b * .9 + 2} ${-w} 1.5Z`
-    : `M${-w} 0Q0 ${(-o * Math.min(w, 5) * .9).toFixed(2)} ${w} 0Q0 ${(b + o * open).toFixed(2)} ${-w} 0Z`);
-  g.querySelector('.fang').style.opacity = sad ? 0 : 1;
+  const hole = g.querySelector('.hole'), band = g.querySelector('.band'); // (only the happy drawing opens its mouth)
+  if (band) band.setAttribute('transform', `scale(${(1 - .08 * o).toFixed(3)} ${(1 + .8 * o).toFixed(3)})`);
+  if (hole) hole.setAttribute('d', o < .02 ? '' : `M-23 0Q0 21 23 0Q${(10 + 12 * o).toFixed(1)} ${(21 + 40 * o).toFixed(1)} 0 ${(10.5 + 24 * o).toFixed(1)}Q${(-10 - 12 * o).toFixed(1)} ${(21 + 40 * o).toFixed(1)} -23 0Z`);
 }
 function chompSeq(r, seq, step) {
   return new Promise(res => {
     let i = 0;
     r.chew = true;
-    const go = () => { setMouth(r, seq[i]); if (++i < seq.length) setTimeout(go, step); else { r.chew = false; res(); } };
+    restate(r);
+    const go = () => { setMouth(r, seq[i]); if (++i < seq.length) setTimeout(go, step); else { r.chew = false; if (r.face) restate(r); res(); } };
     go();
   });
 }
@@ -6618,16 +7032,18 @@ function lookAt(r, tgt) {
 const petBtn = document.getElementById('open-pet'), petCnt = document.getElementById('pet-cnt');
 let petFace = null, inFlight = 0;
 function mountFace() {
-  const svg = svgEl(pet.born ? MOCHI_SVG : EGG_SVG);
-  svg.querySelector('.shadow').remove();
-  svg.setAttribute('viewBox', pet.born ? '24 38 72 72' : '16 18 88 88');
+  const svg = drawPet(petState(), true);
+  svg.querySelector('.shadow')?.remove();
+  if (!pet.born) svg.setAttribute('viewBox', '16 18 88 88');
   petBtn.querySelector('.pet-mon')?.remove();
   petBtn.prepend(svg);
   petBtn.classList.toggle('egg', !pet.born);
-  petFace = rig(svg);
+  petBtn.style.background = pet.born ? Monsters.colorOf(pet.mon).bg : '';
+  petFace = rig(svg, true);
   faceMood();
 }
 function faceMood() {
+  restate(petFace);
   petFace.svg.classList.toggle('sleep', petAsleep());
   setMouth(petFace, 0);
 }
@@ -6635,7 +7051,7 @@ function petCount(bump) {
   const n = Math.max(0, pet.pantry.length - inFlight);
   petCnt.textContent = n;
   petCnt.hidden = !n;
-  petBtn.setAttribute('aria-label', `${pet.born ? pet.name : 'Your pet'}${n ? ` (${plural(n, 'snack')} waiting)` : ''}`);
+  petBtn.setAttribute('aria-label', `${pet.name || 'Your monster'}${n ? ` (${plural(n, 'snack')} waiting)` : ''}`);
   petBtn.title = petBtn.getAttribute('aria-label');
   if (bump && n && !reduceMotion) petCnt.animate([{ transform: 'scale(.4)' }, { transform: 'scale(1.25)', offset: .55 }, { transform: 'none' }], { duration: 420, easing: 'ease-out' });
 }
@@ -6660,10 +7076,10 @@ function petTick(t) {
 function blinker(get) {
   setTimeout(() => {
     const r = get();
-    if (r && !document.hidden && !r.svg.classList.contains('sleep')) {
-      r.svg.classList.add('blink');
-      setTimeout(() => r.svg.classList.remove('blink'), 120);
-      if (Math.random() < .25) setTimeout(() => { r.svg.classList.add('blink'); setTimeout(() => r.svg.classList.remove('blink'), 100); }, 260);
+    if (r && !document.hidden && !reduceMotion && !r.svg.classList.contains('sleep')) {
+      const svg = r.svg, seq = ['bq', 'bh', 'bc', 'bh', 'bq', ''], hold = [45, 45, 80, 50, 50];
+      let i = 0;
+      (function frame() { svg.dataset.blink = seq[i]; if (i < hold.length) setTimeout(frame, hold[i++]); })();
     }
     blinker(get);
   }, 1800 + Math.random() * 3400);
@@ -6735,9 +7151,8 @@ let petMon = null, petAcc = 0, petting = false, petLast = 0, heartAt = 0, lean =
 // a point on the page → a position inside the dialog (where the effects live)
 const inDlg = (x, y) => { const r = petDlg.getBoundingClientRect(); return { x: x - r.left + petDlg.scrollLeft, y: y - r.top + petDlg.scrollTop }; };
 function mountMon(keepOld) {
-  const old = petStage.querySelector('.pet-mon');
-  if (old && !keepOld) old.remove();
-  const svg = svgEl(pet.born ? MOCHI_SVG : EGG_SVG);
+  if (!keepOld) petStage.replaceChildren();
+  const svg = drawPet(petState());
   svg.dataset.hat = pet.hat;
   petStage.appendChild(svg);
   petMon = rig(svg);
@@ -6747,6 +7162,7 @@ function mountMon(keepOld) {
 }
 function renderTop() {
   $pet('top').classList.toggle('egg', !pet.born);
+  petName.hidden = !pet.born;
   petName.value = pet.name;
   fitName();
   renderStats();
@@ -6796,8 +7212,7 @@ function syncSleep() {
   const asleep = petAsleep();
   petRoom.classList.toggle('dark', lightsOff);
   $pet('sw').classList.toggle('off', lightsOff);
-  petMon?.svg.classList.toggle('sleep', asleep);
-  if (petMon) setMouth(petMon, 0);
+  if (petMon) { restate(petMon); petMon.svg.classList.toggle('sleep', asleep); setMouth(petMon, 0); }
   faceMood();
   clearInterval(zzz);
   if (asleep && petDlg.open) zzz = setInterval(snore, 850);
@@ -6825,8 +7240,8 @@ petDlg.addEventListener('close', () => {
   petBub.classList.remove('on');
   petFx.replaceChildren();
 });
-const fitName = () => { petName.style.width = `${Math.max(4, petName.value.length + 1.5)}ch`; };
-petName.addEventListener('input', () => { pet.name = petName.value.trim() || 'Mochi'; savePet(); petCount(); fitName(); });
+const fitName = () => { petName.style.width = `${Math.max(4, (petName.value || petName.placeholder).length + 1.5)}ch`; };
+petName.addEventListener('input', () => { pet.name = petName.value.trim(); savePet(); petCount(); fitName(); });
 petName.addEventListener('keydown', e => { if (e.key === 'Enter') petName.blur(); });
 petName.addEventListener('blur', () => { petName.value = pet.name; fitName(); });
 
@@ -6875,7 +7290,7 @@ function squash(k = 1) {
   if (reduceMotion) return;
   petMon.svg.querySelector('.sq').animate([
     { transform: 'none' }, { transform: `scale(${1 + .16 * k}, ${1 - .18 * k})`, offset: .2 },
-    { transform: `translateY(${-9 * k}px) scale(${1 - .1 * k}, ${1 + .12 * k})`, offset: .45 },
+    { transform: `translateY(${-14 * k}px) scale(${1 - .1 * k}, ${1 + .12 * k})`, offset: .45 },
     { transform: `scale(${1 + .05 * k}, ${1 - .05 * k})`, offset: .75 }, { transform: 'none' },
   ], { duration: 680, easing: 'ease-out' });
 }
@@ -6883,14 +7298,16 @@ const shake = () => petMon.svg.querySelector('.sq').animate([{ transform: 'none'
 let joyT = 0;
 function joyFor(ms) {
   petMon.svg.classList.add('joy');
+  restate(petMon);
   clearTimeout(joyT);
   joyT = setTimeout(() => { if (!petting) petMon?.svg.classList.remove('joy'); }, ms);
 }
 
-// petting: a hand moving over Mochi; it closes its eyes, leans a little towards the hand, hearts float up
+// petting: a hand moving over it; it closes its eyes, leans a little towards the hand, hearts float up
 function startPetting() {
   petting = true;
   petMon.svg.classList.add('joy');
+  restate(petMon);
   if (Math.random() < .5) say(pick(['purr…', 'mmm', 'hehe']), 1100);
 }
 function stopPetting() {
@@ -6918,9 +7335,9 @@ function poke() {
   if (petAsleep()) return wake();
   const t = performance.now();
   pokes = pokes.filter(p => t - p < 2600).concat(t);
-  if (pokes.length >= 5) { pokes = []; say('okay, okay!'); petMon.svg.querySelector('.sq').animate([{ transform: 'none' }, { transform: 'translateX(-6px) rotate(-4deg)' }, { transform: 'translateX(6px) rotate(4deg)' }, { transform: 'translateX(-4px) rotate(-2deg)' }, { transform: 'translateX(3px)' }, { transform: 'none' }], { duration: 520 }); return; }
-  squash();
+  if (pokes.length >= 5) { pokes = []; say('okay, okay!'); petMon.svg.querySelector('.sq').animate([{ transform: 'none' }, { transform: 'translateX(-9px) rotate(-4deg)' }, { transform: 'translateX(9px) rotate(4deg)' }, { transform: 'translateX(-6px) rotate(-2deg)' }, { transform: 'translateX(4px)' }, { transform: 'none' }], { duration: 520 }); return; }
   joyFor(750);
+  squash();
   chompSeq(petMon, [.6, .3, 0], 120);
   say(pick(['hehe', 'boop!', 'hey!', 'tee-hee', 'that tickles']), 1100);
   pet.mood = Math.min(100, pet.mood + 3);
@@ -6943,7 +7360,7 @@ $pet('sw').addEventListener('click', () => {
   syncSleep();
 });
 
-// the ball: kick it, it bounces around the room, Mochi heads it back
+// the ball: kick it, it bounces around the room, the monster heads it back
 const ball = { x: 0, y: 290, vx: 0, vy: 0, r: 14, moving: false, rot: 0, cd: 0 }, BALL_FLOOR = 304;
 const ballDraw = () => { petBall.style.transform = `translate(${ball.x - ball.r}px, ${ball.y - ball.r}px) rotate(${ball.rot}deg)`; };
 petBall.addEventListener('pointerdown', e => {
@@ -6963,13 +7380,13 @@ function ballStep() {
   if (ball.x > W - ball.r) { ball.x = W - ball.r; ball.vx *= -.8; }
   if (ball.vy === 0) ball.vx *= .975;
   if (ball.cd > 0) ball.cd--;
-  const hx = petStage.offsetLeft + 75, hy = petStage.offsetTop + 62;
+  const hx = petStage.offsetLeft + 88, hy = petStage.offsetTop + 155;
   if (pet.born && !petAsleep() && !hatching && !ball.cd && Math.hypot(ball.x - hx, ball.y - hy) < 52 + ball.r && ball.vy > -2) {
     ball.vx = (ball.x < hx ? -1 : 1) * (4 + Math.random() * 2.5);
     ball.vy = -(8 + Math.random() * 2);
     ball.cd = 30;
-    if (!reduceMotion) petMon.svg.querySelector('.sq').animate([{ transform: 'none' }, { transform: 'translateY(-14px) scale(.94, 1.08)', offset: .35 }, { transform: 'scale(1.06, .94)', offset: .75 }, { transform: 'none' }], { duration: 420, easing: 'ease-out' });
     joyFor(600);
+    if (!reduceMotion) petMon.svg.querySelector('.sq').animate([{ transform: 'none' }, { transform: 'translateY(-21px) scale(.94, 1.08)', offset: .35 }, { transform: 'scale(1.06, .94)', offset: .75 }, { transform: 'none' }], { duration: 420, easing: 'ease-out' });
     pet.mood = Math.min(100, pet.mood + 3);
     renderStats();
     if (Math.random() < .4) say(pick(['boing!', 'got it', 'hehe']), 800);
@@ -6980,6 +7397,7 @@ function ballStep() {
 
 function houseTick(t, live) {
   if (!petMon) return;
+  restate(petMon);
   const tgt = pdrag ? pdrag.pt : ball.moving ? centerOf(petBall) : live;
   if (!petMon.svg.classList.contains('sleep')) lookAt(petMon, tgt);
   ballStep();
@@ -7066,8 +7484,9 @@ function takeSnack(s) {
 }
 function eat(s, fly, fromShelf) {
   return new Promise(done => {
-    const m = mouthPt(), p = inDlg(m.x, m.y), lv0 = petLevel(pet.xp), dest = `translate(${p.x - 17}px, ${p.y - 17}px) scale(.15)`;
     petMon.chew = true;
+    restate(petMon);
+    const m = mouthPt(), p = inDlg(m.x, m.y), lv0 = petLevel(pet.xp), dest = `translate(${p.x - 17}px, ${p.y - 17}px) scale(.15)`;
     setMouth(petMon, 1);
     stopPetting();
     // the stats change at once (so closing mid-bite loses nothing); the bars follow when it has swallowed
@@ -7112,8 +7531,8 @@ petFeed.addEventListener('click', async () => {
 function levelUp(lv) {
   say(`Level ${lv}!`, 1800);
   stars();
-  squash(1.2);
   joyFor(1400);
+  squash(1.2);
   renderWard();
   const h = HATS.find(x => x.lv === lv);
   if (h) setTimeout(() => { if (petDlg.open) { wearHat(h.id); say(`new ${h.name.toLowerCase()}!`, 1600); } }, 1900);
@@ -7131,22 +7550,37 @@ petWard.addEventListener('click', e => {
   if (b && !b.disabled && petMon && pet.born) wearHat(b.dataset.hat);
 });
 
+// who is in the egg: a truly random pick (random.org), or the browser's own dice if it doesn't answer in time
+async function randomMon() {
+  const ids = Object.keys(Monsters.POOL);
+  let i = NaN;
+  try {
+    const res = await fetch(`https://www.random.org/integers/?num=1&min=0&max=${ids.length - 1}&col=1&base=10&format=plain&rnd=new`, { credentials: 'omit', referrerPolicy: 'no-referrer', signal: AbortSignal.timeout(3000) });
+    if (res.ok) i = parseInt(await res.text(), 10);
+  } catch (e) {}
+  return ids[i] ? ids[i] : ids[crypto.getRandomValues(new Uint32Array(1))[0] % ids.length];
+}
 // the first snack hatches the egg
 async function hatch(s, fly) {
   hatching = true;
   const egg = petMon.svg, c = mouthPt(), p = inDlg(c.x, c.y);
-  pet.pantry = pet.pantry.filter(x => x !== s);
-  Object.assign(pet, { born: Date.now(), at: Date.now(), belly: 70, mood: 85, xp: 1, eaten: 1 });
-  savePet();
-  petCount();
+  let mon = '';
+  const picked = randomMon().then(id => { mon = id; });
+  petTip.hidden = true;
   await fly.animate([{ transform: fly.style.transform }, { transform: `translate(${p.x - 17}px, ${p.y - 17}px) scale(.2)`, opacity: .3 }], { duration: 260, easing: 'ease-in', fill: 'forwards' }).finished;
   fly.remove();
-  renderPantry(true);
-  petTip.hidden = true;
   const sq = egg.querySelector('.sq'), wobble = [{ transform: 'none' }, { transform: 'rotate(-7deg)' }, { transform: 'rotate(7deg)' }, { transform: 'rotate(-4deg)' }, { transform: 'none' }];
   egg.querySelector('.br').style.animation = 'none';
+  if (!reduceMotion) do await sq.animate(wobble, { duration: 520 }).finished; while (!mon); // (it wobbles until the answer is in)
+  await picked;
+  if (pet.born) { hatching = false; return petRefresh(); } // hatched in another tab meanwhile
+  pet.pantry = pet.pantry.filter(x => x.id !== s.id);
+  Object.assign(pet, EGG, { mon, born: Date.now(), at: Date.now(), mood: 85, xp: 1, eaten: 1 });
+  petWoke = Date.now(); // (born at night, it still stays up to say hi)
+  savePet();
+  petCount();
+  renderPantry(true);
   if (!reduceMotion) {
-    await sq.animate(wobble, { duration: 520 }).finished;
     egg.querySelector('.crack').animate([{ strokeDashoffset: 1 }, { strokeDashoffset: 0 }], { duration: 260, fill: 'forwards' });
     await sq.animate(wobble, { duration: 520, delay: 220 }).finished;
     egg.querySelector('.shell-full').style.display = egg.querySelector('.crack').style.display = 'none';
@@ -7155,17 +7589,17 @@ async function hatch(s, fly) {
     egg.querySelector('.shadow').animate([{ opacity: 1 }, { opacity: 0 }], { duration: 400, fill: 'forwards' });
   }
   mountMon(true);
-  if (!reduceMotion) petMon.svg.querySelector('.sq').animate([{ transform: 'translateY(10px) scale(.3)', opacity: 0 }, { transform: 'translateY(-16px) scale(1.08, .94)', opacity: 1, offset: .55 }, { transform: 'scale(.97, 1.04)', offset: .8 }, { transform: 'none', opacity: 1 }], { duration: 760, easing: 'ease-out' });
-  setTimeout(() => egg.remove(), 750);
+  if (!reduceMotion) petMon.svg.querySelector('.sq').animate([{ transform: 'translateY(15px) scale(.3)', opacity: 0 }, { transform: 'translateY(-24px) scale(1.08, .94)', opacity: 1, offset: .55 }, { transform: 'scale(.97, 1.04)', offset: .8 }, { transform: 'none', opacity: 1 }], { duration: 760, easing: 'ease-out' });
+  setTimeout(() => petStage.querySelectorAll('.pet-mon.egg').forEach(e => e.remove()), 750);
   renderTop();
   renderWard();
   renderPantry();
   mountFace();
   if (!reduceMotion) petFace.svg.animate([{ transform: 'scale(.4)' }, { transform: 'scale(1.15)', offset: .6 }, { transform: 'none' }], { duration: 520, easing: 'ease-out' });
-  setTimeout(() => { hatching = false; renderPantry(); stars(); joyFor(1200); say('hi! nice to meet you', 2200); }, 420);
+  setTimeout(() => { hatching = false; renderPantry(); stars(); joyFor(1200); say("hi! what's my name?", 2600); if (petDlg.open && matchMedia('(hover: hover)').matches) petName.focus(); }, 420);
 }
 
-// another tab fed Mochi, or a backup brought a different one
+// another tab fed the monster, or a backup brought a different one
 function petRefresh() {
   mountFace();
   petCount();
@@ -7949,7 +8383,13 @@ addEventListener('storage', e => {
     } catch (err) {}
     return;
   }
-  if (e.key === PET_STORE || e.key === null) { pet = loadPet() || pet; petDecay(); petRefresh(); if (e.key) return; }
+  if (e.key === PET_STORE || e.key === null) {
+    let raw = null;
+    try { raw = JSON.parse(localStorage.getItem(PET_STORE)); } catch (err) {}
+    if (raw && pet.mon && !('mon' in raw)) savePet(); // an older copy still has Mochi: the hatched monster stays
+    else { pet = loadPet() || pet; petDecay(); petRefresh(); }
+    if (e.key) return;
+  }
   if (e.key === null || [STORE, GENERAL_STORE, TRASH_STORE, ORDER_STORE].includes(e.key)) syncFromOtherTab();
 });
 
