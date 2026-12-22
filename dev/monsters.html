@@ -65,9 +65,9 @@ async function start() {
   setInterval(show, 300);
 }
 let move = 'chew';
-function film() { // every drawing of the move, side by side, with how long it is held
+function film() { // every drawing of the move, side by side, the ones in between too
   if (!run('pet.mon')) return;
-  $('film').innerHTML = run(`stripOf('${move}').map(([n, p]) => { const s = styleNow(), k = v => (v || 0) * s.amp; return '<figure>' + Monsters.draw(pet.mon, { pose: { ...p, q: k(p.q), up: k(p.up), b: k(p.b), e: k(p.e), a: (p.a || [0, 0]).map(k), hat: 0 } }) + Math.round(n * s.on * FRAME) + ' мс</figure>'; }).join('')`);
+  $('film').innerHTML = run(`film(stripOf('${move}')).map(p => { const s = styleNow(), k = v => (v || 0) * s.amp; return '<figure>' + Monsters.draw(pet.mon, { pose: { ...p, q: k(p.q), up: k(p.up), b: k(p.b), e: k(p.e), a: (p.a || [0, 0]).map(k), hat: 0 } }) + FRAME + ' мс</figure>'; }).join('')`);
   for (const b of $('moves').children) b.setAttribute('aria-pressed', b.dataset.v === move);
   const own = run('styleOf(pet.mon)'), now = run('petStyle') || own, all = run('STYLES');
   $('st').textContent = all[now].name + (now === own ? ' (его родной)' : '');
@@ -90,7 +90,7 @@ $('grid').onclick = e => { const b = e.target.closest('button'); if (b) choose(b
 $('prev').onclick = () => choose(ids[(ids.indexOf(cur) + ids.length - 1) % ids.length]);
 $('next').onclick = () => choose(ids[(ids.indexOf(cur) + 1) % ids.length]);
 $('moves').onclick = e => { if (e.target.dataset.v) { move = e.target.dataset.v; film(); if (move !== 'idle' && !run('petAsleep()')) run(`play(petMon, '${move}'); 0`); } };
-$('styles').onclick = e => { const k = e.target.dataset.s; if (!k) return; run(`petStyle = '${k}'; idleAt = 0; free(petMon); 0`); film(); if (!run('petAsleep()')) run(`play(petMon, '${move === 'idle' ? 'boing' : move}'); 0`); };
+$('styles').onclick = e => { const k = e.target.dataset.s; if (!k) return; run(`petStyle = '${k}'; petMon.film = null; free(petMon); 0`); film(); if (!run('petAsleep()')) run(`play(petMon, '${move === 'idle' ? 'boing' : move}'); 0`); };
 const set = code => { run(code + '; savePet(); syncSleep(); renderStats(); 0'); show(); };
 $('moods').onclick = e => { const m = e.target.dataset.m; if (m && run('!!pet.born')) set({ happy: 'lightsOff = false; petWoke = Infinity; pet.belly = 70; pet.mood = 85', hungry: 'lightsOff = false; petWoke = Infinity; pet.belly = 10', full: 'lightsOff = false; petWoke = Infinity; pet.belly = 100', sleep: 'stopPetting(); lightsOff = true' }[m]); };
 $('belly').oninput = e => set(`pet.belly = ${+e.target.value}`); $('mood').oninput = e => set(`pet.mood = ${+e.target.value}`);
@@ -105,7 +105,7 @@ $('acts').onclick = async e => {
   if (a === 'poke') run('poke()');
   if (a === 'ball') run('ball.x = petStage.offsetLeft + 80; ball.y = 20; ball.vx = 0; ball.vy = 1; ball.cd = 0; ball.moving = true; petWake()');
   if (a === 'chew') run("play(petMon, [[2, { m: 'o3', q: -.05 }], ...stripOf('chew')]); 0");
-  if (a === 'blink') run(`{ const s = petMon.svg; ['bq', 'bh', 'bc', 'bh', 'bq', ''].forEach((f, i) => setTimeout(() => { s.dataset.blink = f; }, i * 55)); }`);
+  if (a === 'blink') run('blink(petMon.svg); 0');
   if (a === 'level') run('pet.xp = lvStart(petLevel(pet.xp) + 1); savePet(); renderStats(); levelUp(petLevel(pet.xp))');
   if (a === 'stroke') { const s = run('petStage'); for (let i = 0; i < 70; i++) { const r = s.getBoundingClientRect(), x = r.left + r.width / 2 + Math.sin(i / 4) * 45; s.dispatchEvent(new w.PointerEvent('pointermove', { bubbles: true, clientX: x, clientY: r.top + 160, movementX: 18 })); await new Promise(f => setTimeout(f, 30)); } }
 };
