@@ -1393,29 +1393,11 @@
   .pet-fly svg, .pet-held svg { display: block; }
 
   /* the monster's parts: the same drawing in the top bar and in the house */
-  .pet-mon .lean, .pet-mon .sq, .pet-mon .br { transform-box: view-box; transform-origin: 160px 282px; }
-  .pet-mon.egg .lean, .pet-mon.egg .sq, .pet-mon.egg .br { transform-origin: 60px 107px; }
-  .pet-mon .br { animation: pet-breathe 3.4s ease-in-out infinite; }
-  .pet-btn .pet-mon .br, .pet-btn .pet-mon.egg .br { animation: none; }
-  @keyframes pet-breathe { 50% { transform: scale(1.03, .97); } }
-  .pet-mon .br { transition: scale .5s var(--ease-out); }
-  .pet-mon.full .br { scale: 1.05 .98; }
-  .pet-mon.sleep .br { animation-duration: 5.5s; }
-  /* the blink is drawn frames (a little, half, closed), one shown at a time; closed eyes are also joy */
-  .pet-mon[data-blink="bq"] .bq, .pet-mon[data-blink="bh"] .bh, .pet-mon[data-blink="bc"] .bc, .pet-mon.joy .bc { opacity: 1; }
-  .pet-mon[data-blink="bc"] .bo, .pet-mon.joy .bo { opacity: 0; }
-  .pet-stage .pet-mon .arm { transform-box: view-box; transform-origin: 0 0; }
-  .pet-stage .a-wave { animation: pet-wave 1.7s ease-in-out infinite; }
-  .pet-stage .a-up { animation: pet-wave 1.1s ease-in-out infinite; }
-  @keyframes pet-wave { 50% { transform: rotate(-13deg); } }
+  /* the blink is drawn frames (a little, half, closed), one shown at a time; closed eyes are also joy, and a move can hold a lid */
+  .pet-mon[data-blink="bq"] .bq, .pet-mon[data-blink="bh"] .bh, .pet-mon[data-blink="bc"] .bc, .pet-mon.joy .bc,
+  .pet-mon[data-lid="bq"] .bq, .pet-mon[data-lid="bh"] .bh, .pet-mon[data-lid="bc"] .bc { opacity: 1; }
+  .pet-mon[data-blink="bc"] .bo, .pet-mon.joy .bo, .pet-mon[data-lid="bc"] .bo { opacity: 0; }
   .pet-mon .shadow { fill: rgba(var(--sh), .14); }
-  .pet-mon .hat { display: none; }
-  .pet-mon[data-hat="bow"] .hat-bow, .pet-mon[data-hat="party"] .hat-party, .pet-mon[data-hat="flower"] .hat-flower,
-  .pet-mon[data-hat="beret"] .hat-beret, .pet-mon[data-hat="crown"] .hat-crown { display: inline; }
-  .pet-mon .hat-in { transform-box: fill-box; transform-origin: 50% 100%; }
-  .pet-mon.egg .br { animation: pet-wobble 4.5s ease-in-out infinite; }
-  @keyframes pet-wobble { 0%, 78%, 100% { transform: none; } 84% { transform: rotate(-4deg); } 90% { transform: rotate(4deg); } 95% { transform: rotate(-2deg); } }
-  .pet-mon .shell-top, .pet-mon .shell-bot { transform-box: fill-box; transform-origin: 50% 100%; }
 
   /* the house */
   #pet-dlg { width: min(720px, calc(100vw - 32px)); }
@@ -1433,7 +1415,7 @@
   .pet-stat { display: flex; align-items: center; gap: 6px; transition: opacity .4s; }
   .pet-top.egg .pet-stat { opacity: 0; }
   .pet-bar { width: 84px; height: 7px; border-radius: 4px; background: var(--well); overflow: hidden; }
-  .pet-bar i { display: block; width: 0; height: 100%; border-radius: 4px; transition: width .6s var(--ease-spring); }
+  .pet-bar i { display: block; width: 0; height: 100%; border-radius: 4px; transition: width .5s steps(6); }
   #pet-xp { background: #8b85f0; }
   #pet-belly { background: #f0a830; }
   #pet-mood { background: #ff7a9a; }
@@ -1446,15 +1428,15 @@
   .pet-scene .pr-chk { stroke: #18c2b4; } .pet-scene .pr-rug { fill: var(--room-rug); } .pet-scene .pr-rug2 { stroke: var(--room-rug2); }
   .pet-scene .pr-bed { fill: var(--room-bed); } .pet-scene .pr-bedtop { fill: var(--room-bedtop); } .pet-scene .pr-pillow { fill: var(--room-pillow); }
   .pet-scene .pr-bowl { fill: var(--room-bowl); } .pet-scene .pr-bowl2 { fill: var(--room-bowl2); }
-  .pet-scene .pr-plate { fill: var(--room-plate); stroke: var(--room-knob); } .pet-scene .pr-knob { fill: var(--room-knob); transition: transform .15s; }
+  .pet-scene .pr-plate { fill: var(--room-plate); stroke: var(--room-knob); } .pet-scene .pr-knob { fill: var(--room-knob); }
   .pet-scene .pr-sw { cursor: pointer; }
   .pet-scene .pr-sw.off .pr-knob { transform: translateY(10px); }
   .pet-stage { position: absolute; left: calc(50% - 88px); top: 56px; width: 176px; height: 244px; cursor: pointer; touch-action: none; }
   .pet-stage .pet-mon { position: absolute; left: -42px; top: 0; width: 260px; height: 243.75px; overflow: visible; pointer-events: none; }
   .pet-stage .pet-mon.egg { left: 13px; top: 94px; width: 150px; height: 150px; }
   .pet-ball { position: absolute; left: 0; top: 0; z-index: 3; width: 28px; height: 28px; cursor: pointer; touch-action: none; }
-  .pet-ball svg { display: block; }
-  .pet-night { position: absolute; inset: 0; z-index: 4; background: #0b1433; opacity: 0; transition: opacity .7s; pointer-events: none; }
+  .pet-ball svg { display: block; margin: -4px; }
+  .pet-night { position: absolute; inset: 0; z-index: 4; background: #0b1433; opacity: 0; transition: opacity .5s steps(4); pointer-events: none; }
   .pet-room.dark .pet-night { opacity: .55; }
   .pet-tip {
     position: absolute; left: 50%; bottom: 12px; z-index: 5; transform: translateX(-50%); margin: 0; padding: 4px 12px;
@@ -1490,10 +1472,12 @@
   .pet-bubble {
     position: absolute; left: 0; top: 0; z-index: 7; padding: 4px 10px; border: 1px solid var(--line-strong); border-radius: 10px;
     background: var(--surface); color: var(--ink); font-size: 13px; white-space: nowrap; pointer-events: none;
-    transform: translate(-50%, -100%) scale(.5); transform-origin: 50% 100%; opacity: 0;
-    transition: transform .28s var(--ease-spring), opacity .18s;
+    transform: translate(-50%, -100%); visibility: hidden;
   }
-  .pet-bubble.on { transform: translate(-50%, -100%) scale(1); opacity: 1; }
+  /* (drawn small, a bit too big, right) */
+  .pet-bubble[data-f="1"] { visibility: visible; padding: 3px 8px; font-size: 6px; }
+  .pet-bubble[data-f="2"] { visibility: visible; padding: 6px 13px; font-size: 14px; }
+  .pet-bubble[data-f="3"] { visibility: visible; }
   .pet-bubble::after {
     content: ""; position: absolute; left: 50%; bottom: -5px; width: 8px; height: 8px; margin-left: -4px; background: inherit;
     border-right: 1px solid var(--line-strong); border-bottom: 1px solid var(--line-strong); transform: rotate(45deg);
@@ -1501,9 +1485,6 @@
   @media (max-width: 560px) {
     .pet-bar { width: 52px; }
     .pet-top .spacer { display: none; }
-  }
-  @media (prefers-reduced-motion: reduce) {
-    .pet-mon .br, .pet-mon .arm { animation: none !important; }
   }
 </style>
 </head>
@@ -1923,7 +1904,7 @@
         <path class="pr-bowl" d="M92 292h56l-5 14a4 4 0 0 1-4 3h-38a4 4 0 0 1-4-3z"/><ellipse class="pr-bowl2" cx="120" cy="292" rx="28" ry="5"/>
       </svg>
       <div class="pet-stage" id="pet-stage"></div>
-      <div class="pet-ball" id="pet-ball" title="Kick the ball"><svg viewBox="0 0 28 28" width="28" height="28" aria-hidden="true"><circle cx="14" cy="14" r="13" fill="#ff6b81"/><path d="M1.6 11.5Q14 17 26.4 11.5M2.4 18.5Q14 24 25.6 18.5" stroke="#fff" stroke-width="2.4" fill="none"/><circle cx="9" cy="8" r="2.6" fill="#fff" opacity=".45"/></svg></div>
+      <div class="pet-ball" id="pet-ball" title="Kick the ball"></div>
       <div class="pet-night"></div>
       <p class="pet-tip" id="pet-tip" hidden></p>
     </div>
@@ -2228,7 +2209,11 @@
 // ---------- monsters: the curated pool and their artist ----------
 // Monsters.draw(id, { state: 'happy' | 'sad' | 'sleep', crop: face only, hats }) -> one SVG string; the same id always draws the
 // same monster, and every state keeps its one body, shape and size. POOL was picked by swiping: add rows, never change or drop
-// an id (people own them). Classes the pet code moves: .lean > .sq > .br, .eye > .look, .bk (blink frames), .mouth (.hole / .band)
+// an id (people own them). `pose` asks for one drawing of an animation: nothing is ever scaled or rotated on the page, the
+// whole monster is drawn again, point by point, in the new pose (fur keeps its length, lines their weight, eyes stay round):
+//   q squash (+) / stretch (-) · up off the ground · b bend, units at the top of the head · e ears trailing, degrees
+//   a [left, right] arms raised, degrees · ck a full cheek (- left, + right) · fat 0..1 a full belly · boil a redraw of the edge
+//   m mouth: o1 o2 o3 (opening), n1 n2 (chewing on the right), -n1 -n2 (left), gulp, lick · look [x, y] -1..1 · hat its lift
 (function (root) {
   const TAU = Math.PI * 2, INK = '#1d1730', BONE = '#f3e2c1', BONE2 = '#d9bd92', MAW = '#43142c', TONGUE = '#f27d92', W = '#fffdf6';
   const f = n => Math.round(n * 10) / 10;
@@ -2404,13 +2389,14 @@
   const lidTo = (z, a, k, fill, edge) => `<path d="M${-z - 4} ${-z - 6}H${z + 4}V${f(a * z)}Q0 ${f(k * z)} ${-z - 4} ${f(a * z)}Z" fill="${fill}" stroke="${edge}" stroke-width="2.6"/>`;
   const shut = (z, ink) => `<path d="M${f(-z * .72)} 1Q0 ${f(z * .95)} ${f(z * .72)} 1" fill="none" stroke="${ink}" stroke-width="${z < 9 ? 3 : 4.5}" stroke-linecap="round"/>`;
   const frames = (z, fill, edge, ink) => `<g class="bk bq" opacity="0">${lidTo(z, -.6, -.1, fill, edge)}</g><g class="bk bh" opacity="0">${lidTo(z, -.1, .75, fill, edge)}</g><g class="bk bc" opacity="0"><circle r="${z + 1}" fill="${fill}"/>${shut(z, ink)}</g>`;
-  function drawEye(q, c, m, onMask, state) {
+  function drawEye(q, c, m, onMask, state, look) {
+    const gaze = k => (look ? ` transform="translate(${f(look[0] * k)} ${f(look[1] * k)})"` : '');
     let { z, g } = q; const px = (q.px ?? m.px ?? 0) * z / 16, py = (q.py ?? m.py ?? 0) * z / 16, id = 'e' + (++uid), ink = onMask ? c.light : INK;
     const lidFill = onMask ? c.base : q.lid || (m.lid && m.lid !== 'soft') || c.L < .5 ? c.shade : c.light, skin = onMask ? c.deep : c.base, sclera = !/arc|bead|button/.test(q.p);
     if (state === 'sleep') return `<g transform="translate(${q.x} ${q.y})">${sclera ? `<circle r="${z + 2.6}" fill="${onMask ? INK : c.shade2}"/><circle r="${z}" fill="${onMask ? c.base : c.L < .5 ? c.shade : c.light}"/>` : ''}${shut(z, c.L < .5 ? c.light : sclera ? INK : ink)}</g>`;
     if (state === 'sad' && q.p === 'arc') { q = { ...q, p: 'bead' }; z = 9; }
     if (q.p === 'arc') return `<path d="M${q.x - z} ${q.y + 5}Q${q.x} ${q.y - z * 1.3} ${q.x + z} ${q.y + 5}" fill="none" stroke="${ink}" stroke-width="6" stroke-linecap="round"/>`;
-    if (q.p === 'bead') return `<g class="eye" data-max="2.5" transform="translate(${q.x} ${q.y})"><clipPath id="${id}"><circle r="${z + 1.6}"/></clipPath><circle r="${z + 1}" fill="${onMask ? W : INK}"/><g class="look"><circle cx="-3" cy="-4" r="3" fill="${onMask ? INK : W}"/></g><g clip-path="url(#${id})"><g class="bk bq" opacity="0">${lidTo(z, -.5, -.1, skin, skin)}</g><g class="bk bh" opacity="0">${lidTo(z, .1, .7, skin, skin)}</g><g class="bk bc" opacity="0"><circle r="${z + 3}" fill="${skin}"/></g></g><g class="bk bc" opacity="0">${shut(z, ink)}</g></g>`;
+    if (q.p === 'bead') return `<g class="eye" data-max="2.5" transform="translate(${q.x} ${q.y})"><clipPath id="${id}"><circle r="${z + 1.6}"/></clipPath><circle r="${z + 1}" fill="${onMask ? W : INK}"/><g class="look"${gaze(2.5)}><circle cx="-3" cy="-4" r="3" fill="${onMask ? INK : W}"/></g><g clip-path="url(#${id})"><g class="bk bq" opacity="0">${lidTo(z, -.5, -.1, skin, skin)}</g><g class="bk bh" opacity="0">${lidTo(z, .1, .7, skin, skin)}</g><g class="bk bc" opacity="0"><circle r="${z + 3}" fill="${skin}"/></g></g><g class="bk bc" opacity="0">${shut(z, ink)}</g></g>`;
     if (q.p === 'button') return `<g><circle cx="${q.x}" cy="${q.y + 2}" r="${z}" fill="${c.acc2}"/><circle cx="${q.x}" cy="${q.y}" r="${z}" fill="${c.acc}"/><circle cx="${q.x}" cy="${q.y}" r="${z * .72}" fill="none" stroke="${c.acc2}" stroke-width="2"/><path d="M${q.x - 3.4} ${q.y - 3.4}l6.8 6.8m0-6.8l-6.8 6.8" stroke="${INK}" stroke-width="2.6" stroke-linecap="round"/></g>`;
     const P = (r, col = INK) => `<circle cx="${px}" cy="${py}" r="${f(r)}" fill="${col}"/>`, gl = (r, k = .34) => `<circle cx="${f(px - r * k)}" cy="${f(py - r * k * 1.2)}" r="${f(r * .3)}" fill="${W}"/>`;
     const pu = state === 'sad' && !q.solo ? sadPupil(q, c) : {
@@ -2429,7 +2415,7 @@
     else if (cut[lid]) L = `<path d="${cut[lid]}" fill="${c.shade}"/>`;
     const L1 = `<path d="M${g * z * .62} ${-z * .8}l${g * 6}-7M${g * z * .9} ${-z * .45}l${g * 8}-4M${g * z * .25} ${-z}l${g * 3}-8" stroke="${ink}" stroke-width="3.4" stroke-linecap="round"/>`;
     const L2 = `<path d="M${g * z * .5} ${z * .45}l${g * 5} 7M${g * z * .85} ${z * .12}l${g * 8} 4M${g * z * .12} ${z * .55}l${g * 2} 8" stroke="${ink}" stroke-width="3.4" stroke-linecap="round"/>`;
-    return `<g class="eye" data-max="${f(z * .24)}" transform="translate(${q.x} ${q.y})">${q.lash ? `<g class="bo">${L1}</g>` : ''}<clipPath id="${id}"><circle r="${z}"/></clipPath><circle r="${z + 2.6}" fill="${onMask ? INK : c.shade2}"/><circle r="${z}" fill="${q.col ? '#f6d04d' : W}"/><g clip-path="url(#${id})"><path d="M${-z} ${-z}H${z}V${-z * .3}Q0 ${-z * .95} ${-z} ${-z * .3}Z" fill="${INK}" opacity=".13"/><g class="look">${pu}</g>${L}${frames(z, lidFill, onMask ? INK : c.shade2, c.L < .5 ? c.light : INK)}</g>${q.lash ? `<g class="bk bc" opacity="0">${L2}</g>` : ''}</g>`;
+    return `<g class="eye" data-max="${f(z * .24)}" transform="translate(${q.x} ${q.y})">${q.lash ? `<g class="bo">${L1}</g>` : ''}<clipPath id="${id}"><circle r="${z}"/></clipPath><circle r="${z + 2.6}" fill="${onMask ? INK : c.shade2}"/><circle r="${z}" fill="${q.col ? '#f6d04d' : W}"/><g clip-path="url(#${id})"><path d="M${-z} ${-z}H${z}V${-z * .3}Q0 ${-z * .95} ${-z} ${-z * .3}Z" fill="${INK}" opacity=".13"/><g class="look"${gaze(z * .24)}>${pu}</g>${L}${frames(z, lidFill, onMask ? INK : c.shade2, c.L < .5 ? c.light : INK)}</g>${q.lash ? `<g class="bk bc" opacity="0">${L2}</g>` : ''}</g>`;
   }
 
   // ---------- mouths, around (0,0) ----------
@@ -2440,23 +2426,45 @@
   // (tongue, tusks, buck teeth...) stays in all three.
   const arc = (w, y, k) => ({ d: `M${-w} ${y}Q0 ${k} ${w} ${y}`, at: x => { const t = (x + w) / (2 * w), q = 2 * t * (1 - t); return y * (1 - q) + k * q; } });
   const FACE = { happy: arc(23, 0, 21), sad: arc(12, 9, -4), sleep: arc(19, 1, 16) };
+  // the chewing mouth is shut: the smile slides to one side and folds at the full cheek
+  const slant = (x0, y0, x1, y1, k) => ({ d: `M${x0} ${y0}Q${(x0 + x1) / 2} ${k} ${x1} ${y1}`, at: x => { const t = Math.min(1, Math.max(0, (x - x0) / (x1 - x0))); return (1 - t) ** 2 * y0 + 2 * t * (1 - t) * k + t * t * y1; } });
+  Object.assign(FACE, { n1: slant(-15, 3, 17, -2, 17), n2: slant(-12, 5, 19, 1, 15), gulp: arc(10, 4, 11) });
+  const FOLD = { n1: 'M13-9Q22-4 18 6', n2: 'M15-6Q25 1 19 10' };
   const bite = (at, x, w, h) => { const l = at(x - w), q = at(x + w), t = at(x) + h, b = 2 * at(x) - (l + q) / 2; return `<path d="M${f(x - w)} ${f(l)}Q${f(x - w * .55)} ${f(l + (t - l) * .75)} ${f(x)} ${f(t)}Q${f(x + w * .55)} ${f(q + (t - q) * .75)} ${f(x + w)} ${f(q)}Q${f(x)} ${f(b)} ${f(x - w)} ${f(l)}Z" fill="${W}"/>`; };
   const line = (m, l) => st(FACE[m].d, l);
   const lick = (x, at, h) => { const y = at(x), a = at(x - 8), b = at(x + 8); return `<path d="M${x - 8} ${f(a)}V${f(y + h - 8)}Q${x - 8} ${f(y + h)} ${x} ${f(y + h)}Q${x + 8} ${f(y + h)} ${x + 8} ${f(y + h - 8)}V${f(b)}Q${x} ${f(2 * y - (a + b) / 2)} ${x - 8} ${f(a)}Z" fill="${TONGUE}"/><path d="M${x} ${f(y + 3)}V${f(y + h - 8)}" stroke="#c9546c" stroke-width="2.4" stroke-linecap="round"/>`; };
   const teethBand = (d, bars, l) => { const id = 'm' + (++uid); return `<clipPath id="${id}"><path d="${d}"/></clipPath><path d="${d}" fill="${W}"/><g clip-path="url(#${id})">${st(bars, l, 2)}</g><path d="${d}" fill="none" stroke="${l}" stroke-width="3.6" stroke-linejoin="round"/>`; };
   const MOUTHS = [
     { name: 'Клыкастая улыбка', d: (l, c, m) => m === 'happy' ? maw(cres(38, 14, 42), [-27, -13, 13, 27].map((x, i) => bite(v => at(38, 14, v), x, 5, i % 3 ? 8 : 12)).join('') + `<ellipse cy="26" rx="15" ry="8" fill="${TONGUE}"/>`, l)
-      : m === 'sad' ? [-6.5, 6.5].map(x => bite(FACE.sad.at, x, 3.2, 8)).join('') + line(m, l) : [-10, 10].map(x => bite(FACE.sleep.at, x, 3.6, 9)).join('') + line(m, l) },
+      : m === 'sad' ? [-6.5, 6.5].map(x => bite(FACE.sad.at, x, 3.2, 8)).join('') + line(m, l) : [-10, 10].map(x => bite(FACE[m].at, x, 3.6, 9)).join('') + line(m, l) },
     { name: 'Улыбка', d: (l, c, m) => line(m, l) },
-    { name: 'Нижние клычки', d: (l, c, m) => { const x = { happy: 14, sad: 7.5, sleep: 11 }[m]; return [-x, x].map(v => bite(FACE[m].at, v, m === 'happy' ? 4.8 : 3.4, m === 'happy' ? -14 : -9)).join('') + line(m, l); } },
+    { name: 'Нижние клычки', d: (l, c, m) => { const x = { happy: 14, sad: 7.5, sleep: 11 }[m] || 7; return [-x, x].map(v => bite(FACE[m].at, v, m === 'happy' ? 4.8 : 3.4, m === 'happy' ? -14 : -9)).join('') + line(m, l); } },
     { name: 'Пила', d: (l, c, m) => m === 'happy' ? maw('M-32 0Q0 10 32 0Q28 24 0 25Q-28 24-32 0Z', `<path d="M-34-2L-26 13L-18 3L-9 16L0 5L9 16L18 3L26 13L34-2ZM-26 30L-18 15L-9 26L0 17L9 26L18 15L26 30Z" fill="${W}"/>`, l)
-      : m === 'sad' ? st('M-15 11L-10 5L-5 8L0 2L5 8L10 5L15 11', l, 4) : [-11, -4, 4, 11].map(x => bite(FACE.sleep.at, x, 3.4, 6.5)).join('') + line(m, l) },
+      : m === 'sad' ? st('M-15 11L-10 5L-5 8L0 2L5 8L10 5L15 11', l, 4) : (m === 'sleep' ? [-11, -4, 4, 11] : [-7, 0, 7]).map(x => bite(FACE[m].at, x, 3.4, 6.5)).join('') + line(m, l) },
     { name: 'Все зубы', d: (l, c, m) => m === 'happy' ? teethBand('M-30 0Q0 9 30 0Q30 22 0 23Q-30 22-30 0Z', 'M-18 0V24M-6 0V24M6 0V24M18 0V24M-30 10Q0 19 30 10', l)
-      : m === 'sad' ? teethBand('M-16 14Q-16 1 0 0Q16 1 16 14Q0 7-16 14Z', 'M-8 0V18M0 0V18M8 0V18', l) : teethBand('M-20 0Q0 8 20 0Q18 15 0 16Q-18 15-20 0Z', 'M-10 0V18M0 0V18M10 0V18', l) },
-    { name: 'Язык наружу', d: (l, c, m) => m === 'sad' ? line(m, l) : `<g class="tongue">${lick(m === 'happy' ? 7 : 4, FACE[m].at, m === 'happy' ? 20 : 17)}</g>` + line(m, l) },
+      : m === 'sad' ? teethBand('M-16 14Q-16 1 0 0Q16 1 16 14Q0 7-16 14Z', 'M-8 0V18M0 0V18M8 0V18', l) : m === 'sleep' ? teethBand('M-20 0Q0 8 20 0Q18 15 0 16Q-18 15-20 0Z', 'M-10 0V18M0 0V18M10 0V18', l) : line(m, l) },
+    { name: 'Язык наружу', d: (l, c, m) => m !== 'happy' && m !== 'sleep' ? line(m, l) : lick(m === 'happy' ? 7 : 4, FACE[m].at, m === 'happy' ? 20 : 17) + line(m, l) },
     { name: 'Два зубика', d: (l, c, m) => { const F = FACE[m].at, w = m === 'happy' ? 8.5 : 6.5, a = F(w), o = F(0), h = m === 'happy' ? 12 : 9; return `<path d="M${-w} ${f(a)}L-.4 ${f(o)}V${f(o + h)}Q${-w / 2} ${f(o + h + 2)} ${-w} ${f(o + h - 1)}ZM.4 ${f(o)}L${w} ${f(a)}V${f(o + h - 1)}Q${w / 2} ${f(o + h + 2)} .4 ${f(o + h)}Z" fill="${W}" stroke="${l}" stroke-width="1.6"/>` + line(m, l); } },
-    { name: 'Один клык', d: (l, c, m) => { const x = { happy: 11, sad: 6, sleep: 9 }[m]; return bite(FACE[m].at, x, m === 'happy' ? 5.2 : 3.6, m === 'happy' ? 14 : 9) + line(m, l); } }
+    { name: 'Один клык', d: (l, c, m) => { const x = { happy: 11, sad: 6, sleep: 9 }[m] || 6; return bite(FACE[m].at, x, m === 'happy' ? 5.2 : 3.6, m === 'happy' ? 14 : 9) + line(m, l); } }
   ];
+  // the open mouth, one drawing per stage (o 0..1); the grins with a row of teeth part them, the smiles get a hole under the lip
+  function openMouth(i, o, l, c) {
+    const w = 23 + 2 * o;
+    if (i === 0) return maw(cres(38 - 3 * o, 14 - 6 * o, 42 + 34 * o), [-27, -13, 13, 27].map((x, k) => bite(v => at(38, 14 - 6 * o, v), x, 5, k % 3 ? 8 : 12)).join('') + `<ellipse cy="${f(26 + 14 * o)}" rx="15" ry="9" fill="${TONGUE}"/>`, l);
+    if (i === 3) { const y = 18 * o; return maw(`M-32 0Q0 ${f(10 - 5 * o)} 32 0Q${f(28)} ${f(24 + y)} 0 ${f(25 + y)}Q-28 ${f(24 + y)}-32 0Z`, `<ellipse cy="${f(24 + y)}" rx="13" ry="${f(4 + 5 * o)}" fill="${TONGUE}"/><path d="M-34-2L-26 13L-18 3L-9 16L0 5L9 16L18 3L26 13L34-2Z" fill="${W}"/><path d="M-26 ${f(30 + y)}L-18 ${f(15 + y)}L-9 ${f(26 + y)}L0 ${f(17 + y)}L9 ${f(26 + y)}L18 ${f(15 + y)}L26 ${f(30 + y)}Z" fill="${W}"/>`, l); }
+    if (i === 4) { const y = 20 * o; return maw(`M-30 0Q0 9 30 0Q30 ${f(22 + y)} 0 ${f(23 + y)}Q-30 ${f(22 + y)}-30 0Z`, `<path d="M-32-2Q0 9 32-2V8Q0 19-32 8Z" fill="${W}"/><path d="M-32 ${f(13 + y)}Q0 ${f(20 + y)} 32 ${f(13 + y)}V${f(34 + y)}H-32Z" fill="${W}"/>` + st(`M-18 0V14M-6 0V15M6 0V15M18 0V14M-18 ${f(15 + y)}V${f(30 + y)}M-6 ${f(16 + y)}V${f(30 + y)}M6 ${f(16 + y)}V${f(30 + y)}M18 ${f(15 + y)}V${f(30 + y)}`, l, 2), l); }
+    const id = 'o' + (++uid), lip = 13 + 30 * o, d = `M${f(-w)} 0Q0 21 ${f(w)} 0C${f(w)} ${f(lip * .62)} ${f(w * .62)} ${f(lip)} 0 ${f(lip)}C${f(-w * .62)} ${f(lip)} ${f(-w)} ${f(lip * .62)} ${f(-w)} 0Z`;
+    const tongue = i === 5 ? '' : `<ellipse cy="${f(lip + 1)}" rx="${f(8 + 5 * o)}" ry="${f(8 * o)}" fill="${TONGUE}"/>`;
+    return `<clipPath id="${id}"><path d="${d}"/></clipPath><path d="${d}" fill="${MAW}"/><g clip-path="url(#${id})">${tongue}</g><path d="${d}" fill="none" stroke="${l}" stroke-width="4" stroke-linejoin="round"/>`
+      + (i === 5 ? `<g transform="translate(0 ${f(lip - 14)})">${lick(7, FACE.happy.at, 20)}</g>` : '') + (i === 5 ? line('happy', l) : MOUTHS[i].d(l, c, 'happy'));
+  }
+  const OPEN = { o1: .35, o2: .7, o3: 1 };
+  function mouthArt(i, l, c, m) {
+    if (OPEN[m]) return openMouth(i, OPEN[m], l, c);
+    if (m === 'lick') return line('happy', l) + `<path d="M9 9Q15 0 25-3Q33 1 29 9Q23 17 13 14Q9 13 9 9Z" fill="${TONGUE}"/><path d="M14 10Q19 4 26 3" fill="none" stroke="#c9546c" stroke-width="2.2" stroke-linecap="round"/>`;
+    const left = m[0] === '-', k = left ? m.slice(1) : m, art = MOUTHS[i].d(l, c, k) + (FOLD[k] ? st(FOLD[k], l, 4) : '');
+    return left ? `<g transform="scale(-1 1)">${art}</g>` : art;
+  }
   const NOSES = [
     { name: 'Без носа', d: () => '' }, { name: 'Кнопка', d: c => `<ellipse rx="7" ry="5.5" fill="${c.acc2}"/><ellipse cx="-2" cy="-2" rx="2.4" ry="1.5" fill="${W}"/>` },
     { name: 'Картошка', d: c => `<ellipse cy="1" rx="13" ry="10.5" fill="${c.acc2}"/><ellipse cx="-1" cy="-.6" rx="11.6" ry="8.6" fill="${c.acc}"/><ellipse cx="-5" cy="-4" rx="3" ry="2" fill="${W}"/>` },
@@ -2516,57 +2524,75 @@
       front: g(`<clipPath id="${id}"><path d="${d}"/></clipPath><g clip-path="url(#${id})"><path d="M0 190H40C62 196 66 226 92 240Q160 262 228 240C254 226 258 196 280 190H320V300H0Z" fill="${W}"/><path d="M0 262C60 282 110 284 160 284C210 284 260 282 320 262V300H0Z" fill="#e4dcf1"/><path d="M34 180C48 215 48 255 36 300" fill="none" stroke="${c.acc}" stroke-width="9"/><path d="M48 180C62 215 62 255 50 300" fill="none" stroke="${c.light}" stroke-width="5"/><path d="M286 180C272 215 272 255 284 300" fill="none" stroke="${c.acc}" stroke-width="9"/><path d="M272 180C258 215 258 255 270 300" fill="none" stroke="${c.light}" stroke-width="5"/></g>`)
     };
   };
-  function draw(who, { crop = false, state = 'happy', hats = '' } = {}) {
+  function draw(who, { crop = false, state = 'happy', hats = '', pose = {} } = {}) {
     const d = dna(who);
-    const r = rng(d.seed * 7 + 13), nap = state === 'sleep', b = BODIES[d.body], coat = COATS[d.coat], c = d.acc == null ? COLORS[d.color] : tone([...RAW[d.color].slice(0, 4), d.acc]), leg = LEGS[d.legs], ear = EARS[d.ears], arm = ARMS[d.arms], m = state === 'happy' ? MOODS[d.mood] : { ...MOODS[d.mood], ...STATE[state] }, E = EYES[d.eyes];
-    const G = 282, cx = 160, sit = state === 'sad' || nap, L = sit ? Math.min(leg.L, 5) : leg.L, cy = G - L - b.ry - (coat.jelly && L < 6 ? 10 : 0), p = outline(b, cx, cy), id = 'b' + (++uid), edge = (q, s) => coat.edge(q, r, s);
-    const body = edge(p), top = a => p[Math.round(((a + 270) % 360) / 360 * p.length) % p.length];
-    const shoulder = p.reduce((q, o) => Math.abs(o.y - (cy + b.ry * .16)) < Math.abs(q.y - (cy + b.ry * .16)) - (o.x > cx ? 0 : 999) ? o : q, p[0]), sx = shoulder.x - cx, left = p.reduce((q, o) => o.x < cx && Math.abs(o.y - shoulder.y) < Math.abs(q.y - shoulder.y) ? o : q, p[p.length >> 1]);
+    const dice = rng(d.seed * 7 + 13), wob = pose.boil ? rng(pose.boil * 97 + d.seed) : null, r = () => dice(), re = wob ? () => { const v = dice(); return Math.min(.999, Math.max(0, v + (wob() - .5) * .3)); } : r, nap = state === 'sleep', b = BODIES[d.body], coat = COATS[d.coat], c = d.acc == null ? COLORS[d.color] : tone([...RAW[d.color].slice(0, 4), d.acc]), leg = LEGS[d.legs], ear = EARS[d.ears], arm = ARMS[d.arms], m = state === 'happy' ? MOODS[d.mood] : { ...MOODS[d.mood], ...STATE[state] }, E = EYES[d.eyes];
+    const G = 282, cx = 160, sit = state === 'sad' || nap, L = sit ? Math.min(leg.L, 5) : leg.L, cy = G - L - b.ry - (coat.jelly && L < 6 ? 10 : 0), rest = outline(b, cx, cy), id = 'b' + (++uid), edge = (q, s) => coat.edge(q, re, s);
+    // where a point of the resting drawing goes in this pose (feet stay, the body gives and keeps its volume)
+    const { q: sq = 0, up = 0, b: bow = 0, ck = 0, fat = 0, e: drag = 0, a: lift = [0, 0], m: lips = '', look = null, hat: hatUp = 0 } = pose;
+    const base = cy + b.ry, H = 2 * b.ry, dip = sq > 0 ? Math.min(L * .7, sq * 70) : Math.max(-L * .5, sq * 60), jaw = cy + b.ry * .3, still = !sq && !up && !bow && !ck && !fat;
+    const warp = (x, y) => {
+      if (still) return [x, y];
+      const u = x - cx, v = (base - y) / H, w = Math.min(1, Math.max(0, v));
+      let X = u * (1 + sq * .75 + (sq > 0 ? sq * .55 * (1 - w) : 0) + fat * .09 * Math.exp(-(((v - .3) / .3) ** 2)));
+      if (ck && u * ck > 0) X += ck * Math.exp(-(((y - jaw) / 17) ** 2)) * Math.min(1, Math.abs(u) / b.rx);
+      return [cx + X + bow * w ** 1.5, base + dip - (base - y) * (1 - sq) - up];
+    };
+    const tilt = y => (bow ? Math.atan(bow * 1.5 * Math.sqrt(Math.min(1, Math.max(0, (base - y) / H))) / H / (1 - sq)) * 57.3 : 0);
+    const bent = q => { if (still) return q; const o = normals(q.map(a => warp(a.x, a.y))); o.forEach((a, i) => { a.s = q[i].s; }); o.len = q.len; return o; }; // (the same tufts, in new places)
+    const skin = { ...coat, edge: (q, _, s) => coat.edge(bent(q), re, s) };
+    const xy = s => (still ? s : s.replace(/(-?[\d.]+) (-?[\d.]+)/g, (_, x, y) => { const [X, Y] = warp(+x, +y); return `${f(X)} ${f(Y)}`; }));
+    const marks = s => (still ? s : (coat.fur || coat.spine || coat.curl ? s.replace(/translate\(([^)]+)\)/g, (_, k) => `translate(${xy(k)})`) : s.replace(/ d="M([^h"]+)/g, (_, k) => ` d="M${xy(k.replace(/([\d.])-/g, '$1 -'))}`)).replace(/cx="([\d.-]+)" cy="([\d.-]+)"/g, (_, x, y) => { const [X, Y] = warp(+x, +y); return `cx="${f(X)}" cy="${f(Y)}"`; }));
+    const along = (s, x, y) => { if (still || !s) return s; const [X, Y] = warp(x, y); return `<g transform="translate(${f(X - x)} ${f(Y - y)})">${s}</g>`; };
+    const p = bent(rest), body = edge(p), top = a => p[Math.round(((a + 270) % 360) / 360 * p.length) % p.length];
+    const shoulder = p[rest.indexOf(rest.reduce((q, o) => Math.abs(o.y - (cy + b.ry * .16)) < Math.abs(q.y - (cy + b.ry * .16)) - (o.x > cx ? 0 : 999) ? o : q, rest[0]))], left = p[rest.indexOf(rest.reduce((q, o) => o.x < cx && Math.abs(o.y - rest[p.indexOf(shoulder)].y) < Math.abs(q.y - rest[p.indexOf(shoulder)].y) ? o : q, rest[rest.length >> 1]))];
 
     const sink = coat.fur ? 1 + coat.fur * 4 : coat.spine ? 5 : -6;
     const ears = (ear.one ? [1] : [-1, 1]).map(g => {
-      const q = top(g * ear.a), rot = (ear.one ? 6 : ear.a * ear.t) + (state === 'sad' && !ear.one ? 20 : 0), fur = ear.fur ? `<path d="${edge(ell(...ear.fur), .6)}" fill="${c.base}"/>` : '';
+      const q = top(g * ear.a), rot = (ear.one ? 6 : ear.a * ear.t) + (state === 'sad' && !ear.one ? 20 : 0) + drag * (ear.one ? .6 : 1) + g * tilt(cy - b.ry), fur = ear.fur ? `<path d="${edge(ell(...ear.fur), .6)}" fill="${c.base}"/>` : '';
       return `<g transform="translate(${f(q.x + q.nx * sink)} ${f(q.y + q.ny * sink)}) scale(${g} 1) rotate(${f(rot)})"><g class="ear">${fur}${ear.d(c)}</g></g>`;
     }).join('');
 
-    const pose = m.arms;
+    const hold = m.arms, rise = hold.map((h, i) => lift[i] * (lift[i] <= 0 ? 1 : h === 'up' ? .2 : h === 'wave' ? .5 : 1)), swing = ([a, b, x, y], t) => { if (!t) return [a, b, x, y]; const o = (k, z, g) => { const h = -g * t / 57.3; return [k * Math.cos(h) - z * Math.sin(h), k * Math.sin(h) + z * Math.cos(h)]; }; return [...o(a, b, .6), ...o(x, y, 1)]; };
     const armAt = [-1, 1].map((g, i) => {
-      const [qx, qy, ex, ey] = POSE[pose[i]].map(v => v * (arm.long || 1)), X = g > 0 ? shoulder.x : left.x, ang = Math.atan2(ex - qx, -(ey - qy)) * 57.3; let s;
-      if (arm.nub) { const a = { up: 30, wave: 48, out: 85, down: 128, hug: 200 }[pose[i]], t = a * Math.PI / 180; s = `<path d="${edge(ell(Math.sin(t) * 17, -Math.cos(t) * 17, 14, 28, a), .6)}" fill="${c.shade}"/><path d="${edge(ell(Math.sin(t) * 16 - 2, -Math.cos(t) * 16 - 2, 11, 24, a), .5)}" fill="${c.base}"/>`; }
-      else if (arm.wing) { const a = { up: -34, wave: -20, out: 0, down: 42, hug: 62 }[pose[i]]; s = `<g transform="rotate(${a})"><path d="M-12-13C16-28 40-22 54-8C48-6 46-4 44-2C46 2 44 6 42 8C38 8 36 9 33 11C32 16 27 18 23 18C10 22-4 18-12 12Z" fill="${c.shade}"/><path d="M-12-13C16-28 40-22 54-8C36-10 16-8-12 4Z" fill="${c.base}"/></g>`; }
+      const [qx, qy, ex, ey] = swing(POSE[hold[i]].map(v => v * (arm.long || 1)), rise[i]), X = g > 0 ? shoulder.x : left.x, ang = Math.atan2(ex - qx, -(ey - qy)) * 57.3; let s;
+      if (arm.nub) { const a = { up: 30, wave: 48, out: 85, down: 128, hug: 200 }[hold[i]] - rise[i], t = a * Math.PI / 180; s = `<path d="${edge(ell(Math.sin(t) * 17, -Math.cos(t) * 17, 14, 28, a), .6)}" fill="${c.shade}"/><path d="${edge(ell(Math.sin(t) * 16 - 2, -Math.cos(t) * 16 - 2, 11, 24, a), .5)}" fill="${c.base}"/>`; }
+      else if (arm.wing) { const a = { up: -34, wave: -20, out: 0, down: 42, hug: 62 }[hold[i]] - rise[i]; s = `<g transform="rotate(${a})"><path d="M-12-13C16-28 40-22 54-8C48-6 46-4 44-2C46 2 44 6 42 8C38 8 36 9 33 11C32 16 27 18 23 18C10 22-4 18-12 12Z" fill="${c.shade}"/><path d="M-12-13C16-28 40-22 54-8C36-10 16-8-12 4Z" fill="${c.base}"/></g>`; }
       else {
         const tone = c[arm.tone];
-        s = `<path d="M${pose[i] === 'hug' ? '-5-7' : '-14 0'}Q${f(qx)} ${f(qy)} ${f(ex)} ${f(ey)}" fill="none" stroke="${tone}" stroke-width="${arm.w}" stroke-linecap="round"/>`;
+        s = `<path d="M${hold[i] === 'hug' ? '-5-7' : '-14 0'}Q${f(qx)} ${f(qy)} ${f(ex)} ${f(ey)}" fill="none" stroke="${tone}" stroke-width="${arm.w}" stroke-linecap="round"/>`;
         s += `<g transform="translate(${f(ex)} ${f(ey)}) rotate(${f(ang)})">${arm.hand(c)}</g>`;
       }
-      return `<g transform="translate(${f(X)} ${f(shoulder.y)}) scale(${g} 1)"><g class="arm a-${pose[i]}">${s}</g></g>`;
-    }), front = i => pose[i] === 'hug' && !arm.wing, arms = armAt.filter((_, i) => !front(i)).join(''), paws = armAt.filter((_, i) => front(i)).join('');
+      return `<g transform="translate(${f(X)} ${f(g > 0 ? shoulder.y : left.y)}) scale(${g} 1)"><g class="arm a-${hold[i]}">${s}</g></g>`;
+    }), front = i => hold[i] === 'hug' && !arm.wing, arms = armAt.filter((_, i) => !front(i)).join(''), paws = armAt.filter((_, i) => front(i)).join('');
 
-    const lx = b.rx * (b.k < 0 ? .3 : .4), legs = k => sit ? (k === 'front' && leg.sole ? [-1, 1].map(g => `<g transform="translate(${f(cx + g * (lx + 12))} ${G - 15}) scale(${g} 1) rotate(16)">${leg.sole(c, edge)}</g>`).join('') : '') : leg[k] ? [-1, 1].map(g => leg[k](g, f(cx + g * lx), G, c, edge)).join('') : '';
+    const lx = b.rx * (b.k < 0 ? .3 : .4), legs = k => sit ? (k === 'front' && leg.sole ? [-1, 1].map(g => `<g transform="translate(${f(cx + g * (lx + 12))} ${f(G - 15 - up)}) scale(${g} 1) rotate(16)">${leg.sole(c, edge)}</g>`).join('') : '') : leg[k] ? [-1, 1].map(g => leg[k](g, f(cx + g * lx), f(G - up), c, edge)).join('') : '';
     const fs = Math.min(1.3, b.rx / 68), fy = cy - b.ry * (b.drop ? -.08 : b.dent ? -.02 : b.k > .2 ? .02 : .08), fx = b.bend ? cx - b.bend * .4 : cx, line = d.mask ? c.light : c.line;
     const mask = d.mask ? `<path d="${tufts(ell(0, 5, 56, 41), coat.fur ? 13 : 400, coat.fur ? -9 : 0, .2, r)}" fill="${c.deep}"/>` : '';
     const maskD = d.mask && !coat.fur ? `<ellipse cy="5" rx="53" ry="40" fill="${c.deep}"/>` : mask;
-    const stalkY = E.stalk ? (cy - b.ry - 32 - fy) / fs + 11 : 0, eyes = E.e.map(q => drawEye(E.stalk ? { ...q, y: q.y + stalkY } : q, c, m, d.mask, state)).join('');
-    const stalk = E.stalk ? E.e.map(q => `<path d="M${f(fx + q.x * fs)} ${f(fy + (q.y + stalkY) * fs)}Q${f(fx + q.x * fs * 1.1)} ${f(cy - b.ry)} ${f(fx + q.x * .6)} ${f(cy - b.ry + 34)}" stroke="${c.shade}" stroke-width="12" fill="none"/>`).join('') : '';
+    const [FX, FY] = warp(fx, fy), turn = tilt(fy), onFace = (x, y) => { const t = turn / 57.3, X = x * fs, Y = y * fs; return [FX + X * Math.cos(t) - Y * Math.sin(t), FY + X * Math.sin(t) + Y * Math.cos(t)]; };
+    const stalkY = E.stalk ? (cy - b.ry - 32 - fy) / fs + 11 : 0, eyes = E.e.map(q => drawEye(E.stalk ? { ...q, y: q.y + stalkY } : q, c, m, d.mask, state, look)).join('');
+    const stalk = E.stalk ? E.e.map(q => `<path d="M${onFace(q.x, q.y + stalkY).map(f).join(' ')}Q${warp(fx + q.x * fs * 1.1, cy - b.ry).map(f).join(' ')} ${warp(fx + q.x * .6, cy - b.ry + 34).map(f).join(' ')}" stroke="${c.shade}" stroke-width="12" fill="none"/>`).join('') : '';
     const big = Math.max(...E.e.map(q => q.z)), out = E.e.filter(q => q.x).sort((u, v) => u.x - v.x), brow = state === 'sad' && E.e.length > 1 ? [-1, 1].map(g => { const q = E.e.filter(q => q.x * g > 0).sort((u, v) => (u.y - u.z) - (v.y - v.z))[0], x = q.x, y = q.y - q.z - (d.mask ? 15 : 9) + stalkY; return `<path d="M${f(x - g * 9)} ${f(y - 5)}Q${f(x + g * 3)} ${f(y - 6)} ${f(x + g * 10)} ${f(y + 4)}" fill="none" stroke="${c.line}" stroke-width="5.5" stroke-linecap="round"/>`; }).join('') : m.brow && (!E.stalk || state === 'sad') && E.e.length < 4 ? E.e.length === 1 ? (y => `<path d="${m.brow[0][1] > 0 ? `M-16 ${f(y + 5)}Q0 ${f(y - 5)} 16 ${f(y - 4)}` : `M-15 ${f(y + 5)}Q0 ${f(y - 9)} 15 ${f(y + 5)}`}" fill="none" stroke="${line}" stroke-width="6" stroke-linecap="round"/>`)(-11 - big - 16 + stalkY) : [-1, 1].map((g, i) => { const x = 23, y = -11 - big - 5 + stalkY, t = m.brow[0][1]; return `<path d="M${g * (x - 11)} ${f(y + t * .5)}Q${g * x} ${f(y - 3)} ${g * (x + 11)} ${f(y - t * .5)}" fill="none" stroke="${line}" stroke-width="5.5" stroke-linecap="round"/>`; }).join('') : '';
     const cheeks = (m.cheeks || nap) && !d.mask ? `<ellipse cx="-42" cy="13" rx="9" ry="6" fill="#f2708a" opacity=".55"/><ellipse cx="42" cy="13" rx="9" ry="6" fill="#f2708a" opacity=".55"/>` : '';
     const low = E.e.length === 1 ? 7 : big > 18 ? 4 : 0, nose = d.nose ? `<g transform="translate(0 ${9 + low - (E.stalk ? 12 : 0)})">${NOSES[d.nose].d(c, line)}</g>` : '';
-    const face = `<g transform="translate(${f(fx)} ${f(fy)}) scale(${f(fs * 100) / 100})">${maskD}${cheeks}<g class="mouth" transform="translate(0 ${(d.nose ? 23 : 18) + low - (E.stalk ? 12 : 0)})">${state !== 'happy' ? MOUTHS[d.mouth].d(line, c, state) : [0, 3, 4].includes(d.mouth) ? `<g class="band">${MOUTHS[d.mouth].d(line, c, state)}</g>` : `<path class="hole" fill="${MAW}" stroke="${line}" stroke-width="4" stroke-linejoin="round"/>${MOUTHS[d.mouth].d(line, c, state)}`}</g>${nose}${eyes}${brow}</g>`;
-    const peak = top(0), hat = hats && `<g transform="translate(${f(peak.x)} ${f(peak.y + 3)}) scale(1.5) translate(-60 -26)">${hats}</g>`;
+    const face = `<g transform="translate(${f(FX)} ${f(FY)})${turn ? ` rotate(${f(turn)})` : ''} scale(${f(fs * 100) / 100})">${maskD}${cheeks}<g class="mouth" transform="translate(0 ${(d.nose ? 23 : 18) + low - (E.stalk ? 12 : 0)})">${lips && state === 'happy' ? mouthArt(d.mouth, line, c, lips) : MOUTHS[d.mouth].d(line, c, state)}</g>${nose}${eyes}${brow}</g>`;
+    const behind = d.back === 3 ? BACKS[3].d(b, cx, cy, c, p) : along(BACKS[d.back].d(b, cx, cy, c, p), cx - b.rx * (d.back === 4 ? 0 : .7), cy + b.ry * (d.back === 4 ? -.25 : .5));
+    const peak = top(0), hat = hats && `<g transform="translate(${f(peak.x)} ${f(peak.y + 3 - hatUp)})${bow ? ` rotate(${f(tilt(cy - b.ry))})` : ''} scale(1.5) translate(-60 -26)">${hats}</g>`;
     if (nap && !crop) {
       const a = -13, t = a * Math.PI / 180, turn = q => [(q.x - cx) * Math.cos(t) - (q.y - cy) * Math.sin(t), (q.x - cx) * Math.sin(t) + (q.y - cy) * Math.cos(t)], P = p.map(turn);
       const pil = PILLOW(c, G), tf = () => `translate(${dx} ${f(dy)}) rotate(${a} ${cx} ${f(cy)})`, dx = 0, dy = G - 24 - cy - Math.max(...P.map(q => q[1]));
-      return `<svg viewBox="0 0 320 300" class="pet-mon" aria-hidden="true"><ellipse class="shadow" cx="160" cy="${G + 2}" rx="144" ry="8"/><g class="lean"><g class="sq">${pil.back}<g class="br"><g transform="${tf()}">${BACKS[d.back].d(b, cx, cy, c, p)}${ear.front ? '' : ears}${arms}${stalk}`
-        + `<clipPath id="${id}"><path d="${body}"/></clipPath><path d="${body}" fill="${c.shade}"/><g clip-path="url(#${id})"><path d="${edge(outline(b, cx - b.rx * .09, cy - b.ry * .11, .95), .9)}" fill="${c.base}"/>${pattern(d.pattern, b, cx, cy, c, coat, r)}${texture(coat, b, cx, cy, c, r)}</g>${ear.front ? ears : ''}${face}${paws}${hat}</g></g>${pil.front}<g transform="translate(${dx} ${f(dy)})">${legs('front')}</g>`
-        + `</g></g></svg>`;
+      return `<svg viewBox="0 0 320 300" class="pet-mon" aria-hidden="true"><ellipse class="shadow" cx="160" cy="${G + 2}" rx="144" ry="8"/>${pil.back}<g class="br"><g transform="${tf()}">${behind}${ear.front ? '' : ears}${arms}${stalk}`
+        + `<clipPath id="${id}"><path d="${body}"/></clipPath><path d="${body}" fill="${c.shade}"/><g clip-path="url(#${id})"><path d="${skin.edge(outline(b, cx - b.rx * .09, cy - b.ry * .11, .95), 0, .9)}" fill="${c.base}"/>${d.pattern === 3 ? xy(pattern(3, b, cx, cy, c, skin, r)) : d.pattern === 5 ? marks(pattern(5, b, cx, cy, c, skin, r)) : pattern(d.pattern, b, cx, cy, c, skin, r)}${marks(texture(coat, b, cx, cy, c, r))}</g>${ear.front ? ears : ''}${face}${paws}${hat}</g></g>${pil.front}<g transform="translate(${dx} ${f(dy)})">${legs('front')}</g>`
+        + `</svg>`;
     }
     const eyeTop = fy + (Math.min(...E.e.map(q => q.y - q.z)) + stalkY) * fs - 16, face0 = E.stalk ? eyeTop : fy - 80, size = E.stalk ? fy + 52 * fs - eyeTop : 148; // (the face crop takes in eyes on stalks)
     const vb = crop ? [fx - size / 2, face0, size, size] : [0, 0, 320, 300];
     return `<svg viewBox="${vb.map(f).join(' ')}" class="pet-mon" aria-hidden="true">`
-      + (crop ? '' : `<ellipse class="shadow" cx="${cx}" cy="${G + 1}" rx="${f(b.rx * .95)}" ry="8"/>`)
-      + `<g class="lean"><g class="sq">` + legs('back') + `<g class="br">` + BACKS[d.back].d(b, cx, cy, c, p) + (ear.front ? '' : ears) + arms + stalk
-      + `<clipPath id="${id}"><path d="${body}"/></clipPath><path d="${body}" fill="${c.shade}"/><g clip-path="url(#${id})"><path d="${edge(outline(b, cx - b.rx * .09, cy - b.ry * .11, .95), .9)}" fill="${c.base}"/>${pattern(d.pattern, b, cx, cy, c, coat, r)}${texture(coat, b, cx, cy, c, r)}</g>`
-      + (ear.front ? ears : '') + face + paws + hat + `</g>` + legs('front') + `</g></g></svg>`;
+      + (crop ? '' : `<ellipse class="shadow" cx="${cx}" cy="${G + 1}" rx="${f(b.rx * .95 * (1 + sq * .6) * (1 - Math.min(.45, up / 90)))}" ry="${f(8 * (1 - Math.min(.45, up / 90)))}"/>`)
+      + legs('back') + `<g class="br">` + behind + (ear.front ? '' : ears) + arms + stalk
+      + `<clipPath id="${id}"><path d="${body}"/></clipPath><path d="${body}" fill="${c.shade}"/><g clip-path="url(#${id})"><path d="${skin.edge(outline(b, cx - b.rx * .09, cy - b.ry * .11, .95), 0, .9)}" fill="${c.base}"/>${d.pattern === 3 ? xy(pattern(3, b, cx, cy, c, skin, r)) : d.pattern === 5 ? marks(pattern(5, b, cx, cy, c, skin, r)) : pattern(d.pattern, b, cx, cy, c, skin, r)}${marks(texture(coat, b, cx, cy, c, r))}</g>`
+      + (ear.front ? ears : '') + face + paws + hat + `</g>` + legs('front') + `</svg>`;
   }
   const KEYS = 'seed body coat color pattern eyes mouth nose ears arms legs back mood mask acc'.split(' ');
   const POOL = {
@@ -2611,7 +2637,7 @@
   };
   const dna = id => Object.fromEntries(POOL[id].split(' ').map((v, i) => [KEYS[i], v === '-' ? null : +v]));
   const colorOf = id => { const d = dna(id); return d.acc == null ? COLORS[d.color] : tone([...RAW[d.color].slice(0, 4), d.acc]); };
-  root.Monsters = { POOL, draw, colorOf };
+  root.Monsters = { POOL, draw, colorOf, dna };
 })(globalThis);
 </script>
 <script>
@@ -6923,14 +6949,23 @@ const HATS = [
 const PET_LV = [0, 0, 3, 8, 15, 25, 40, 60, 85, 115, 150]; // the xp each level starts at; past 10, every 40 more
 const lvStart = l => (l < PET_LV.length ? PET_LV[l] : 150 + (l - 10) * 40);
 const petLevel = xp => { let l = 1; while (xp >= lvStart(l + 1)) l++; return l; };
-const HATS_SVG = HATS.map(h => `<g class="hat hat-${h.id}" transform="${h.at}"><g class="hat-in">${h.art}</g></g>`).join('');
+const hatSVG = id => { const h = HATS.find(x => x.id === id); return h ? `<g transform="${h.at}">${h.art}</g>` : ''; };
 const EGG_EDGE = 'M27 70L40 64L46 72L54 63L62 71L70 62L78 70L93.4 66';
-const EGG_SVG = `<svg class="pet-mon egg" viewBox="0 0 120 120" aria-hidden="true"><ellipse class="shadow" cx="60" cy="108" rx="28" ry="4"/><g class="lean"><g class="sq"><g class="br">
-<path class="shell-full" d="M60 22C80 22 94 54 94 77C94 96 79 107 60 107C41 107 26 96 26 77C26 54 40 22 60 22Z" fill="#fff4e0" stroke="#e8d2aa" stroke-width="1.6"/>
-<g class="shell-bot"><path d="${EGG_EDGE}C94 70 94 74 94 77C94 96 79 107 60 107C41 107 26 96 26 77C26 74 26.4 72 27 70Z" fill="#fff4e0"/><ellipse cx="72" cy="85" rx="8" ry="6" fill="#a99bf5" opacity=".85"/><ellipse cx="47" cy="92" rx="5" ry="4" fill="#2cc5b7" opacity=".8"/></g>
-<g class="shell-top"><path d="${EGG_EDGE}C91.5 45 78 22 60 22C42 22 28.5 45 27 70Z" fill="#fff4e0"/><ellipse cx="48" cy="47" rx="5" ry="6.5" fill="#2cc5b7" opacity=".8"/><ellipse cx="71" cy="39" rx="4" ry="5" fill="#ff9ec4" opacity=".9"/><ellipse cx="44" cy="34" rx="5" ry="2.6" transform="rotate(-35 44 34)" fill="#fff" opacity=".8"/></g>
-<path class="crack" d="${EGG_EDGE}" fill="none" stroke="#c9a27a" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" pathLength="1" stroke-dasharray="1" stroke-dashoffset="1"/>
-</g></g></g></svg>`;
+// one drawing of the egg: t tilt in degrees (it rocks on its base), q squash, crack 0..3, open 0..4 (the shell coming off)
+function eggSVG({ t = 0, q = 0, crack = 0, open = 0 } = {}) {
+  const n = v => Math.round(v * 10) / 10, turn = (x, y, a, cx, cy) => { const k = a / 57.3; return [cx + (x - cx) * Math.cos(k) - (y - cy) * Math.sin(k), cy + (x - cx) * Math.sin(k) + (y - cy) * Math.cos(k)]; };
+  const part = (html, move = (x, y) => [x, y]) => {
+    const to = (x, y) => { const [a, b] = move(+x, +y); return turn(60 + (a - 60) * (1 + q * .8), 107 + (b - 107) * (1 - q), t, 60, 107).map(n); };
+    return html.replace(/ d="([^"]+)"/g, (_, d) => ` d="${d.replace(/(-?[\d.]+) (-?[\d.]+)/g, (_, x, y) => to(x, y).join(' '))}"`).replace(/cx="([\d.]+)" cy="([\d.]+)"/g, (_, x, y) => { const [X, Y] = to(x, y); return `cx="${X}" cy="${Y}"`; });
+  };
+  const line = EGG_EDGE.slice(1).split('L'), top = `<path d="${EGG_EDGE}C91.5 45 78 22 60 22C42 22 28.5 45 27 70Z" fill="#fff4e0"/><ellipse cx="48" cy="47" rx="5" ry="6.5" fill="#2cc5b7" opacity=".8"/><ellipse cx="71" cy="39" rx="4" ry="5" fill="#ff9ec4" opacity=".9"/><ellipse cx="43" cy="35" rx="3.4" ry="3" fill="#fff" opacity=".8"/>`;
+  const bot = `<path d="${EGG_EDGE}C94 70 94 74 94 77C94 96 79 107 60 107C41 107 26 96 26 77C26 74 26.4 72 27 70Z" fill="#fff4e0"/><ellipse cx="72" cy="85" rx="8" ry="6" fill="#a99bf5" opacity=".85"/><ellipse cx="47" cy="92" rx="5" ry="4" fill="#2cc5b7" opacity=".8"/>`;
+  return `<svg class="pet-mon egg" viewBox="0 0 120 120" aria-hidden="true">${open < 4 ? `<ellipse class="shadow" cx="60" cy="108" rx="28" ry="4"/>` : ''}<g class="br">`
+    + (open ? '' : part(`<path class="shell-full" d="M60 22C80 22 94 54 94 77C94 96 79 107 60 107C41 107 26 96 26 77C26 54 40 22 60 22Z" fill="#fff4e0" stroke="#e8d2aa" stroke-width="1.6"/>`))
+    + (open < 4 ? part(bot, (x, y) => [60 + (x - 60) * (1 + open * .05), 107 + (y - 107) * (1 - open * .17)]) : '')
+    + (open < 4 ? part(top, (x, y) => { const [a, b] = turn(x, y, -16 * open, 60, 66); return [a - 9 * open, b - [0, 20, 36, 46][open]]; }) : '')
+    + (crack && !open ? part(`<path d="M${line.slice(0, [0, 3, 6, 8][crack]).join('L')}" fill="none" stroke="#c9a27a" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>`) : '') + '</g></svg>';
+}
 const svgEl = html => { const t = document.createElement('template'); t.innerHTML = html; return t.content.firstElementChild; };
 
 const doneIds = () => lists().flatMap(c => c.tasks.filter(t => t.done).map(t => t.id));
@@ -6967,92 +7002,191 @@ const petSad = () => !!pet.born && (pet.belly < 25 || pet.mood < 15);
 const pick = a => a[Math.floor(Math.random() * a.length)];
 const centerOf = el => { const r = el.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; };
 
-// a drawn monster: its eyes follow a point, its mouth opens (o: 0 shut … 1 wide)
-function rig(svg, face) {
-  return { svg, face, eyes: [...svg.querySelectorAll('.eye')].map(e => ({ e, lk: e.querySelector('.look'), max: +e.dataset.max, x: 0, y: 0 })), mouth: svg.querySelector('.mouth'), o: 0, chew: false };
+// ---------- animation language ----------
+// Frame by frame, like drawn animation: a move is a strip of drawings, each held for a while and then replaced by the next one.
+// Nothing in the monster's world is tweened, scaled or rotated by the browser: a squash, a wave or a full cheek is a new drawing
+// (Monsters.draw with a `pose`; props get a new place and size per drawing). Time is 24 frames a second; a style says how many
+// frames one drawing stays: on ones (nervous, fast), twos (lively), threes (lazy), fours (heavy).
+// A strip is [[exposures, pose], ...]; a pose is what Monsters.draw knows plus `lid` (bq / bh / bc). `amp` = how far it goes.
+const FRAME = 1000 / 24;
+let petSlow = 1, petStyle = ''; // (the playground slows time down and tries other styles)
+const rep = (n, ...strip) => Array.from({ length: n }, () => strip).flat();
+const MOVES = { // shared by every style unless it has its own
+  no: [[1, { b: -9, e: 6 }], [1, { b: -12, e: 9 }], [1, { b: 8, e: -9 }], [1, { b: 11, e: -6 }], [1, { b: -7, e: 5 }], [1, { b: 4 }]],
+  head: [[1, { q: -.16, up: 12, e: 8 }], [1, { q: -.08, up: 21 }], [1, { q: -.12, up: 9, e: -8, a: [14, 14] }], [1, { q: .15, e: 9 }], [1, { q: .06 }], [1, { q: -.03 }]],
+  gape: [[1, { m: 'o1', q: .03 }], [1, { m: 'o2', q: -.02 }], [1, { m: 'o3', q: -.05, e: 4 }]],
+  wake: [[2, { q: .06, lid: 'bc' }], [2, { q: -.06, lid: 'bc', m: 'o1', a: [20, 20] }], [4, { q: -.12, lid: 'bc', m: 'o3', a: [40, 40], e: 8 }], [1, { q: -.04, lid: 'bh', m: 'o1' }], [1, { q: .08, lid: 'bh' }], [1, { q: -.03 }]],
+  settle: [[1, { q: .2, e: 8 }], [1, { q: .1 }], [1, { q: -.04 }], [1, { q: .02 }]], // (sitting down, getting up: the change hides in the squash)
+  born: [[2, { q: .42 }], [1, { q: .3 }], [1, { q: -.2, up: 16, e: 14 }], [2, { q: -.12, up: 27, a: [30, 30] }], [1, { q: -.16, up: 10, e: -12, a: [40, 40] }], [1, { q: .22, e: 12 }], [1, { q: .1 }], [1, { q: -.05 }], [1, { q: .02 }]],
+  hat: [[1, { hat: 46 }], [1, { hat: 24 }], [1, { hat: 6 }], [1, { q: .12, e: 8 }], [1, { q: .05, hat: 4 }], [1, { q: -.03 }]],
+  sad: [[8, {}], [2, { q: .015 }], [2, { q: .03, e: 3 }], [6, { q: .04, e: 5 }], [2, { q: .02, e: 2 }]],
+  sleep: [[6, {}], [3, { q: -.015 }], [3, { q: -.03 }], [5, { q: -.04 }], [3, { q: -.025 }], [3, { q: -.01 }]],
+};
+const n1 = { m: 'n1', ck: 9 }, n2 = { m: 'n2', ck: 13 }, l1 = { m: '-n1', ck: -9 }, l2 = { m: '-n2', ck: -13 };
+const STYLES = {
+  // full stop, then a clean pose: the body stays put and the mouth does the work
+  pop: { name: 'Поза', on: 2, amp: 1,
+    idle: [[14, {}], [1, { q: .04 }], [10, { q: .025, a: [0, -10] }], [1, { q: -.03, a: [4, 8] }], [12, { a: [6, 12] }], [1, { q: .04, b: 3 }], [12, { b: 5, e: 4 }], [1, { q: .03, b: 2 }]],
+    chew: [[1, { m: 'gulp', q: .06 }], [2, n1], [1, n2], [2, n1], [1, n2], [1, { m: 'o1' }], [2, l1], [1, l2], [2, l1], [1, { m: 'gulp', q: .06 }], [1, { m: 'gulp', q: -.04 }], [3, { m: 'lick' }]],
+    boing: [[2, { q: .2, e: 7 }], [1, { q: -.2, up: 14, e: 12, a: [20, 20] }], [4, { q: -.06, up: 24, a: [34, 34] }], [1, { q: .2, e: 12 }], [1, { q: .07 }], [1, { q: -.03 }]] },
+  // never quite still: every landing starts the next bounce
+  spring: { name: 'Пружинка', on: 2, amp: 1.15,
+    idle: [...rep(2, [2, {}], [1, { q: .04, a: [-7, -7] }], [2, { q: .07, a: [-15, -15], e: 4 }], [1, { q: .02, a: [-8, -8] }], [2, { q: -.04, a: [2, 2], e: -4 }]), [12, {}], [1, { q: .1, a: [-16, -16], e: 5 }], [1, { q: -.1, up: 6, e: 8 }], [1, { q: -.05, up: 9 }], [1, { q: .1, e: 8, a: [-10, -10] }], [1, { q: -.03 }], [8, {}]],
+    chew: [[1, { m: 'gulp', q: .08 }], ...rep(2, [1, { ...n1, q: -.04, up: 3, b: 4 }], [1, { ...n2, q: .06, b: 6 }], [1, { ...l1, q: -.04, up: 3, b: -4 }], [1, { ...l2, q: .06, b: -6 }]), [1, { m: 'o1', q: -.05 }], [1, { m: 'gulp', q: .1 }], [1, { m: 'gulp', q: -.09, up: 7, e: 9 }], [1, { q: .06, m: 'lick' }], [2, { m: 'lick' }]],
+    boing: [[1, { q: .22, e: 6, a: [-18, -18] }], [1, { q: -.24, up: 16, e: 14 }], [1, { q: -.1, up: 30, a: [30, 30] }], [1, { q: -.04, up: 32, a: [36, 36] }], [1, { q: -.16, up: 14, e: -12 }], [1, { q: .22, e: 14 }], [1, { q: -.12, up: 9 }], [1, { q: .12, e: 8 }], [1, { q: -.05 }], [1, { q: .03 }]] },
+  // hips first, half-closed eyes, no hurry; keeps the snack in one cheek
+  swag: { name: 'Вальяжный', on: 3, amp: 1,
+    idle: [[4, { b: 5, e: -3 }], [1, { b: 2, q: .03 }], [1, { b: -2, q: .035 }], [4, { b: -5, e: 3, a: [6, -4] }], [1, { b: -2, q: .03 }], [1, { b: 2, q: .035 }], [5, { b: 6, e: -4, lid: 'bq' }], [1, { b: 2, q: .03 }], [1, { b: -2, q: .03 }], [4, { b: -5, e: 3, a: [6, -4] }], [1, { b: 0, q: .035 }]],
+    chew: [[1, { m: 'gulp', q: .05 }], [2, { ...n1, b: 4, lid: 'bq' }], [1, { ...n2, b: 6, lid: 'bh' }], [2, { ...n1, b: 5, lid: 'bh' }], [1, { ...n2, b: 6, lid: 'bh' }], [1, { ...n1, b: 3, lid: 'bq' }], [1, { m: 'gulp', q: .05, b: -2 }], [3, { m: 'lick', b: -6, e: 4, lid: 'bq' }]],
+    boing: [[1, { q: .1, b: -9, e: 6 }], [1, { q: .14, b: -13, e: 9 }], [1, { q: -.12, b: 8, up: 9, e: -9, a: [20, 20] }], [3, { q: -.02, b: 15, e: -4, a: [10, 26], lid: 'bq' }], [1, { q: .07, b: 7 }], [1, { b: -3 }]] },
+  // weight: slow to start, lands hard, chews with the whole body
+  heavy: { name: 'Увалень', on: 4, amp: 1,
+    idle: [[4, {}], [1, { q: .015 }], [3, { q: .035, e: 3 }], [1, { q: .015, e: 2 }], [3, { q: -.02, e: -2 }], [1, { q: -.01, b: -2 }], [3, { b: -4, q: .02 }], [1, { b: -2, q: .01 }]],
+    chew: [[1, { m: 'gulp', q: .08 }], [1, { ...n2, q: .04, b: 3 }], [1, { m: 'o1', q: -.03 }], [1, { ...l2, q: .05, b: -3 }], [1, { m: 'o1', q: -.03 }], [1, { ...n2, q: .05, b: 3 }], [1, { m: 'gulp', q: .1, fat: .6 }], [2, { m: 'lick', q: -.02 }]],
+    boing: [[1, { q: .1 }], [1, { q: .2, a: [-10, -10] }], [1, { q: -.13, up: 11, e: 10, a: [16, 16] }], [1, { q: .27, e: 16 }], [1, { q: .15, e: 6 }], [1, { q: .04 }]] },
+  // all nerves: the line itself trembles, it nibbles like a hamster and jumps before it looks
+  twitch: { name: 'Дрожалка', on: 1, amp: .9, boil: 1,
+    idle: [[18, {}], [6, { q: .02 }], [6, {}], [18, { q: .02, e: 3 }], ...rep(2, [2, { b: 2, q: -.02 }], [2, { b: -2, q: -.02 }]), [20, {}], [4, { q: -.05, e: -6, a: [6, 6] }], [22, { q: -.04, e: -8, a: [8, 8] }], [4, { q: .03 }]],
+    chew: [[2, { m: 'gulp', q: .05 }], ...rep(4, [2, { m: 'n1', ck: 7 }], [2, { m: 'gulp', ck: 9, q: .015 }]), ...rep(3, [2, { m: '-n1', ck: -7 }], [2, { m: 'gulp', ck: -9, q: .015 }]), [2, { m: 'gulp', q: .07 }], [3, { m: 'gulp', q: -.06, e: -8 }], [6, { m: 'lick' }]],
+    boing: [[2, { q: -.24, up: 18, e: -14, a: [40, 40] }], ...rep(2, [2, { q: -.12, up: 28, b: 4, a: [46, 40], e: -10 }], [2, { q: -.12, up: 28, b: -4, a: [40, 46], e: -10 }]), [2, { q: -.14, up: 12 }], [2, { q: .2, e: 12 }], ...rep(2, [2, { q: .05, b: 3 }], [2, { q: .05, b: -3 }]), [2, { q: .02 }]] },
+  // no bones: whatever starts keeps wobbling, and a swallowed snack travels down
+  jelly: { name: 'Желе', on: 2, amp: 1.1,
+    idle: [[3, {}], [2, { q: .03, b: 2 }], [2, { q: .05, b: 4 }], [2, { q: .02, b: 5 }], [2, { q: -.02, b: 3 }], [2, { q: -.04 }], [2, { q: -.02, b: -3 }], [2, { q: .02, b: -5 }], [2, { q: .05, b: -4 }], [2, { q: .02, b: -2 }]],
+    chew: [[1, { m: 'gulp', q: .1 }], [1, { ...n1, q: -.06, b: 3 }], [1, { ...n2, q: .05, b: -2 }], [1, { ...n1, q: -.04, b: 3 }], [1, { ...n2, q: .03 }], [1, { ...l1, q: -.05, b: -3 }], [1, { ...l2, q: .05, b: 2 }], [1, { ...l1, q: -.03, b: -2 }], [1, { m: 'gulp', q: -.08, ck: 4 }], [1, { m: 'gulp', q: -.03, fat: .8 }], [1, { m: 'gulp', q: .08, fat: 1.8 }], [1, { m: 'lick', q: -.05, fat: .8 }], [1, { m: 'lick', q: .03 }], [1, { m: 'lick', q: -.02 }]],
+    boing: [[1, { q: .26 }], [1, { q: -.24, up: 12, b: 5 }], [1, { q: -.12, up: 20, b: -4 }], [1, { q: .24, b: 4 }], [1, { q: -.15, b: -5 }], [1, { q: .13, b: 5 }], [1, { q: -.1, b: -4 }], [1, { q: .08, b: 3 }], [1, { q: -.05, b: -2 }], [1, { q: .03, b: 1 }], [1, { q: -.015 }]] },
+};
+// a monster's style comes from what it is made of and its character, so it never changes
+function styleOf(id) {
+  const d = Monsters.dna(id);
+  return d.coat === 7 ? 'jelly' : d.coat === 6 ? 'twitch' : d.coat === 1 && d.mood !== 5 ? 'heavy' : d.mood === 5 ? 'spring' : d.mood === 0 || d.mood === 6 ? 'swag' : 'pop';
 }
-// one drawing per state. A hungry one looks sad until something nice happens: food in sight, a stroke, a game
+const EGG_MOVE = { on: 2, amp: 1, idle: [[34, {}], [1, { t: -3 }], [2, { t: -5 }], [1, { t: 1 }], [2, { t: 5 }], [1, { t: -2 }], [1, { t: -3 }]] };
+const styleNow = () => (pet.born ? STYLES[petStyle || styleOf(pet.mon)] : EGG_MOVE);
+const stripOf = name => styleNow()[name] || MOVES[name];
+
+// a drawn monster (or the egg). What it does now (`act`), or its idle drawing, plus gaze, mouth and lean make the next drawing.
+// One drawing set per state: a hungry one looks sad until something nice happens: food in sight, a stroke, a game
+const rig = (svg, face, state) => ({ svg, face, state, act: null, idle: {}, m: 0, look: [0, 0], lean: 0, fat: 0, boil: 1, chew: false, key: '', at: 0 });
 function petState(r) {
   if (petAsleep()) return 'sleep';
   if (!petSad()) return 'happy';
   if (r && (r.chew || r.svg.classList.contains('joy') || (!r.face && (pdrag || feeding || petting)))) r.cheer = performance.now() + (r.face ? 0 : 2500); // (it doesn't sit down again at once)
   return r?.cheer > performance.now() ? 'happy' : 'sad';
 }
-function drawPet(state, face) {
-  const svg = svgEl(pet.born ? Monsters.draw(pet.mon, { state, crop: face, hats: face ? '' : HATS_SVG }) : EGG_SVG);
-  svg.dataset.state = pet.born ? state : 'egg';
-  return svg;
+const drawPet = (state, face, pose) => (pet.born ? Monsters.draw(pet.mon, { state, crop: face, hats: face ? '' : hatSVG(pet.hat), pose }) : eggSVG(pose));
+function newMon(face) {
+  const state = pet.born ? petState() : 'egg', r = rig(svgEl(drawPet(state, face)), face, state);
+  r.svg.classList.toggle('sleep', state === 'sleep');
+  paintMon(r);
+  return r;
 }
-function restate(r) {
-  const state = petState(r), old = r.svg;
-  if (!pet.born || old.dataset.state === state || old.dataset.state === 'egg') return;
-  const svg = drawPet(state, r.face);
-  svg.setAttribute('class', old.getAttribute('class'));
-  svg.classList.toggle('sleep', state === 'sleep');
-  if (old.dataset.hat) svg.dataset.hat = old.dataset.hat;
-  old.before(svg); // (the old drawing fades out on top of the new one)
-  if (r.face || reduceMotion) old.remove(); else old.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 160, easing: 'ease-out', fill: 'forwards' }).finished.then(() => old.remove(), () => old.remove());
-  const eyes = r.eyes;
-  Object.assign(r, rig(svg, r.face), { chew: r.chew });
-  r.eyes.forEach((e, i) => { if (eyes[i]) { e.x = eyes[i].x; e.y = eyes[i].y; e.lk.setAttribute('transform', `translate(${e.x.toFixed(2)} ${e.y.toFixed(2)})`); } }); // (they keep looking where they looked)
+function paintMon(r) {
+  const s = styleNow(), a = r.act || r.idle, k = reduceMotion ? 0 : s.amp, on = v => (v || 0) * k;
+  let pose;
+  if (r.state === 'egg') pose = reduceMotion ? {} : a;
+  else pose = {
+    q: on(a.q), up: on(a.up), b: on(a.b) + r.lean, e: on(a.e), a: (a.a || [0, 0]).map(on), ck: a.ck || 0, fat: Math.max(r.fat, a.fat || 0), hat: on(a.hat),
+    m: a.m || ['', 'o1', 'o2', 'o3'][r.m], look: r.look, boil: s.boil && !reduceMotion && !r.face ? r.boil : 0,
+  };
+  const key = JSON.stringify([r.state, pose, pet.mon, r.face || pet.hat]);
+  if (key === r.key) return;
+  r.key = key;
+  r.at = performance.now();
+  const html = drawPet(r.state, r.face, pose);
+  r.svg.dataset.lid = a.lid || '';
+  r.svg.innerHTML = html.slice(html.indexOf('>') + 1, -6);
+  if (r.face) r.svg.querySelector('.shadow')?.remove();
 }
-function setMouth(r, o) {
-  r.o = o;
-  const g = r.mouth;
-  if (!g) return;
-  const hole = g.querySelector('.hole'), band = g.querySelector('.band'); // (only the happy drawing opens its mouth)
-  if (band) band.setAttribute('transform', `scale(${(1 - .08 * o).toFixed(3)} ${(1 + .8 * o).toFixed(3)})`);
-  if (hole) hole.setAttribute('d', o < .02 ? '' : `M-23 0Q0 21 23 0Q${(10 + 12 * o).toFixed(1)} ${(21 + 40 * o).toFixed(1)} 0 ${(10.5 + 24 * o).toFixed(1)}Q${(-10 - 12 * o).toFixed(1)} ${(21 + 40 * o).toFixed(1)} -23 0Z`);
-  g.querySelector('.tongue')?.setAttribute('transform', `translate(0 ${(19 * o).toFixed(1)})`); // (it rides on the lower lip)
-}
-function chompSeq(r, seq, step) {
-  return new Promise(res => {
-    let i = 0;
-    r.chew = true;
-    restate(r);
-    const go = () => { setMouth(r, seq[i]); if (++i < seq.length) setTimeout(go, step); else { r.chew = false; if (r.face) restate(r); res(); } };
-    go();
+// plays a strip once (a new one takes over at any moment); `keep` holds the last drawing. Timers, so it also ends in a hidden tab
+function play(r, strip, keep) {
+  if (typeof strip === 'string') strip = stripOf(strip);
+  r.stop?.();
+  return new Promise(done => {
+    let i = 0, timer = 0;
+    const on = styleNow().on;
+    r.stop = () => { clearTimeout(timer); r.stop = null; done(); };
+    (function next() {
+      if (i === strip.length) { if (!keep) { r.act = null; paintMon(r); } return r.stop(); }
+      r.act = strip[i++][1];
+      r.boil = r.boil % 3 + 1;
+      paintMon(r);
+      timer = setTimeout(next, strip[i - 1][0] * on * FRAME * petSlow);
+    })();
   });
 }
+const free = r => { r.stop?.(); r.act = null; paintMon(r); };
+function restate(r) {
+  const state = petState(r);
+  if (!pet.born || r.state === 'egg' || r.state === state) return;
+  r.state = state;
+  r.idle = {};
+  r.svg.classList.toggle('sleep', state === 'sleep');
+  if (r.face || r.act) paintMon(r); else play(r, 'settle');
+}
+// the resting loop of the one in the house
+let idleAt = 0, idleT = 0;
+function idle() {
+  clearTimeout(idleT);
+  if (!petDlg.open) return;
+  let n = 4;
+  if (petMon && !petMon.act && !document.hidden && !reduceMotion) {
+    const strip = stripOf(petMon.state === 'sad' || petMon.state === 'sleep' ? petMon.state : 'idle'), s = strip[idleAt++ % strip.length], on = petMon.state === 'sleep' || petMon.state === 'sad' ? 3 : styleNow().on;
+    petMon.idle = s[1];
+    petMon.boil = petMon.boil % 3 + 1;
+    paintMon(petMon);
+    n = s[0] * on;
+    if (n > 6 && styleNow().boil && petMon.state === 'happy') { // (a held pose still trembles)
+      for (let k = 6; k < n; k += 6) setTimeout(() => { if (petMon && !petMon.act) { petMon.boil = petMon.boil % 3 + 1; paintMon(petMon); } }, k * FRAME * petSlow);
+    }
+  }
+  idleT = setTimeout(idle, n * FRAME * petSlow);
+}
+
+// props are strips too: `draw(i)` makes drawing i of n, each kept for `on` frames
+const flip = (n, draw, on = 2) => new Promise(done => { let i = 0; (function next() { if (i === n) return done(); draw(i++); setTimeout(next, on * FRAME * petSlow); })(); });
+const put = (el, x, y) => { el.style.left = `${Math.round(x)}px`; el.style.top = `${Math.round(y)}px`; };
+// a snack at a place and size (its centre)
+function putFood(el, x, y, size) { el.at = { x, y }; el.innerHTML = foodSVG(el.food, Math.round(size)); put(el, x - size / 2, y - size / 2); }
+// a snack flies: drawn on ones, slow out of the hand and fast at the end, over an arc
+function flyFood(el, to, { n = 8, arc = 0, size = 34, end = 12 } = {}) {
+  const a = el.at;
+  return flip(n, i => { const k = ((i + 1) / n) ** 1.5; putFood(el, a.x + (to.x - a.x) * k, a.y + (to.y - a.y) * k - arc * 4 * k * (1 - k), k < .7 ? size : size + (end - size) * (k - .7) / .3); }, 1);
+}
+
+// the pupils are drawn where it looks: nine directions, near or far, with one drawing in between on a long way
 let wand = { x: 0, y: 0 };
 function lookAt(r, tgt) {
-  for (const e of r.eyes) {
-    let tx = wand.x * e.max, ty = wand.y * e.max;
-    if (tgt) {
-      const c = centerOf(e.e), dx = tgt.x - c.x, dy = tgt.y - c.y, d = Math.hypot(dx, dy) || 1, k = Math.min(1, d / 150) * e.max / d;
-      tx = dx * k; ty = dy * k;
-    }
-    e.x += (tx - e.x) * .2; e.y += (ty - e.y) * .2;
-    e.lk.setAttribute('transform', `translate(${e.x.toFixed(2)} ${e.y.toFixed(2)})`);
-  }
+  const eye = r.svg.querySelector('.eye');
+  if (!eye) return;
+  let x = wand.x, y = wand.y;
+  if (tgt) { const c = centerOf(eye), dx = tgt.x - c.x, dy = tgt.y - c.y, d = Math.hypot(dx, dy) || 1, k = Math.min(1, d / 150) / d; x = dx * k; y = dy * k; }
+  const half = v => Math.round(v * 2) / 2, [ox, oy] = r.look;
+  x = half(x); y = half(y);
+  if (Math.hypot(x - half(ox), y - half(oy)) < .4 && Math.hypot(x - ox, y - oy) < .3) return;
+  r.look = Math.hypot(x - ox, y - oy) > .8 ? [(ox + x) / 2, (oy + y) / 2] : [x, y];
+  if (r.face) paintMon(r); // (the house draws it with the rest)
 }
 
 // the face in the top bar, with the number of snacks waiting
 const petBtn = document.getElementById('open-pet'), petCnt = document.getElementById('pet-cnt');
 let petFace = null, inFlight = 0;
 function mountFace() {
-  const svg = drawPet(petState(), true);
-  svg.querySelector('.shadow')?.remove();
-  if (!pet.born) svg.setAttribute('viewBox', '16 18 88 88');
+  petFace?.stop?.();
+  petFace = newMon(true);
+  if (!pet.born) petFace.svg.setAttribute('viewBox', '16 18 88 88');
   petBtn.querySelector('.pet-mon')?.remove();
-  petBtn.prepend(svg);
+  petBtn.prepend(petFace.svg);
   petBtn.classList.toggle('egg', !pet.born);
   petBtn.style.background = pet.born ? Monsters.colorOf(pet.mon).bg : '';
-  petFace = rig(svg, true);
-  faceMood();
 }
-function faceMood() {
-  restate(petFace);
-  petFace.svg.classList.toggle('sleep', petAsleep());
-  setMouth(petFace, 0);
-}
+const faceMood = () => restate(petFace);
 function petCount(bump) {
   const n = Math.max(0, pet.pantry.length - inFlight);
   petCnt.textContent = n;
   petCnt.hidden = !n;
   petBtn.setAttribute('aria-label', `${pet.name || 'Your monster'}${n ? ` (${plural(n, 'snack')} waiting)` : ''}`);
   petBtn.title = petBtn.getAttribute('aria-label');
-  if (bump && n && !reduceMotion) petCnt.animate([{ transform: 'scale(.4)' }, { transform: 'scale(1.25)', offset: .55 }, { transform: 'none' }], { duration: 420, easing: 'ease-out' });
+  if (bump && n && !reduceMotion) flip(4, i => { petCnt.style.fontSize = ['7px', '14px', '12px', ''][i]; });
 }
 
 // eyes follow the pointer anywhere on the page; the loop runs only while something moves
@@ -7062,10 +7196,14 @@ function petWake(ms = 1600) {
   awakeTill = Math.max(awakeTill, performance.now() + ms);
   if (!loopOn && !document.hidden) { loopOn = true; requestAnimationFrame(petTick); }
 }
+let petF = 0;
 function petTick(t) {
-  const live = t - ptrAt < 2500 ? ptr : null;
-  if (petFace && !petFace.svg.classList.contains('sleep')) lookAt(petFace, live);
-  if (petDlg.open) houseTick(t, live);
+  const n = Math.floor(t / FRAME / petSlow), live = t - ptrAt < 2500 ? ptr : null;
+  if (n !== petF) { // (a new frame: 24 a second, whatever the screen does)
+    petF = n;
+    if (petFace && n % 2 === 0 && !petFace.svg.classList.contains('sleep')) lookAt(petFace, live);
+    if (petDlg.open) houseFrame(t, live, n);
+  }
   if (t < awakeTill || petDlg.open) requestAnimationFrame(petTick);
   else loopOn = false;
 }
@@ -7114,6 +7252,7 @@ function petSync() {
   if (fresh.length) queueMicrotask(() => petFly(fresh)); // after the board's own FLIP has measured
   else petCount();
 }
+const nibble = () => stripOf('chew').slice(0, Math.ceil(stripOf('chew').length * .55)).concat([[1, { m: 'gulp', q: .08 }], [1, { q: -.04 }]]); // (one cheek and down)
 function petFly(snacks) {
   if (reduceMotion || document.hidden || !petBtn.getClientRects().length) return petCount(true);
   const from = lastPress && Date.now() - lastPress.t < 3000 ? lastPress : { x: innerWidth / 2, y: innerHeight / 2 };
@@ -7121,22 +7260,29 @@ function petFly(snacks) {
   inFlight += snacks.length;
   petCount();
   const launch = s => {
-    const to = centerOf(petBtn), el = document.createElement('div');
-    el.className = 'pet-fly';
-    el.innerHTML = foodSVG(s.food, 30);
-    document.body.appendChild(el);
-    const at = (x, y, k) => `translate(${x - 15}px, ${y - 15}px) scale(${k})`, mx = (from.x + to.x) / 2, my = Math.max(to.y + 30, (from.y + to.y) / 2 - 80);
-    el.animate([
-      { transform: at(from.x, from.y, .3) },
-      { transform: at(from.x, from.y - 34, 1), offset: .18 },
-      { transform: at(mx, my, 1), offset: .55 },
-      { transform: at(to.x, to.y, .35) },
-    ], { duration: 900, easing: 'ease-in-out' }).finished.then(() => {
+    const to = centerOf(petBtn), el = document.createElement('div'), ghost = document.createElement('div');
+    el.className = ghost.className = 'pet-fly';
+    el.food = s.food;
+    document.body.append(ghost, el);
+    const mx = (from.x + to.x) / 2, my = Math.max(to.y + 30, (from.y + to.y) / 2 - 80), n = 22;
+    let was = null;
+    flip(n, i => {
+      if (was) { ghost.innerHTML = foodSVG(s.food, 18); ghost.style.opacity = .4; put(ghost, was.x - 9, was.y - 9); } // (the last place, still in the eye)
+      if (i < 4) return putFood(el, from.x, from.y - [4, 22, 38, 34][i], [16, 28, 36, 30][i]);
+      if (i === n - 5 && !petFace.svg.classList.contains('sleep') && pet.born) play(petFace, 'gape', true);
+      const t = (i - 3) / (n - 4), k = t * t * (3 - 2 * t), y0 = from.y - 34;
+      was = el.at;
+      putFood(el, (1 - k) ** 2 * from.x + 2 * k * (1 - k) * mx + k * k * to.x, (1 - k) ** 2 * y0 + 2 * k * (1 - k) * my + k * k * to.y, t > .8 ? 30 - (t - .8) * 80 : 30);
+    }, 1).then(() => {
       el.remove();
+      ghost.remove();
       inFlight = Math.max(0, inFlight - 1);
       petCount(true);
-      petFace.svg.animate([{ transform: 'none' }, { transform: 'scale(1.18)' }, { transform: 'scale(.94)' }, { transform: 'none' }], { duration: 420, easing: 'ease-out' });
-      if (petFace.mouth && !petFace.svg.classList.contains('sleep')) chompSeq(petFace, [.8, .1, .6, 0], 95);
+      if (!pet.born) return play(petFace, [[1, { q: .16 }], [1, { q: -.1 }], [1, { t: -6 }], [1, { t: 5 }]]);
+      if (petFace.svg.classList.contains('sleep')) return;
+      petFace.chew = true;
+      restate(petFace);
+      play(petFace, nibble()).then(() => { petFace.chew = false; faceMood(); });
     });
   };
   snacks.forEach((s, i) => { const wait = delay + i * 160; if (wait) setTimeout(() => launch(s), wait); else launch(s); });
@@ -7146,16 +7292,16 @@ function petFly(snacks) {
 const $pet = id => document.getElementById(`pet-${id}`);
 const petRoom = $pet('room'), petStage = $pet('stage'), petSnacks = $pet('snacks'), petFeed = $pet('feed'), petWard = $pet('ward');
 const petFx = $pet('fx'), petBub = $pet('bubble'), petBall = $pet('ball'), petName = $pet('name'), petTip = $pet('tip');
-let petMon = null, petAcc = 0, petting = false, petLast = 0, heartAt = 0, lean = 0, leanT = 0, pdrag = null, feeding = false, hatching = false, zzz = 0;
+let petMon = null, petAcc = 0, petting = false, petLast = 0, heartAt = 0, leanT = 0, pdrag = null, feeding = false, hatching = false, zzz = 0;
 // a point on the page → a position inside the dialog (where the effects live)
 const inDlg = (x, y) => { const r = petDlg.getBoundingClientRect(); return { x: x - r.left + petDlg.scrollLeft, y: y - r.top + petDlg.scrollTop }; };
 function mountMon(keepOld) {
+  petMon?.stop?.();
   if (!keepOld) petStage.replaceChildren();
-  const svg = drawPet(petState());
-  svg.dataset.hat = pet.hat;
-  petStage.appendChild(svg);
-  petMon = rig(svg);
-  setMouth(petMon, 0);
+  petMon = newMon();
+  idleAt = 0;
+  petStage.appendChild(petMon.svg);
+  petMon.fat = pet.born && pet.belly >= 96 ? 1 : 0;
   syncSleep();
   renderStats();
 }
@@ -7175,7 +7321,6 @@ function renderStats() {
   $pet('belly').parentElement.parentElement.title = `Belly ${pct(pet.belly)}`;
   $pet('mood').parentElement.parentElement.title = `Mood ${pct(pet.mood)}`;
   $pet('xp').parentElement.parentElement.title = `${pet.xp - lvStart(lv)} of ${lvStart(lv + 1) - lvStart(lv)} snacks to level ${lv + 1}`;
-  petMon?.svg.classList.toggle('full', pet.born && pet.belly >= 96);
 }
 const snackHTML = s => `<button type="button" class="pet-snack${s.urgent ? ' u' : ''}" data-key="${s.id}" title="${esc(s.text || 'Task')} · done ${fmt(new Date(s.at))}">${foodSVG(s.food, 22)}<span>${esc(s.text || 'Task')}</span></button>`;
 function renderPantry(flip) {
@@ -7211,7 +7356,7 @@ function syncSleep() {
   const asleep = petAsleep();
   petRoom.classList.toggle('dark', lightsOff);
   $pet('sw').classList.toggle('off', lightsOff);
-  if (petMon) { restate(petMon); petMon.svg.classList.toggle('sleep', asleep); setMouth(petMon, 0); }
+  if (petMon) restate(petMon);
   faceMood();
   clearInterval(zzz);
   if (asleep && petDlg.open) zzz = setInterval(snore, 850);
@@ -7229,6 +7374,7 @@ petBtn.addEventListener('click', () => {
   ballDraw();
   syncSleep();
   petWake();
+  idle();
   if (!pet.born || petAsleep()) return;
   setTimeout(() => say(petSad() ? (pet.belly < 25 ? "I'm hungry…" : 'play with me?') : pet.pantry.length ? 'snacks?' : pick(['hi!', 'hello!', 'hey you'])), 380);
 });
@@ -7236,8 +7382,9 @@ petDlg.addEventListener('close', () => {
   clearInterval(zzz);
   if (pdrag) { pdrag.fly.remove(); pdrag = null; }
   stopPetting();
-  petBub.classList.remove('on');
+  hush();
   petFx.replaceChildren();
+  if (petMon) free(petMon);
 });
 const fitName = () => { petName.style.width = `${Math.max(4, (petName.value || petName.placeholder).length + 1.5)}ch`; };
 petName.addEventListener('input', () => { pet.name = petName.value.trim(); savePet(); petCount(); fitName(); });
@@ -7246,54 +7393,44 @@ petName.addEventListener('blur', () => { petName.value = pet.name; fitName(); })
 
 // speech bubble, hearts, crumbs, stars, z's
 let bubT = 0;
+const hush = () => { clearTimeout(bubT); petBub.dataset.f = 0; };
 function say(text, ms = 1500) {
   if (!petDlg.open || !petMon) return;
   const r = petMon.svg.querySelector('.br').getBoundingClientRect(), p = inDlg(r.left + r.width / 2, r.top);
   petBub.textContent = text;
   Object.assign(petBub.style, { left: `${p.x}px`, top: `${p.y - 6}px` });
-  petBub.classList.remove('on');
-  void petBub.offsetWidth;
-  petBub.classList.add('on');
-  clearTimeout(bubT);
-  bubT = setTimeout(() => petBub.classList.remove('on'), ms);
+  const f = (n, wait, next) => { petBub.dataset.f = n; clearTimeout(bubT); bubT = setTimeout(next, wait); }, two = 2 * FRAME;
+  if (reduceMotion) return f(3, ms, hush);
+  f(1, two, () => f(2, two, () => f(3, ms, () => f(2, two, () => f(1, two, hush)))));
 }
-function float(html, p, frames, duration) {
+// a little thing in the air: draw(i) gives [html, dx, dy, size] around the point p
+function float(p, n, draw, on) {
   const el = document.createElement('div');
-  el.innerHTML = html;
   petFx.appendChild(el);
-  el.animate(frames.map(([dx, dy, k, o, offset]) => ({ transform: `translate(${p.x + dx}px, ${p.y + dy}px) scale(${k})`, opacity: o, ...(offset != null && { offset }) })), { duration, easing: 'ease-out' }).finished.then(() => el.remove());
+  return flip(n, i => { const [html, dx, dy, size] = draw(i); el.innerHTML = html; put(el, p.x + dx - size / 2, p.y + dy - size / 2); }, on).then(() => el.remove());
 }
-function burst(p, html, n, spread, duration) {
-  for (let i = 0; i < n; i++) {
-    const a = -Math.PI / 2 + (Math.random() * 2 - 1) * spread, v = 30 + Math.random() * 40, dx = Math.cos(a) * v, dy = Math.sin(a) * v;
-    float(html(i), p, [[0, 0, .4, 1], [dx * .6, dy * .9, 1, 1, .45], [dx, dy * .4 + 40, .8, 0]], duration);
+function burst(p, art, count, n, spread, high = 1) {
+  for (let i = 0; i < count; i++) {
+    const a = -Math.PI / 2 + (Math.random() * 2 - 1) * spread, v = 30 + Math.random() * 40, dx = Math.cos(a) * v, dy = Math.sin(a) * v * high;
+    float(p, n, k => { const t = (k + 1) / n, size = t < .2 ? .6 : t > .75 ? .45 : 1; return [art(i, size, k), dx * (1 - (1 - t) ** 2), dy * 2.6 * t * (1 - t) * 1.6 + 38 * t * t, 14 * size]; });
   }
 }
+const POPPED = '<g stroke="#ff7a9a" stroke-width="2.6" stroke-linecap="round"><path d="M12 3V6M12 18V21M3 12H6M18 12H21M5.6 5.6L7.8 7.8M16.2 16.2L18.4 18.4M18.4 5.6L16.2 7.8M7.8 16.2L5.6 18.4"/></g>';
 function heart() {
-  const r = petMon.svg.querySelector('.br').getBoundingClientRect(), p = inDlg(r.left + r.width * (.25 + Math.random() * .5) - 9, r.top + r.height * .25);
-  const dx = (Math.random() * 2 - 1) * 26;
-  float('<svg viewBox="0 0 24 24" width="18" height="18"><path d="M12 21s-7.5-4.6-9.6-9.2C1 8.6 3 5 6.6 5c2.2 0 3.6 1.2 5.4 3c1.8-1.8 3.2-3 5.4-3C21 5 23 8.6 21.6 11.8C19.5 16.4 12 21 12 21z" fill="#ff7a9a"/></svg>',
-    p, [[0, 0, .3, 0], [dx * .4, -18, 1, 1, .25], [dx, -70, .85, 0]], 1150);
+  const r = petMon.svg.querySelector('.br').getBoundingClientRect(), p = inDlg(r.left + r.width * (.25 + Math.random() * .5), r.top + r.height * .25), dx = (Math.random() * 2 - 1) * 26, n = 12;
+  const size = [8, 15, 21, 18];
+  float(p, n, i => { const z = size[i] || 18, t = i / (n - 1); return [`<svg viewBox="0 0 24 24" width="${z}" height="${z}">${i === n - 1 ? POPPED : '<path d="M12 21s-7.5-4.6-9.6-9.2C1 8.6 3 5 6.6 5c2.2 0 3.6 1.2 5.4 3c1.8-1.8 3.2-3 5.4-3C21 5 23 8.6 21.6 11.8C19.5 16.4 12 21 12 21z" fill="#ff7a9a"/>'}</svg>`, dx * t + Math.sin(i * 1.1) * 3, -66 * t, z]; });
 }
-const crumbs = (p, food) => burst(p, () => `<svg width="7" height="7"><circle cx="3.5" cy="3.5" r="3" fill="${CRUMB[food] || '#c98a45'}"/></svg>`, 6, 1.3, 650);
+const crumbs = (p, food) => burst(p, (i, k) => `<svg width="14" height="14" viewBox="0 0 14 14"><circle cx="7" cy="7" r="${(2.4 + i % 3 * .5) * k}" fill="${CRUMB[food] || '#c98a45'}"/></svg>`, 6, 7, 1.5, .25);
 function stars() {
   const c = centerOf(petMon.svg.querySelector('.br'));
-  burst(inDlg(c.x - 7, c.y - 27), i => `<svg width="14" height="14" viewBox="0 0 24 24"><path d="M12 2l2.6 6.6L21 9.3l-5 4.4l1.6 6.8L12 16.9L6.4 20.5L8 13.7L3 9.3l6.4-.7z" fill="${['#ffd36b', '#ff8fa3', '#2cc5b7', '#a99bf5'][i % 4]}"/></svg>`, 10, 2.2, 1000);
+  burst(inDlg(c.x, c.y - 20), (i, k, n) => `<svg width="${14 * k}" height="${14 * k}" viewBox="0 0 24 24"><path d="${n % 4 < 2 ? 'M12 2l2.6 6.6L21 9.3l-5 4.4l1.6 6.8L12 16.9L6.4 20.5L8 13.7L3 9.3l6.4-.7z' : 'M12 5l1.8 5L19 12l-5.2 2L12 19l-1.8-5L5 12l5.2-2z'}" fill="${['#ffd36b', '#ff8fa3', '#2cc5b7', '#a99bf5'][i % 4]}"/></svg>`, 10, 11, 2.2);
 }
 function snore() {
   if (document.hidden || !petMon) return;
   const r = petMon.svg.querySelector('.br').getBoundingClientRect(), p = inDlg(r.right - r.width * .25, r.top + r.height * .2);
-  float('<span class="pet-z">z</span>', p, [[0, 0, .6, 0], [8, -16, 1, 1, .3], [22, -50, 1.3, 0]], 1900);
+  float(p, 12, i => { const z = [8, 11, 14, 16, 17, 18, 19, 19, 20, 20, 21, 12][i]; return [`<span class="pet-z" style="font-size:${z}px">z</span>`, 2 * i + Math.sin(i * .9) * 4, -4.4 * i, z]; }, 4);
 }
-function squash(k = 1) {
-  if (reduceMotion) return;
-  petMon.svg.querySelector('.sq').animate([
-    { transform: 'none' }, { transform: `scale(${1 + .16 * k}, ${1 - .18 * k})`, offset: .2 },
-    { transform: `translateY(${-14 * k}px) scale(${1 - .1 * k}, ${1 + .12 * k})`, offset: .45 },
-    { transform: `scale(${1 + .05 * k}, ${1 - .05 * k})`, offset: .75 }, { transform: 'none' },
-  ], { duration: 680, easing: 'ease-out' });
-}
-const shake = () => petMon.svg.querySelector('.sq').animate([{ transform: 'none' }, { transform: 'rotate(-5deg)' }, { transform: 'rotate(5deg)' }, { transform: 'rotate(-3deg)' }, { transform: 'none' }], { duration: 560 });
 let joyT = 0;
 function joyFor(ms) {
   petMon.svg.classList.add('joy');
@@ -7330,14 +7467,13 @@ petStage.addEventListener('pointerup', e => {
 });
 function poke() {
   if (hatching) return;
-  if (!pet.born) return petMon.svg.querySelector('.sq').animate([{ transform: 'none' }, { transform: 'rotate(-6deg)' }, { transform: 'rotate(6deg)' }, { transform: 'rotate(-3deg)' }, { transform: 'none' }], { duration: 520 });
+  if (!pet.born) return play(petMon, EGG_ROCK);
   if (petAsleep()) return wake();
   const t = performance.now();
   pokes = pokes.filter(p => t - p < 2600).concat(t);
-  if (pokes.length >= 5) { pokes = []; say('okay, okay!'); petMon.svg.querySelector('.sq').animate([{ transform: 'none' }, { transform: 'translateX(-9px) rotate(-4deg)' }, { transform: 'translateX(9px) rotate(4deg)' }, { transform: 'translateX(-6px) rotate(-2deg)' }, { transform: 'translateX(4px)' }, { transform: 'none' }], { duration: 520 }); return; }
+  if (pokes.length >= 5) { pokes = []; say('okay, okay!'); play(petMon, 'no'); return; }
   joyFor(750);
-  squash();
-  chompSeq(petMon, [.6, .3, 0], 120);
+  if (!petMon.chew) play(petMon, 'boing');
   say(pick(['hehe', 'boop!', 'hey!', 'tee-hee', 'that tickles']), 1100);
   pet.mood = Math.min(100, pet.mood + 3);
   savePet();
@@ -7347,21 +7483,31 @@ function wake() {
   lightsOff = false;
   petWoke = Date.now();
   syncSleep();
-  if (!reduceMotion) petMon.svg.querySelector('.sq').animate([{ transform: 'none' }, { transform: 'scale(.92, 1.12)', offset: .4 }, { transform: 'scale(1.04, .96)', offset: .75 }, { transform: 'none' }], { duration: 800, easing: 'ease-out' });
+  play(petMon, 'wake');
   setTimeout(() => say(pick(['morning!', '*yawn*', 'again?'])), 300);
 }
 $pet('sw').addEventListener('click', () => {
   if (!pet.born || hatching) return;
   if (petAsleep()) return wake();
   lightsOff = true;
-  petBub.classList.remove('on');
+  hush();
   stopPetting();
   syncSleep();
 });
 
 // the ball: kick it, it bounces around the room, the monster heads it back
 const ball = { x: 0, y: 290, vx: 0, vy: 0, r: 14, moving: false, rot: 0, cd: 0 }, BALL_FLOOR = 304;
-const ballDraw = () => { petBall.style.transform = `translate(${ball.x - ball.r}px, ${ball.y - ball.r}px) rotate(${ball.rot}deg)`; };
+// one drawing of the ball: turned in steps, flat for a moment on the floor, long when it flies fast
+function ballDraw(q = 0) {
+  const v = Math.hypot(ball.vx, ball.vy), k = q || (ball.moving && v > 7 ? -.16 : 0), along = q ? Math.PI / 2 : Math.atan2(ball.vy, ball.vx), rot = Math.round(ball.rot / 30) * 30 / 57.3;
+  const at = (x, y) => { // turn, then squash along the way it moves
+    const X = x * Math.cos(rot) - y * Math.sin(rot), Y = x * Math.sin(rot) + y * Math.cos(rot), c = Math.cos(along), n = Math.sin(along), u = (X * c + Y * n) * (1 - k), w = (-X * n + Y * c) * (1 + k);
+    return `${(18 + u * c - w * n).toFixed(1)} ${(18 + u * n + w * c + (q ? 13 * k : 0)).toFixed(1)}`;
+  };
+  const ring = Array.from({ length: 28 }, (_, i) => at(13 * Math.cos(i / 28 * 6.2832), 13 * Math.sin(i / 28 * 6.2832))).join('L'), shine = at(5 * Math.cos(rot) * -1 - 6 * Math.sin(rot), 5 * Math.sin(rot) - 6 * Math.cos(rot)).split(' ');
+  petBall.innerHTML = `<svg viewBox="0 0 36 36" width="36" height="36" aria-hidden="true"><path d="M${ring}Z" fill="#ff6b81"/><path d="M${at(-12.4, -2.5)}Q${at(0, 3)} ${at(12.4, -2.5)}M${at(-11.6, 4.5)}Q${at(0, 10)} ${at(11.6, 4.5)}" stroke="#fff" stroke-width="2.4" fill="none"/><circle cx="${shine[0]}" cy="${shine[1]}" r="2.6" fill="#fff" opacity=".45"/></svg>`;
+  put(petBall, ball.x - ball.r, ball.y - ball.r);
+}
 petBall.addEventListener('pointerdown', e => {
   e.preventDefault();
   ball.vx = (ball.x < petRoom.clientWidth / 2 ? 1 : -1) * (3.5 + Math.random() * 2.5);
@@ -7371,10 +7517,9 @@ petBall.addEventListener('pointerdown', e => {
   if (pet.born && !petAsleep() && Math.random() < .5) say(pick(['ball!', 'ooh', 'wheee']), 900);
 });
 function ballStep() {
-  if (!ball.moving) return;
   const W = petRoom.clientWidth;
   ball.vy += .48; ball.x += ball.vx; ball.y += ball.vy; ball.rot += ball.vx * 4;
-  if (ball.y > BALL_FLOOR - ball.r) { ball.y = BALL_FLOOR - ball.r; ball.vy *= -.58; ball.vx *= .9; if (Math.abs(ball.vy) < 1.4) ball.vy = 0; }
+  if (ball.y > BALL_FLOOR - ball.r) { ball.y = BALL_FLOOR - ball.r; if (ball.vy > 4) ball.flat = true; ball.vy *= -.58; ball.vx *= .9; if (Math.abs(ball.vy) < 1.4) ball.vy = 0; }
   if (ball.x < ball.r) { ball.x = ball.r; ball.vx *= -.8; }
   if (ball.x > W - ball.r) { ball.x = W - ball.r; ball.vx *= -.8; }
   if (ball.vy === 0) ball.vx *= .975;
@@ -7385,44 +7530,49 @@ function ballStep() {
     ball.vy = -(8 + Math.random() * 2);
     ball.cd = 30;
     joyFor(600);
-    if (!reduceMotion) petMon.svg.querySelector('.sq').animate([{ transform: 'none' }, { transform: 'translateY(-21px) scale(.94, 1.08)', offset: .35 }, { transform: 'scale(1.06, .94)', offset: .75 }, { transform: 'none' }], { duration: 420, easing: 'ease-out' });
+    if (!petMon.chew) play(petMon, 'head');
     pet.mood = Math.min(100, pet.mood + 3);
     renderStats();
     if (Math.random() < .4) say(pick(['boing!', 'got it', 'hehe']), 800);
   }
   if (ball.vy === 0 && Math.abs(ball.vx) < .06) { ball.moving = false; ball.vx = 0; savePet(); }
-  ballDraw();
+}
+function ballFrame(n) {
+  if (!ball.moving) return;
+  for (let i = n % 2 ? 2 : 3; i-- && ball.moving;) ballStep(); // (60 steps a second)
+  if (ball.flat || !ball.moving || n % 2 === 0 || Math.hypot(ball.vx, ball.vy) > 6) ballDraw(ball.flat ? .28 : 0); // fast on ones, slow on twos
+  ball.flat = false;
 }
 
-function houseTick(t, live) {
+function houseFrame(t, live, n) {
   if (!petMon) return;
   restate(petMon);
-  const tgt = pdrag ? pdrag.pt : ball.moving ? centerOf(petBall) : live;
-  if (!petMon.svg.classList.contains('sleep')) lookAt(petMon, tgt);
-  ballStep();
-  petAcc *= .95;
+  ballFrame(n);
+  petAcc *= .88;
   if (petting) {
     if (t - petLast < 220 && t - heartAt > 230) { heart(); heartAt = t; pet.mood = Math.min(100, pet.mood + 1.2); renderStats(); }
     if (t - petLast > 650) stopPetting();
   } else if (petAcc > 130 && pet.born && !petAsleep() && !pdrag && !hatching) startPetting();
-  lean += ((petting ? leanT : 0) - lean) * .12;
-  petMon.svg.querySelector('.lean').style.transform = Math.abs(lean) > .01 ? `rotate(${lean.toFixed(2)}deg)` : '';
-  if (!petMon.chew && petMon.mouth) {
-    let goal = petting ? .15 : 0;
-    if (pdrag) { const m = mouthPt(), d = Math.hypot(pdrag.pt.x - m.x, pdrag.pt.y - m.y); goal = pet.belly >= 100 ? 0 : Math.max(0, Math.min(1, 1 - (d - 40) / 180)); }
-    if (Math.abs(goal - petMon.o) > .003) setMouth(petMon, petMon.o + (goal - petMon.o) * .22);
-  }
+  if (n % 2 || !pet.born) return; // the rest is drawn on twos
+  if (!petMon.svg.classList.contains('sleep')) lookAt(petMon, pdrag ? pdrag.pt : ball.moving ? centerOf(petBall) : live);
+  const step = (v, to, by) => (Math.abs(to - v) <= by ? to : v + Math.sign(to - v) * by);
+  petMon.lean = reduceMotion ? 0 : step(petMon.lean, petting ? Math.round(leanT * 3) : 0, 3);
+  petMon.fat = step(petMon.fat, pet.belly >= 96 ? 1 : 0, .25);
+  let open = 0; // the mouth opens as a snack comes closer
+  if (pdrag && !petMon.chew && pet.belly < 100) { const m = mouthPt(), d = Math.hypot(pdrag.pt.x - m.x, pdrag.pt.y - m.y); open = d < 70 ? 3 : d < 130 ? 2 : d < 200 ? 1 : 0; }
+  petMon.m = step(petMon.m, open, 1);
+  if (performance.now() - petMon.at > FRAME * 1.5) paintMon(petMon); // (a drawing that just came keeps its time; the next one has it all)
 }
 
 // feeding: drag a snack into the mouth (or onto the egg), click one, or Feed until full
-const mouthPt = () => centerOf(pet.born ? petMon.mouth : petMon.svg.querySelector('.shell-full') || petMon.svg);
+const mouthPt = () => centerOf(petMon.svg.querySelector(pet.born ? '.mouth' : '.shell-full') || petMon.svg);
 function holdSnack(s, chip) {
   const el = document.createElement('div'), c = centerOf(chip.querySelector('svg'));
   el.className = 'pet-held';
-  el.innerHTML = foodSVG(s.food, 34);
+  el.food = s.food;
   petFx.appendChild(el);
   const p = inDlg(c.x, c.y);
-  el.style.transform = `translate(${p.x - 17}px, ${p.y - 17}px)`;
+  putFood(el, p.x, p.y, 34);
   return el;
 }
 petSnacks.addEventListener('pointerdown', e => {
@@ -7435,7 +7585,7 @@ petSnacks.addEventListener('pointerdown', e => {
   const fly = holdSnack(s, chip);
   pdrag = { s, chip, fly, pt: { x: e.clientX, y: e.clientY }, start: { x: e.clientX, y: e.clientY } };
   chip.classList.add('lifted');
-  if (!reduceMotion) fly.animate([{ scale: .65 }, { scale: 1 }], { duration: 200, easing: SPRING });
+  if (!reduceMotion) flip(3, i => { if (fly.isConnected && pdrag?.fly === fly) putFood(fly, fly.at.x, fly.at.y, [26, 40, 34][i]); });
   if (pet.born && pet.belly < 100 && Math.random() < .5) say(pick(['ooh!', 'for me?', 'gimme!']), 900);
   petWake();
 });
@@ -7444,7 +7594,8 @@ addEventListener('pointermove', e => {
   pdrag.pt = { x: e.clientX, y: e.clientY };
   if (Math.hypot(pdrag.pt.x - pdrag.start.x, pdrag.pt.y - pdrag.start.y) < 6) return;
   const p = inDlg(e.clientX, e.clientY);
-  pdrag.fly.style.transform = `translate(${p.x - 17}px, ${p.y - 17}px)`;
+  put(pdrag.fly, p.x - 17, p.y - 17); // (in your hand it goes with the pointer)
+  pdrag.fly.at = p;
 });
 addEventListener('pointerup', () => { if (pdrag) dropSnack(); });
 addEventListener('pointercancel', () => { if (pdrag) dropSnack(true); });
@@ -7465,15 +7616,16 @@ function dropSnack(cancel) {
 function offer(s, fly, chip, fromShelf) {
   if (petAsleep()) { say('zzz…', 900); return flyBack(fly, chip); }
   if (!pet.born) return hatch(s, fly);
-  if (pet.belly >= 100) { say("I'm stuffed", 1300); shake(); return flyBack(fly, chip); }
+  if (pet.belly >= 100) { say("I'm stuffed", 1300); play(petMon, 'no'); return flyBack(fly, chip); }
   eat(s, fly, fromShelf);
 }
 function flyBack(fly, chip) {
   const c = chip.isConnected ? centerOf(chip.querySelector('svg')) : null;
   if (!c) { fly.remove(); return; }
   const p = inDlg(c.x, c.y);
-  fly.animate([{ transform: fly.style.transform }, { transform: `translate(${p.x - 17}px, ${p.y - 17}px) scale(.65)` }], { duration: 420, easing: SPRING, fill: 'forwards' })
-    .finished.then(() => { fly.remove(); chip.classList.remove('lifted'); });
+  const a = fly.at, n = 7;
+  flip(n, i => { const k = 1 - (1 - (i + 1) / n) ** 2; putFood(fly, a.x + (p.x - a.x) * k, a.y + (p.y - a.y) * k - 30 * 4 * k * (1 - k), 34 - 12 * k); }, 1)
+    .then(() => { fly.remove(); chip.classList.remove('lifted'); });
 }
 function takeSnack(s) {
   pet.pantry = pet.pantry.filter(x => x !== s);
@@ -7485,8 +7637,9 @@ function eat(s, fly, fromShelf) {
   return new Promise(done => {
     petMon.chew = true;
     restate(petMon);
-    const m = mouthPt(), p = inDlg(m.x, m.y), lv0 = petLevel(pet.xp), dest = `translate(${p.x - 17}px, ${p.y - 17}px) scale(.15)`;
-    setMouth(petMon, 1);
+    play(petMon, petMon.m === 3 ? [[1, { m: 'o3', q: -.05 }]] : 'gape', true);
+    petMon.m = 0;
+    const m = mouthPt(), p = inDlg(m.x, m.y), lv0 = petLevel(pet.xp);
     stopPetting();
     // the stats change at once (so closing mid-bite loses nothing); the bars follow when it has swallowed
     pet.belly = Math.min(100, pet.belly + (s.urgent ? 30 : 18));
@@ -7494,13 +7647,12 @@ function eat(s, fly, fromShelf) {
     pet.xp += s.urgent ? 2 : 1;
     pet.eaten++;
     takeSnack(s);
-    const from = fly.style.transform, mid = inDlg((centerOf(fly).x + m.x) / 2, Math.min(centerOf(fly).y, m.y) - 60);
-    const frames = fromShelf ? [{ transform: from }, { transform: `translate(${mid.x - 17}px, ${mid.y - 17}px) scale(1)`, offset: .5 }, { transform: dest }] : [{ transform: from }, { transform: dest }];
-    fly.animate(frames, { duration: fromShelf ? 520 : 200, easing: 'ease-in', fill: 'forwards' }).finished.then(() => {
+    flyFood(fly, p, fromShelf ? { n: 12, arc: 46 } : { n: 4 }).then(() => {
       fly.remove();
       crumbs(p, s.food);
-      if (!reduceMotion) petMon.svg.querySelector('.sq').animate([{ transform: 'none' }, { transform: 'scale(1.08, .94)' }, { transform: 'none' }, { transform: 'scale(1.06, .95)' }, { transform: 'none' }, { transform: 'scale(1.04, .97)' }, { transform: 'none' }], { duration: 760 });
-      chompSeq(petMon, [.1, .7, .05, .55, 0, .35, 0], 105).then(() => {
+      // the bite, then it chews with its mouth shut (a short one while there is more to come)
+      play(petMon, feeding && pet.pantry.length && pet.belly < 100 ? nibble() : 'chew').then(() => {
+        petMon.chew = false;
         renderStats();
         const lv = petLevel(pet.xp);
         if (lv > lv0) levelUp(lv);
@@ -7516,7 +7668,7 @@ petFeed.addEventListener('click', async () => {
   if (feeding || hatching || pdrag || !pet.born) return;
   if (petAsleep()) return say('zzz…', 900);
   petDecay();
-  if (pet.belly >= 100) { say("I'm stuffed", 1300); shake(); return; }
+  if (pet.belly >= 100) { say("I'm stuffed", 1300); play(petMon, 'no'); return; }
   feeding = true;
   while (petDlg.open && pet.born && pet.belly < 100 && pet.pantry.length) {
     const s = pet.pantry[pet.pantry.length - 1], chip = petSnacks.querySelector(`[data-key="${s.id}"]`);
@@ -7531,7 +7683,7 @@ function levelUp(lv) {
   say(`Level ${lv}!`, 1800);
   stars();
   joyFor(1400);
-  squash(1.2);
+  play(petMon, 'boing');
   renderWard();
   const h = HATS.find(x => x.lv === lv);
   if (h) setTimeout(() => { if (petDlg.open) { wearHat(h.id); say(`new ${h.name.toLowerCase()}!`, 1600); } }, 1900);
@@ -7539,10 +7691,8 @@ function levelUp(lv) {
 function wearHat(id) {
   pet.hat = id;
   savePet();
-  petMon.svg.dataset.hat = id;
   petWard.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.hat === id));
-  const g = id && petMon.svg.querySelector(`.hat-${id} .hat-in`);
-  if (g && !reduceMotion) g.animate([{ transform: 'translateY(-30px) scale(.3)', opacity: 0 }, { transform: 'translateY(3px) scale(1.12)', opacity: 1, offset: .6 }, { transform: 'none', opacity: 1 }], { duration: 600, easing: 'ease-out' });
+  if (id && !reduceMotion && !petMon.chew) play(petMon, 'hat'); else paintMon(petMon);
 }
 petWard.addEventListener('click', e => {
   const b = e.target.closest('button[data-hat]');
@@ -7559,43 +7709,52 @@ async function randomMon() {
   } catch (e) {}
   return ids[i] ? ids[i] : ids[crypto.getRandomValues(new Uint32Array(1))[0] % ids.length];
 }
+// the cloud it appears from: small, over everything, coming apart, last bits
+function puff(k) {
+  const at = [null, [9, 26, 22], [11, 52, 36], [10, 92, 15], [10, 108, 6]][k];
+  if (k < 1 || !at) return '';
+  const [n, far, size] = at, dots = Array.from({ length: n }, (_, i) => { const a = i / n * 6.2832 + k * .4, z = size * (.82 + (i * 37 % 10) / 28); return [60 + Math.cos(a) * far, 62 + Math.sin(a) * far * .8, z]; });
+  const lot = (c, dy, m = 0) => dots.map(([x, y, z]) => `<circle cx="${x.toFixed(1)}" cy="${(y + dy).toFixed(1)}" r="${(z - m).toFixed(1)}" fill="${c}"/>`).join('');
+  return lot('#d9cfee', 3) + (k < 3 ? `<circle cx="60" cy="62" r="${far}" fill="#fff"/>` : '') + lot('#fff', 0, k < 3 ? 0 : 1);
+}
 // the first snack hatches the egg
+const EGG_ROCK = [[1, { t: -4 }], [2, { t: -8 }], [1, { t: 1 }], [2, { t: 8 }], [1, { t: -1 }], [1, { t: -4 }], [1, { t: 2 }]];
 async function hatch(s, fly) {
   hatching = true;
-  const egg = petMon.svg, c = mouthPt(), p = inDlg(c.x, c.y);
+  const egg = petMon, c = mouthPt(), p = inDlg(c.x, c.y);
   let mon = '';
   const picked = randomMon().then(id => { mon = id; });
   petTip.hidden = true;
-  await fly.animate([{ transform: fly.style.transform }, { transform: `translate(${p.x - 17}px, ${p.y - 17}px) scale(.2)`, opacity: .3 }], { duration: 260, easing: 'ease-in', fill: 'forwards' }).finished;
+  await flyFood(fly, p, { n: 6, end: 8 });
   fly.remove();
-  const sq = egg.querySelector('.sq'), wobble = [{ transform: 'none' }, { transform: 'rotate(-7deg)' }, { transform: 'rotate(7deg)' }, { transform: 'rotate(-4deg)' }, { transform: 'none' }];
-  egg.querySelector('.br').style.animation = 'none';
-  if (!reduceMotion) do await sq.animate(wobble, { duration: 520 }).finished; while (!mon); // (it wobbles until the answer is in)
+  if (!reduceMotion) do await play(egg, EGG_ROCK); while (!mon); // (it wobbles until the answer is in)
   await picked;
   if (pet.born) { hatching = false; return petRefresh(); } // hatched in another tab meanwhile
+  const cracks = EGG_ROCK.map(([n, d], i) => [n, { ...d, crack: i < 2 ? 1 : i < 5 ? 2 : 3 }]);
+  if (!reduceMotion) await play(egg, [...cracks, [2, { crack: 3, q: .12 }], [1, { crack: 3, q: -.08 }]], true);
+  if (pet.born) { hatching = false; return petRefresh(); }
   pet.pantry = pet.pantry.filter(x => x.id !== s.id);
   Object.assign(pet, EGG, { mon, born: Date.now(), at: Date.now(), mood: 85, xp: 1, eaten: 1 });
   petWoke = Date.now(); // (born at night, it still stays up to say hi)
   savePet();
   petCount();
   renderPantry(true);
-  if (!reduceMotion) {
-    egg.querySelector('.crack').animate([{ strokeDashoffset: 1 }, { strokeDashoffset: 0 }], { duration: 260, fill: 'forwards' });
-    await sq.animate(wobble, { duration: 520, delay: 220 }).finished;
-    egg.querySelector('.shell-full').style.display = egg.querySelector('.crack').style.display = 'none';
-    egg.querySelector('.shell-top').animate([{ transform: 'none', opacity: 1 }, { transform: 'translate(-24px, -64px) rotate(-50deg)', opacity: 0 }], { duration: 700, easing: 'cubic-bezier(.2, .7, .4, 1)', fill: 'forwards' });
-    egg.querySelector('.shell-bot').animate([{ transform: 'none', opacity: 1 }, { transform: 'translateY(14px) scale(1.06, .85)', opacity: 0 }], { duration: 600, easing: 'ease-in', fill: 'forwards' });
-    egg.querySelector('.shadow').animate([{ opacity: 1 }, { opacity: 0 }], { duration: 400, fill: 'forwards' });
-  }
   mountMon(true);
-  if (!reduceMotion) petMon.svg.querySelector('.sq').animate([{ transform: 'translateY(15px) scale(.3)', opacity: 0 }, { transform: 'translateY(-24px) scale(1.08, .94)', opacity: 1, offset: .55 }, { transform: 'scale(.97, 1.04)', offset: .8 }, { transform: 'none', opacity: 1 }], { duration: 760, easing: 'ease-out' });
-  setTimeout(() => petStage.querySelectorAll('.pet-mon.egg').forEach(e => e.remove()), 750);
+  if (reduceMotion) egg.svg.remove();
+  else {
+    petStage.append(egg.svg); // (the shell comes off in front of the newborn)
+    petMon.svg.style.visibility = 'hidden';
+    flip(7, i => { // the shell comes off, a puff, and there it is
+      egg.svg.innerHTML = eggSVG({ open: Math.min(i + 1, 4) }).replace(/^<svg[^>]*>|<\/svg>$/g, '') + puff(i - 1);
+      if (i === 3) { petMon.svg.style.visibility = ''; play(petMon, 'born'); }
+    }).then(() => egg.svg.remove());
+  }
   renderTop();
   renderWard();
   renderPantry();
   mountFace();
-  if (!reduceMotion) petFace.svg.animate([{ transform: 'scale(.4)' }, { transform: 'scale(1.15)', offset: .6 }, { transform: 'none' }], { duration: 520, easing: 'ease-out' });
-  setTimeout(() => { hatching = false; renderPantry(); stars(); joyFor(1200); say("hi! what's my name?", 2600); if (petDlg.open && matchMedia('(hover: hover)').matches) petName.focus(); }, 420);
+  play(petFace, 'settle');
+  setTimeout(() => { hatching = false; renderPantry(); stars(); joyFor(1200); say("hi! what's my name?", 2600); if (petDlg.open && matchMedia('(hover: hover)').matches) petName.focus(); }, reduceMotion ? 0 : 1300);
 }
 
 // another tab fed the monster, or a backup brought a different one

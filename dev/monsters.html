@@ -19,15 +19,19 @@ label.sl{display:grid;grid-template-columns:90px 1fr 40px;gap:10px;align-items:c
 #grid button{position:relative;padding:2px;min-height:0;aspect-ratio:1;border-width:3px;border-color:transparent}
 #grid button[aria-current=true]{border-color:var(--accent)}#grid svg{display:block;width:100%;height:100%;border-radius:7px}
 #grid button.noted::after{content:"";position:absolute;right:-2px;top:-2px;width:12px;height:12px;border-radius:50%;background:#e0455e;border:2px solid #fff}
+#film{display:flex;gap:4px;overflow-x:auto;margin-top:10px;padding:26px 0 8px;background:#fff;border-radius:12px}
+#film figure{flex:0 0 118px;margin:0;text-align:center;font-size:12px;color:var(--dim)}#film svg{display:block;width:118px;height:111px;overflow:visible}#film .shadow{fill:rgba(40,20,80,.14)}
 textarea{width:100%;min-height:70px;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:#fff;resize:vertical}
 #msg{color:var(--dim);min-height:1.4em;margin:8px 0 0}
 @media(max-width:900px){main{grid-template-columns:minmax(0,1fr)}}
 </style></head><body><main>
 <section><h1>Площадка монстриков: <span id="who">...</span></h1><iframe id="f" title="Комната монстрика"></iframe>
+<h2>Раскадровка</h2><div class="row" id="moves"><button data-v="chew">Жуёт</button><button data-v="boing">Прыгает</button><button data-v="idle">Стоит</button><button data-v="wake">Просыпается</button><button data-v="head">Отбивает мяч</button><button data-v="no">Мотает головой</button></div><div id="film"></div>
 <h2>Все монстрики</h2><div class="row"><button id="prev">Предыдущий</button><button id="next">Следующий</button></div><div id="grid"></div></section>
 <aside><h2 style="margin-top:44px">Настроение</h2><div class="row" id="moods"><button data-m="happy">Радуется</button><button data-m="hungry">Голодный</button><button data-m="full">Объелся</button><button data-m="sleep">Спит</button></div>
 <label class="sl">Сытость<input type="range" id="belly" min="0" max="100"><output></output></label><label class="sl">Настроение<input type="range" id="mood" min="0" max="100"><output></output></label><label class="sl">Уровень<input type="range" id="lv" min="1" max="12"><output></output></label>
 <h2>Действия</h2><div class="row" id="acts"><button data-a="food">+5 снеков</button><button data-a="poke">Ткнуть</button><button data-a="stroke">Погладить</button><button data-a="ball">Мяч в голову</button><button data-a="chew">Пожевать</button><button data-a="blink">Моргнуть</button><button data-a="level">Новый уровень</button><button data-a="egg">Снова яйцо</button><button data-a="slow" aria-pressed="false">Замедлить в 4 раза</button></div>
+<h2>Стиль движения: <span id="st"></span></h2><div class="row" id="styles"></div>
 <h2>Что не так с этим монстриком</h2><textarea id="note" placeholder="Например: рот открывается криво, когда ест"></textarea>
 <div class="row"><button id="copy-notes">Скопировать все замечания</button></div>
 <h2>Сделать своим</h2><p style="margin:0 0 8px">Скопируйте код и вставьте его в консоль открытого Planner: монстрик сменится, имя и уровень останутся.</p><div class="row"><button id="copy-code">Скопировать код</button></div><p id="msg" role="status"></p></aside>
@@ -55,11 +59,21 @@ async function start() {
   choose(ids.includes(location.hash.slice(1)) ? location.hash.slice(1) : ids[0]);
   setInterval(show, 300);
 }
+let move = 'chew';
+function film() { // every drawing of the move, side by side, with how long it is held
+  if (!run('pet.mon')) return;
+  $('film').innerHTML = run(`stripOf('${move}').map(([n, p]) => { const s = styleNow(), k = v => (v || 0) * s.amp; return '<figure>' + Monsters.draw(pet.mon, { pose: { ...p, q: k(p.q), up: k(p.up), b: k(p.b), e: k(p.e), a: (p.a || [0, 0]).map(k), hat: 0 } }) + Math.round(n * s.on * FRAME) + ' мс</figure>'; }).join('')`);
+  for (const b of $('moves').children) b.setAttribute('aria-pressed', b.dataset.v === move);
+  const own = run('styleOf(pet.mon)'), now = run('petStyle') || own, all = run('STYLES');
+  $('st').textContent = all[now].name + (now === own ? ' (его родной)' : '');
+  $('styles').innerHTML = Object.entries(all).map(([k, v]) => `<button data-s="${k}" aria-pressed="${k === now}">${v.name}</button>`).join('');
+}
 const open = () => run('if (!petDlg.open) petBtn.click()');
 function food(n) { run(`for (let i = 0; i < ${n}; i++) pet.pantry.push({ id: uid(), text: 'Снек', food: i ? pick(FOODS) : 'cake', urgent: !i, at: Date.now() }); savePet(); petCount(); renderPantry(true); 0`); }
 function choose(id) {
   cur = id; history.replaceState(null, '', '#' + id);
   run(`lightsOff = false; petWoke = Infinity; ball.moving = false; feeding = false; stopPetting(); Object.assign(pet, { mon: '${id}', born: pet.born || Date.now(), at: Date.now(), xp: Math.max(1, pet.xp), belly: 70, mood: 85 }); savePet(); petRefresh(); 0`);
+  run("petStyle = ''"); film();
   open(); if (run('pet.pantry.length') < 3) food(5);
   $('who').textContent = `${id} (${ids.indexOf(id) + 1} из ${ids.length})`; $('note').value = notes[id] || '';
   for (const b of $('grid').children) { b.setAttribute('aria-current', b.dataset.id === id); b.classList.toggle('noted', !!notes[b.dataset.id]); }
@@ -70,20 +84,22 @@ function show() {
 $('grid').onclick = e => { const b = e.target.closest('button'); if (b) choose(b.dataset.id); };
 $('prev').onclick = () => choose(ids[(ids.indexOf(cur) + ids.length - 1) % ids.length]);
 $('next').onclick = () => choose(ids[(ids.indexOf(cur) + 1) % ids.length]);
+$('moves').onclick = e => { if (e.target.dataset.v) { move = e.target.dataset.v; film(); if (move !== 'idle' && !run('petAsleep()')) run(`play(petMon, '${move}'); 0`); } };
+$('styles').onclick = e => { const k = e.target.dataset.s; if (!k) return; run(`petStyle = '${k}'; idleAt = 0; free(petMon); 0`); film(); if (!run('petAsleep()')) run(`play(petMon, '${move === 'idle' ? 'boing' : move}'); 0`); };
 const set = code => { run(code + '; savePet(); syncSleep(); renderStats(); 0'); show(); };
 $('moods').onclick = e => { const m = e.target.dataset.m; if (m && run('!!pet.born')) set({ happy: 'lightsOff = false; petWoke = Infinity; pet.belly = 70; pet.mood = 85', hungry: 'lightsOff = false; petWoke = Infinity; pet.belly = 10', full: 'lightsOff = false; petWoke = Infinity; pet.belly = 100', sleep: 'stopPetting(); lightsOff = true' }[m]); };
 $('belly').oninput = e => set(`pet.belly = ${+e.target.value}`); $('mood').oninput = e => set(`pet.mood = ${+e.target.value}`);
 $('lv').oninput = e => { set(`pet.xp = Math.max(1, lvStart(${+e.target.value}))`); run('renderWard()'); };
 $('acts').onclick = async e => {
   const b = e.target.closest('button'), a = b?.dataset.a; if (!a) return;
-  if (a === 'slow') { const on = b.getAttribute('aria-pressed') !== 'true'; b.setAttribute('aria-pressed', on); if (on) (function slow() { const r = b.getAttribute('aria-pressed') === 'true' ? .25 : 1; for (const x of w.document.getAnimations()) x.playbackRate = r; if (r < 1) requestAnimationFrame(slow); })(); return; }
+  if (a === 'slow') { const on = b.getAttribute('aria-pressed') !== 'true'; b.setAttribute('aria-pressed', on); run(`petSlow = ${on ? 4 : 1}`); return; }
   if (a === 'food') return food(5);
   if (a === 'egg') { run('stopPetting(); lightsOff = false; Object.assign(pet, EGG); savePet(); petRefresh(); 0'); $('who').textContent = 'яйцо, киньте в него снек'; if (!run('pet.pantry.length')) food(3); return; }
   if (!run('!!pet.born && !hatching')) return msg('Сначала пусть вылупится');
   if (run('petAsleep()') && a !== 'poke') return msg('Он спит. Нажмите «Радуется»');
   if (a === 'poke') run('poke()');
   if (a === 'ball') run('ball.x = petStage.offsetLeft + 80; ball.y = 20; ball.vx = 0; ball.vy = 1; ball.cd = 0; ball.moving = true; petWake()');
-  if (a === 'chew') run('chompSeq(petMon, [.8, .1, .7, .05, .55, 0, .35, 0], 105); 0');
+  if (a === 'chew') run("play(petMon, [[2, { m: 'o3', q: -.05 }], ...stripOf('chew')]); 0");
   if (a === 'blink') run(`{ const s = petMon.svg; ['bq', 'bh', 'bc', 'bh', 'bq', ''].forEach((f, i) => setTimeout(() => { s.dataset.blink = f; }, i * 55)); }`);
   if (a === 'level') run('pet.xp = lvStart(petLevel(pet.xp) + 1); savePet(); renderStats(); levelUp(petLevel(pet.xp))');
   if (a === 'stroke') { const s = run('petStage'); for (let i = 0; i < 70; i++) { const r = s.getBoundingClientRect(), x = r.left + r.width / 2 + Math.sin(i / 4) * 45; s.dispatchEvent(new w.PointerEvent('pointermove', { bubbles: true, clientX: x, clientY: r.top + 160, movementX: 18 })); await new Promise(f => setTimeout(f, 30)); } }
