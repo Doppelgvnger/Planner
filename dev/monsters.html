@@ -44,7 +44,7 @@ try { notes = JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) {}
 const run = code => w.eval(code); // (the app's own variables, by name)
 const msg = t => { $('msg').textContent = t; };
 const seed = { 'planner.setup.v1': { segments: [{ id: 'us', code: 'US', flag: '', name: 'United States' }], dests: [{ id: 'dtc', name: 'DTC', color: 'teal' }], destLabel: 'Destination', pet: true }, 'planner.general.v1': [{ id: 'g1', text: 'Test', done: false, segments: [], subtasks: [] }] };
-const shim = `<base href="../"><script>{const m=new Map(Object.entries(${JSON.stringify(seed)}).map(([k,v])=>[k,JSON.stringify(v)]));
+const shim = `<base href="../"><script>addEventListener('error',e=>{window.plannerError??=e.message+', строка '+e.lineno});{const m=new Map(Object.entries(${JSON.stringify(seed)}).map(([k,v])=>[k,JSON.stringify(v)]));
 Object.defineProperty(window,'localStorage',{value:{getItem:k=>m.has(k)?m.get(k):null,setItem:(k,v)=>{m.set(k,String(v))},removeItem:k=>{m.delete(k)},clear:()=>m.clear(),key:i=>[...m.keys()][i]??null,get length(){return m.size}}})}<\/script>
 <style>body>*:not(#pet-dlg){visibility:hidden!important}html,body{background:#fff!important;overflow:hidden}#pet-dlg{margin:0 auto!important;box-shadow:none!important}#pet-dlg::backdrop{background:#fff!important;backdrop-filter:none!important}#pet-dlg .dlg-x{display:none}</style>`;
 async function start() {
@@ -54,8 +54,13 @@ async function start() {
   if ((html.match(cdn) || []).length !== 1) throw Error('не нашёл, где отключить аккаунт'); // (never run it signed in)
   html = html.replace(/<link[^>]*rel="stylesheet"[^>]*>/g, l => l.replace('>', ' media="print" onload="this.media=\'all\'">')); // (slow fonts must not hold the scripts back)
   html = html.replace(cdn, '').replace('<head>', () => '<head>' + shim);
-  const d = $('f').contentDocument; d.open(); d.write(html); d.close(); w = $('f').contentWindow;
-  for (let i = 0; !w.Monsters || w.document.readyState === 'loading'; i++) { if (i > 300) throw Error('Planner не загрузился, обновите страницу'); await new Promise(f => setTimeout(f, 50)); }
+  const f = $('f').cloneNode(); // (a new frame each time: a reload can bring the old one back with things still in it)
+  $('f').replaceWith(f);
+  const d = f.contentDocument; d.open(); d.write(html.replace(/<\/body>(?![\s\S]*<\/body>)/, '<script>window.plannerReady = typeof petDlg === "object"<\/script></body>')); d.close(); w = f.contentWindow;
+  for (let i = 0; !w.plannerReady; i++) { // (its last script has run: everything is there)
+    if (w.plannerReady === false || i > 300) throw Error(w.plannerError || 'Planner не загрузился, обновите страницу');
+    await new Promise(r => setTimeout(r, 50));
+  }
   if (run('localStorage') === localStorage) throw Error('память не отделилась');
   ids = Object.keys(w.Monsters.POOL);
   run('petDlg').addEventListener('close', () => setTimeout(open, 50));
