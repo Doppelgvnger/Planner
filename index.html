@@ -7532,7 +7532,7 @@ const tonesOf = (slot, p) => tones(slot === 'wall' ? blend(PAINTS[p], '#ffffff',
 const PAPER = '#ffffff', PAPER2 = '#e3e6f2', PAPER3 = '#c3c9de', DARK = '#5b2b3a';
 const potPlant = (x, y) => path(`M${x} ${y}C${x - 14} ${y - 6} ${x - 15} ${y - 20} ${x - 14} ${y - 27}C${x - 6} ${y - 21} ${x - 1} ${y - 11} ${x} ${y}Z`, '#3f9a46') + path(`M${x} ${y}C${x + 13} ${y - 4} ${x + 17} ${y - 16} ${x + 17} ${y - 24}C${x + 7} ${y - 20} ${x} ${y - 11} ${x} ${y}Z`, '#4fb455') + path(`M${x - 1} ${y}C${x - 7} ${y - 14} ${x - 1} ${y - 28} ${x + 3} ${y - 34}C${x + 9} ${y - 22} ${x + 6} ${y - 9} ${x + 2} ${y}Z`, '#7bcf57') + path(`M${x + 1} ${y}C${x + 4} ${y - 14} ${x + 4} ${y - 25} ${x + 3} ${y - 34}C${x + 9} ${y - 22} ${x + 6} ${y - 9} ${x + 2} ${y}Z`, '#4fb455');
 const papered = (t, paper) => box(0, 0, 680, 248, t.c) + paper + box(0, 0, 680, 9, PAPER) + box(0, 9, 680, 4, t.d) + box(0, 178, 680, 70, t.d) + path('M0 178H92L0 236Z', t.c, ' opacity=".55"') + box(0, 172, 680, 6, t.ll) + box(0, 178, 680, 4, t.dd, ' opacity=".55"') + box(0, 236, 680, 12, PAPER) + box(0, 244, 680, 4, PAPER3);
-const boarded = (t, boards) => box(0, 248, 680, 82, t.c) + boards + box(0, 248, 680, 7, t.dd, ' opacity=".5"') + path('M0 330V300L150 255H262L70 330Z', t.l, ' opacity=".5"') + path('M560 330L680 282V330Z', t.d, ' opacity=".5"');
+const boarded = (t, boards) => box(0, 248, 680, 82, t.c) + boards + box(0, 248, 680, 7, t.dd, ' opacity=".5"') + path('M560 330L680 282V330Z', t.d, ' opacity=".5"');
 // what is outside: k 0 = day (or evening), 1 = night. The sun goes down behind the hills, then the moon comes up
 let clips = 0;
 const skyArt = (k, eve) => {
@@ -7679,13 +7679,11 @@ const FURNITURE = {
     leaf: t => path('M208 290C250 262 420 254 474 288C420 316 260 316 208 290Z', '#2a1b4a', ' opacity=".16"') + path('M208 286C250 256 420 252 474 284C420 310 260 312 208 286Z', t.c) + path('M474 284C420 310 260 312 208 286C290 288 400 290 474 284Z', t.d) + `<path d="M190 288Q200 284 214 286C300 288 400 288 462 284M250 287L272 272M296 288L322 267M344 288L372 266M392 287L418 270M262 288L286 300M308 288L334 304M356 288L384 303M402 287L426 298" fill="none" stroke="${t.ll}" stroke-width="3" stroke-linecap="round"/>`,
   },
 };
-// sunlight falls in after the floor and before the furniture
-const BEAM = '<g id="pet-beam" fill="#fff" opacity=".2" pointer-events="none"><path d="M232 13H312L420 236H318ZM330 13H352L460 236H434Z"/><path d="M326 248H428L468 330H366ZM442 248H468L508 330H482Z"/></g>';
 // what stands in a slot now: what is being tried on, else what was put there, else what everybody starts with
 const slotNow = (slot, bare) => { const s = ROOM[slot], [k, p] = (!bare && trying?.slot === slot && trying.set) || pet.room[slot] || []; return [s.kinds[k] ? k : Object.keys(s.kinds)[0], PAINTS[p] ? p : s.paint]; };
 const furnish = (slot, [kind, paint]) => FURNITURE[slot][kind](tonesOf(slot, paint));
 function drawRoom() {
-  $pet('decor').innerHTML = Object.keys(ROOM).map(slot => `<g data-slot="${slot}">${furnish(slot, slotNow(slot))}</g>` + (slot === 'floor' ? BEAM : '')).join('');
+  $pet('decor').innerHTML = Object.keys(ROOM).map(slot => `<g data-slot="${slot}">${furnish(slot, slotNow(slot))}</g>`).join('');
   petSky();
 }
 // Day outside while the monster is up (an evening one from 17 on), night while it sleeps, whoever put out the light. Going from
@@ -7694,8 +7692,6 @@ const night = { k: null, to: 0, step: null };
 function petSky() {
   const h = new Date().getHours(), eve = h >= 17 || h < 6, k = night.k ?? 0;
   petRoom.querySelector('.pr-sky').innerHTML = skyArt(k, eve);
-  $pet('beam').setAttribute('fill', eve ? '#ffd9a0' : '#fff');
-  $pet('beam').setAttribute('opacity', (.2 * Math.max(0, 1 - k * 2)).toFixed(3));
   petRoom.querySelector('.pet-night').style.opacity = (.5 * k).toFixed(3);
 }
 function nightfall(asleep) {
