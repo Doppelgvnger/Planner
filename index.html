@@ -6906,11 +6906,13 @@ addEventListener('click', e => {
   if (!group || reduceMotion) return;
   const from = pickedIn(group);
   if (!from) return;
-  const old = group.querySelector('.pill-ghost'), fr = (old || from).getBoundingClientRect(); // (clicked while still gliding: it goes on from where it is)
-  old?.remove();
+  const at0 = from.getBoundingClientRect();
   requestAnimationFrame(() => {
     const to = pickedIn(group);
-    if (!to || to === from || !group.isConnected) return;
+    if (!to || to === from || !group.isConnected) return; // (also the real click that follows a pointerdown one: it must leave the glide alone)
+    const old = group.querySelector('.pill-ghost'), fr = old ? old.getBoundingClientRect() : at0; // (picked again while still gliding: it goes on from where it is)
+    old?.remove();
+    group.querySelector('.pill-moving')?.classList.remove('pill-moving');
     const g = group.getBoundingClientRect(), tr = to.getBoundingClientRect(), cs = getComputedStyle(to);
     const pill = document.createElement('span');
     pill.className = 'pill-ghost';
@@ -6919,6 +6921,7 @@ addEventListener('click', e => {
     to.classList.add('pill-moving');
     const at = r => ({ left: `${r.left - g.left + group.scrollLeft}px`, top: `${r.top - g.top}px`, width: `${r.width}px`, height: `${r.height}px` });
     pill.animate([at(fr), at(tr)], { duration: 300, easing: MOTION.spring, fill: 'forwards' }).finished.then(() => {
+      if (!pill.isConnected) return; // (another glide took over)
       to.classList.remove('pill-moving');
       pill.remove();
     });
