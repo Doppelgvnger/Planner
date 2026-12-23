@@ -1412,27 +1412,67 @@
   #pet-belly { background: #f0a830; }
   #pet-mood { background: #ff7a9a; }
   .pet-room { position: relative; height: 330px; border-radius: 14px; overflow: hidden; background: #aee9d2; }
-  .pet-scene { position: absolute; inset: 0; width: 100%; height: 100%; }
+  /* (narrower than the room, it shows a part of it: --pan 0 = its left end, 1 = its right one, the monster then stands aside) */
+  .pet-scene { position: absolute; top: 0; left: calc((100% - max(100%, 680px)) * var(--pan, .5)); width: max(100%, 680px); height: 100%; }
   [data-theme="dark"] .pet-scene { filter: brightness(.62) saturate(.85); }
   .pet-scene .pr-sw { cursor: pointer; }
   .pet-scene .pr-sw.off .pr-on, .pet-scene .pr-sw:not(.off) .pr-off { display: none; }
-  .pet-stage { position: absolute; left: calc(50% - 88px); top: 56px; width: 176px; height: 244px; cursor: pointer; touch-action: none; pointer-events: none; }
+  .pet-stage { position: absolute; left: calc(50% - 88px + (max(100%, 680px) - 100%) * (.19 - .38 * var(--pan, .5))); top: 56px; width: 176px; height: 244px; cursor: pointer; touch-action: none; pointer-events: none; }
   .pet-stage .pet-mon { position: absolute; left: -42px; top: 0; width: 260px; height: 243.75px; overflow: visible; pointer-events: none; }
   /* what can be stroked and poked is the drawn monster itself: not the air around it, its shadow or its pillow */
   .pet-stage .pet-mon .br, .pet-stage .pet-mon .leg { pointer-events: auto; }
   .pet-stage .pet-mon.egg { left: 13px; top: 94px; width: 150px; height: 150px; }
   .pet-ball { position: absolute; left: 0; top: 0; z-index: 3; width: 28px; height: 28px; cursor: pointer; touch-action: none; }
   .pet-ball svg { display: block; margin: -4px; }
-  .pet-night { position: absolute; inset: 0; z-index: 4; background: #0b1433; opacity: 0; transition: opacity .5s steps(4); pointer-events: none; }
-  .pet-room.dark .pet-night { opacity: .55; }
+  .pet-night { position: absolute; inset: 0; z-index: 4; background: #0b1433; opacity: 0; pointer-events: none; }
   .pet-tip {
     position: absolute; left: 50%; bottom: 12px; z-index: 5; transform: translateX(-50%); margin: 0; padding: 4px 12px;
     border-radius: 999px; background: rgba(var(--hi), .85); color: var(--ink-2); font-size: 12px; white-space: nowrap; transition: opacity .3s;
   }
   .pet-tip[hidden] { display: none; }
-  .pet-pantry { display: flex; align-items: center; gap: 10px; min-height: 40px; }
-  /* a fixed height: a scrollbar coming or going (Windows) mustn't change the dialog's height */
-  .pet-snacks { flex: 1; min-width: 0; height: 42px; display: flex; align-items: center; gap: 6px; padding: 0 2px; overflow: auto hidden; scrollbar-width: thin; }
+  /* under the room: snacks, hats or furniture, in a panel of one height, so changing the tab moves nothing */
+  .pet-mid { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+  .pet-mid, .pet-note { transition: opacity .4s; }
+  .pet-mid.off, .pet-note.off { visibility: hidden; opacity: 0; }
+  .pet-purse { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; font-variant-numeric: tabular-nums; cursor: default; }
+  .pet-coin { width: 18px; height: 18px; flex: none; }
+  .pet-panel { height: 106px; }
+  .pet-panel > * { height: 100%; }
+  .pet-panel > [hidden] { display: none; }
+  .pet-snacks { display: flex; flex-wrap: wrap; align-content: flex-start; gap: 7px 6px; overflow: hidden auto; scrollbar-width: thin; }
+  .pet-foot { display: flex; align-items: center; gap: 12px; min-height: 38px; }
+  .pet-foot .btn { flex: none; display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; font-size: 13px; }
+  .pet-foot .btn[hidden] { display: none; }
+  .pet-foot .btn:disabled { cursor: default; border-color: var(--line); background: var(--well); color: var(--ink-2); }
+  .pet-note { flex: 1; min-width: 0; margin: 0; font-size: 13px; color: var(--ink-2); }
+  .pet-note b { font-weight: 600; color: var(--ink); }
+  .pet-hats { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); grid-auto-rows: 50px; gap: 6px; }
+  /* one thing for sale: its picture, and its price (or its name once it is yours) */
+  .pet-good {
+    display: flex; flex-direction: column; align-items: center; justify-content: space-between; min-width: 0; padding: 4px 4px 3px; overflow: hidden;
+    border: 1px solid transparent; border-radius: 10px; background: var(--well); color: var(--ink-2); font-size: 11px; font-weight: 500; line-height: 14px; cursor: pointer;
+  }
+  .pet-good > svg { flex: 1; min-height: 0; width: 100%; }
+  .pet-good > span { display: flex; align-items: center; gap: 3px; max-width: 100%; white-space: nowrap; overflow: hidden; }
+  .pet-good .pet-coin { width: 11px; height: 11px; }
+  .pet-good[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-soft); color: var(--ink); }
+  .pet-good.try, .pet-paint.try { outline: 2px solid var(--accent); outline-offset: -1px; }
+  .pet-good:focus-visible, .pet-paint:focus-visible, .pet-slots button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  @media (hover: hover) { .pet-good:hover:not([aria-pressed="true"]) { border-color: var(--line-strong); } .pet-slots button:hover { color: var(--ink); } }
+  .pet-decorate { display: grid; grid-template: 28px minmax(0, 1fr) / minmax(0, 1fr) auto; gap: 10px 16px; }
+  .pet-slots { grid-column: 1 / -1; display: flex; gap: 2px; margin-left: -9px; overflow: auto hidden; scrollbar-width: none; }
+  .pet-slots button { flex: none; padding: 0 9px; border: 0; border-radius: 8px; background: none; color: var(--ink-2); font-size: 13px; font-weight: 500; cursor: pointer; }
+  .pet-slots button[aria-pressed="true"] { background: var(--well); color: var(--ink); }
+  .pet-kinds { display: flex; gap: 6px; }
+  .pet-kinds .pet-good { flex: 0 1 92px; padding: 0 0 3px; }
+  .pet-kinds .pet-good > svg { flex: none; height: 48px; }
+  [data-theme="dark"] .pet-kinds .pet-good > svg { filter: brightness(.75) saturate(.9); }
+  .pet-paints { display: grid; grid-template-columns: repeat(4, 30px); grid-auto-rows: 30px; gap: 8px; align-content: center; }
+  .pet-paint { position: relative; padding: 0; border: 0; border-radius: 50%; background: var(--p); cursor: pointer; }
+  .pet-paint[aria-pressed="true"] { box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--accent); }
+  .pet-paint.try { outline-offset: 2px; }
+  .pet-paint .pet-coin { position: absolute; right: -4px; bottom: -3px; width: 14px; height: 14px; border-radius: 50%; box-shadow: 0 0 0 2px var(--surface); }
+  .pet-room.shop [data-slot] { cursor: pointer; }
   .pet-snack {
     flex: none; display: inline-flex; align-items: center; gap: 6px; max-width: 200px; padding: 4px 11px 4px 5px;
     border: 1px solid var(--line); border-radius: 999px; background: var(--surface-2); color: var(--ink); font-size: 12px; cursor: grab; touch-action: none;
@@ -1443,15 +1483,6 @@
   .pet-snack.u { border-color: var(--butter-edge); }
   .pet-snack.lifted { opacity: .3; }
   .pet-none { padding: 7px 2px; color: var(--ink-3); font-size: 13px; }
-  .pet-feed { flex: none; padding: 6px 12px; font-size: 13px; }
-  .pet-feed[hidden] { display: none; }
-  .pet-ward { justify-self: start; flex-wrap: wrap; }
-  .pet-ward, .pet-hint { transition: opacity .4s; }
-  .pet-ward.off, .pet-hint.off { visibility: hidden; opacity: 0; }
-  .pet-ward button { display: inline-flex; align-items: center; gap: 5px; padding: 4px 10px; }
-  .pet-ward button:disabled { opacity: .45; cursor: default; }
-  .pet-ward svg { width: 16px; height: 16px; flex: none; }
-  .pet-hint { margin: 0; font-size: 12px; color: var(--ink-3); }
   .pet-fx { position: absolute; inset: 0; z-index: 6; overflow: hidden; pointer-events: none; }
   .pet-fx > * { position: absolute; left: 0; top: 0; }
   .pet-held { z-index: 2; }
@@ -1474,6 +1505,13 @@
   @media (max-width: 560px) {
     .pet-bar { width: 52px; }
     .pet-top .spacer { display: none; }
+    .pet-panel { height: 162px; }
+    .pet-hats { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+    .pet-note { font-size: 12px; line-height: 19px; }
+    .pet-note .wide { display: none; }
+    .pet-good { font-size: 10px; }
+    .pet-decorate { grid-template: 28px 64px 30px / minmax(0, 1fr); }
+    .pet-paints { grid-template-columns: repeat(8, 28px); grid-auto-rows: 28px; justify-content: space-between; }
   }
 </style>
 </head>
@@ -1871,12 +1909,20 @@
       <div class="pet-night"></div>
       <p class="pet-tip" id="pet-tip" hidden></p>
     </div>
-    <div class="pet-pantry">
-      <div class="pet-snacks" id="pet-snacks" aria-label="Snacks"></div>
-      <button type="button" class="btn pet-feed" id="pet-feed" hidden>Feed until full</button>
+    <div class="pet-mid" id="pet-mid">
+      <div class="zoom" id="pet-tabs" role="group" aria-label="What to do"><button type="button" data-tab="snacks" aria-pressed="true">Snacks</button><button type="button" data-tab="hats" aria-pressed="false">Hats</button><button type="button" data-tab="room" aria-pressed="false">Room</button></div>
+      <span class="pet-purse" id="pet-purse" title="Tubriks: 100 for every new level, 10 for the first snack of a day"></span>
     </div>
-    <div class="zoom pet-ward" id="pet-ward" role="group" aria-label="Hat"></div>
-    <p class="pet-hint" id="pet-hint">Drag a snack into its mouth · stroke it · click it · kick the ball · flip the light switch</p>
+    <div class="pet-panel" id="pet-panel">
+      <div class="pet-snacks" id="pet-snacks" aria-label="Snacks"></div>
+      <div class="pet-hats" id="pet-hats" role="group" aria-label="Hats" hidden></div>
+      <div class="pet-decorate" id="pet-decorate" hidden></div>
+    </div>
+    <div class="pet-foot">
+      <p class="pet-note" id="pet-note" aria-live="polite"></p>
+      <button type="button" class="btn" id="pet-feed" hidden>Feed until full</button>
+      <button type="button" class="btn primary" id="pet-buy" hidden></button>
+    </div>
   </div>
   <div class="pet-fx" id="pet-fx"></div>
   <div class="pet-bubble" id="pet-bubble" aria-live="polite"></div>
@@ -2170,7 +2216,7 @@
 
 <script>
 // ---------- monsters: the curated pool and their artist ----------
-// Monsters.draw(id, { state: 'happy' | 'sad' | 'sleep', crop: face only, hats }) -> one SVG string; the same id always draws the
+// Monsters.draw(id, { state: 'happy' | 'sad' | 'sleep', crop: face only, hat }) -> one SVG string; the same id always draws the
 // same monster, and every state keeps its one body, shape and size. POOL was picked by swiping: add rows, never change or drop
 // an id (people own them). `pose` asks for one drawing of an animation: nothing is ever scaled or rotated on the page, the
 // whole monster is drawn again, point by point, in the new pose (fur keeps its length, lines their weight, eyes stay round):
@@ -2532,7 +2578,7 @@
       front: g(`<clipPath id="${id}"><path d="${d}"/></clipPath><g clip-path="url(#${id})"><path d="M0 190H40C62 196 66 226 92 240Q160 262 228 240C254 226 258 196 280 190H320V300H0Z" fill="${W}"/><path d="M0 262C60 282 110 284 160 284C210 284 260 282 320 262V300H0Z" fill="#e4dcf1"/><path d="M34 180C48 215 48 255 36 300" fill="none" stroke="${c.acc}" stroke-width="9"/><path d="M48 180C62 215 62 255 50 300" fill="none" stroke="${c.light}" stroke-width="5"/><path d="M286 180C272 215 272 255 284 300" fill="none" stroke="${c.acc}" stroke-width="9"/><path d="M272 180C258 215 258 255 270 300" fill="none" stroke="${c.light}" stroke-width="5"/></g>`)
     };
   };
-  function draw(who, { crop = false, state = 'happy', hats = '', pose = {} } = {}) {
+  function draw(who, { crop = false, state = 'happy', hat = null, pose = {} } = {}) {
     const d = dna(who);
     const dice = rng(d.seed * 7 + 13), wob = pose.boil ? ((A, B, k) => () => A() * (1 - k) + B() * k)(rng(Math.floor(pose.boil) * 97 + d.seed), rng((Math.floor(pose.boil) % 3 + 1) * 97 + d.seed), pose.boil % 1) : null, r = () => dice(), re = wob ? () => { const v = dice(); return Math.min(.999, Math.max(0, v + (wob() - .5) * .3)); } : r, nap = state === 'sleep', b = BODIES[d.body], coat = COATS[d.coat], c = d.acc == null ? COLORS[d.color] : tone([...RAW[d.color].slice(0, 4), d.acc]), leg = LEGS[d.legs], ear = EARS[d.ears], arm = ARMS[d.arms], m = state === 'happy' ? MOODS[d.mood] : { ...MOODS[d.mood], ...STATE[state] }, E = EYES[d.eyes];
     const G = 282, cx = 160, sit = state === 'sad' || nap, L = sit ? Math.min(leg.L, 5) : leg.L, cy = G - L - b.ry - (coat.jelly && L < 6 ? 10 : 0), rest = outline(b, cx, cy), id = 'b' + (++uid), edge = (q, s) => coat.edge(q, re, s);
@@ -2556,7 +2602,7 @@
     const shoulder = p[rest.indexOf(rest.reduce((q, o) => Math.abs(o.y - (cy + b.ry * .16)) < Math.abs(q.y - (cy + b.ry * .16)) - (o.x > cx ? 0 : 999) ? o : q, rest[0]))], left = p[rest.indexOf(rest.reduce((q, o) => o.x < cx && Math.abs(o.y - rest[p.indexOf(shoulder)].y) < Math.abs(q.y - rest[p.indexOf(shoulder)].y) ? o : q, rest[rest.length >> 1]))];
 
     const sink = coat.fur ? 1 + coat.fur * 4 : coat.spine ? 5 : -6;
-    const ears = (ear.one ? [1] : [-1, 1]).map(g => {
+    const ears = (ear.one ? (hat?.shut && !hat.low ? [] : [1]) : [-1, 1]).map(g => {
       const q = top(g * ear.a), rot = (ear.one ? 6 : ear.a * ear.t) + (state === 'sad' && !ear.one ? 20 : 0) + drag * (ear.one ? .6 : 1) + g * tilt(cy - b.ry), fur = ear.fur ? `<path d="${edge(ell(...ear.fur), .6)}" fill="${c.base}"/>` : '';
       return `<g transform="translate(${f(q.x + q.nx * sink)} ${f(q.y + q.ny * sink)}) scale(${g} 1) rotate(${f(rot)})"><g class="ear">${fur}${ear.d(c)}</g></g>`;
     }).join('');
@@ -2586,12 +2632,18 @@
     const low = E.e.length === 1 ? 7 : big > 18 ? 4 : 0, nose = d.nose ? `<g transform="translate(0 ${9 + low - (E.stalk ? 12 : 0)})">${NOSES[d.nose].d(c, line)}</g>` : '';
     const face = `<g transform="translate(${f(FX)} ${f(FY)})${turn ? ` rotate(${f(turn)})` : ''} scale(${f(fs * 100) / 100})">${maskD}${cheeks}<g class="mouth" transform="translate(0 ${(d.nose ? 23 : 18) + low - (E.stalk ? 12 : 0)})">${lips && state === 'happy' ? mouthArt(d.mouth, line, c, lips) : MOUTHS[d.mouth].d(line, c, state)}</g>${nose}${eyes}${brow}</g>`;
     const behind = d.back === 3 ? BACKS[3].d(b, cx, cy, c, p) : along(BACKS[d.back].d(b, cx, cy, c, p), cx - b.rx * (d.back === 4 ? 0 : .7), cy + b.ry * (d.back === 4 ? -.25 : .5));
-    const peak = top(0), hat = hats && `<g transform="translate(${f(peak.x)} ${f(peak.y + 3 - hatUp)})${bow ? ` rotate(${f(tilt(cy - b.ry))})` : ''} scale(1.5) translate(-60 -26)">${hats}</g>`;
+    // the hat: on the top of the head, clear of the eyes; with eyes on stalks it sits on one of them (the tallest, or the right one)
+    let hatOn = '';
+    if (hat) {
+      const q = E.stalk && !hat.low && E.e.reduce((a, o) => (o.y < a.y || (o.y === a.y && o.x > a.x) ? o : a)), peak = top(0), brow = Math.min(...E.e.filter(o => Math.abs(o.x) < 30).map(o => onFace(o.x, o.y - o.z)[1]));
+      const [x, y] = q ? onFace(q.x, q.y + stalkY - q.z * .96) : [peak.x, hat.low || E.stalk ? peak.y + 3 : Math.min(peak.y + 3, brow - 4)], k = q ? Math.min(1.5, q.z * fs * .95 / hat.fit) : 1.65;
+      hatOn = `<g transform="translate(${f(x)} ${f(y - hatUp)}) rotate(${f(tilt(cy - b.ry) + (q && q.x ? 9 : 0))}) scale(${k.toFixed(2)}) translate(${hat.at[0]} ${hat.at[1]}) rotate(${hat.at[2]})">${hat.art}</g>`;
+    }
     if (nap && !crop) {
       const a = -13, t = a * Math.PI / 180, turn = q => [(q.x - cx) * Math.cos(t) - (q.y - cy) * Math.sin(t), (q.x - cx) * Math.sin(t) + (q.y - cy) * Math.cos(t)], P = p.map(turn);
       const pil = PILLOW(c, G), tf = () => `translate(${dx} ${f(dy)}) rotate(${a} ${cx} ${f(cy)})`, dx = 0, dy = G - 24 - cy - Math.max(...P.map(q => q[1]));
       return `<svg viewBox="0 0 320 300" class="pet-mon" aria-hidden="true"><ellipse class="shadow" cx="160" cy="${G + 2}" rx="144" ry="8"/>${pil.back}<g class="br"><g transform="${tf()}">${behind}${ear.front ? '' : ears}${arms}${stalk}`
-        + `<clipPath id="${id}"><path d="${body}"/></clipPath><path class="torso" d="${body}" fill="${c.shade}"/><g clip-path="url(#${id})"><path d="${skin.edge(outline(b, cx - b.rx * .09, cy - b.ry * .11, .95), 0, .9)}" fill="${c.base}"/>${d.pattern === 3 ? xy(pattern(3, b, cx, cy, c, skin, r)) : d.pattern === 5 ? marks(pattern(5, b, cx, cy, c, skin, r)) : pattern(d.pattern, b, cx, cy, c, skin, r)}${marks(texture(coat, b, cx, cy, c, r))}</g>${ear.front ? ears : ''}${face}${paws}${hat}</g></g>${pil.front}<g transform="translate(${dx} ${f(dy)})">${legs('front')}</g>`
+        + `<clipPath id="${id}"><path d="${body}"/></clipPath><path class="torso" d="${body}" fill="${c.shade}"/><g clip-path="url(#${id})"><path d="${skin.edge(outline(b, cx - b.rx * .09, cy - b.ry * .11, .95), 0, .9)}" fill="${c.base}"/>${d.pattern === 3 ? xy(pattern(3, b, cx, cy, c, skin, r)) : d.pattern === 5 ? marks(pattern(5, b, cx, cy, c, skin, r)) : pattern(d.pattern, b, cx, cy, c, skin, r)}${marks(texture(coat, b, cx, cy, c, r))}</g>${ear.front ? ears : ''}${face}${paws}${hatOn}</g></g>${pil.front}<g transform="translate(${dx} ${f(dy)})">${legs('front')}</g>`
         + `</svg>`;
     }
     const eyeTop = fy + (Math.min(...E.e.map(q => q.y - q.z)) + stalkY) * fs - 16, face0 = E.stalk ? eyeTop : fy - 80, size = E.stalk ? fy + 52 * fs - eyeTop : 148; // (the face crop takes in eyes on stalks)
@@ -2600,7 +2652,7 @@
       + (crop ? '' : `<ellipse class="shadow" cx="${cx}" cy="${G + 1}" rx="${f(b.rx * .95 * (1 + sq * .6) * (1 - Math.min(.45, up / 90)))}" ry="${f(8 * (1 - Math.min(.45, up / 90)))}"/>`)
       + `<g class="leg">${legs('back')}</g><g class="br">` + behind + (ear.front ? '' : ears) + arms + stalk
       + `<clipPath id="${id}"><path d="${body}"/></clipPath><path class="torso" d="${body}" fill="${c.shade}"/><g clip-path="url(#${id})"><path d="${skin.edge(outline(b, cx - b.rx * .09, cy - b.ry * .11, .95), 0, .9)}" fill="${c.base}"/>${d.pattern === 3 ? xy(pattern(3, b, cx, cy, c, skin, r)) : d.pattern === 5 ? marks(pattern(5, b, cx, cy, c, skin, r)) : pattern(d.pattern, b, cx, cy, c, skin, r)}${marks(texture(coat, b, cx, cy, c, r))}</g>`
-      + (ear.front ? ears : '') + face + paws + hat + `</g><g class="leg">${legs('front')}</g></svg>`;
+      + (ear.front ? ears : '') + face + paws + hatOn + `</g><g class="leg">${legs('front')}</g></svg>`;
   }
   const KEYS = 'seed body coat color pattern eyes mouth nose ears arms legs back mood mask acc'.split(' ');
   const POOL = {
@@ -6946,18 +6998,29 @@ const CRUMB = { cookie: '#c98a45', donut: '#ff9ec4', apple: '#ff6b6b', cupcake: 
 const FOODS = ['cookie', 'donut', 'apple', 'cupcake', 'onigiri', 'strawberry']; // urgent tasks give cake
 const foodOf = id => FOODS[[...id].reduce((h, ch) => (h * 31 + ch.charCodeAt(0)) >>> 0, 7) % FOODS.length];
 const foodSVG = (k, size) => `<svg viewBox="0 0 24 24" width="${size}" height="${size}" aria-hidden="true">${FOOD_ART[k] || FOOD_ART.cookie}</svg>`;
-// hats, unlocked by level; `at` places each on a head whose top is at 60 26 (drawn around its own base centre)
+// Hats, sold in the shop. Each is drawn around (0, 0), the middle of where it touches the head; `fit` = half the width of its
+// opening, `shut` = nothing sticks out of it (a horn, a tuft or a sprout goes inside), `low` = an ornament that stays on the
+// forehead even when the eyes are on stalks (other hats go on top of an eye then), `at` = [x, y, tilt], `vb` = its picture in the shop
+const hp = (d, fill, more = '') => `<path d="${d}" fill="${fill}"${more}/>`;
 const HATS = [
-  { id: 'bow', lv: 2, name: 'Bow', vb: '-15 -11 30 22', at: 'translate(60 26)', art: '<path d="M0 0L-11 -7Q-13.5 0 -11 7Z" fill="#ff8fb3" stroke="#ff8fb3" stroke-width="2" stroke-linejoin="round"/><path d="M0 0L11 -7Q13.5 0 11 7Z" fill="#ff8fb3" stroke="#ff8fb3" stroke-width="2" stroke-linejoin="round"/><circle r="3.4" fill="#ff6f9c"/>' },
-  { id: 'party', lv: 3, name: 'Party hat', vb: '-15 -31 30 34', at: 'translate(60 27) rotate(-10)', art: '<path d="M-12 0L0 -25L12 0Z" fill="#ffd36b" stroke="#ffd36b" stroke-width="2" stroke-linejoin="round"/><path d="M-8.2 -8.5L8.2 -8.5L6.6 -12L-6.6 -12Z" fill="#ff8fa3"/><path d="M-4 -17.5L4 -17.5L2.8 -20L-2.8 -20Z" fill="#ff8fa3"/><circle cy="-26" r="3.6" fill="#ff8fa3"/><ellipse cy=".4" rx="13" ry="2.4" fill="#f5b942"/>' },
-  { id: 'flower', lv: 5, name: 'Flower', vb: '-10 -10 20 19', at: 'translate(81 36) rotate(12)', art: '<g fill="#fff"><circle cy="-5.5" r="3.6"/><circle cx="5.2" cy="-1.7" r="3.6"/><circle cx="3.2" cy="4.4" r="3.6"/><circle cx="-3.2" cy="4.4" r="3.6"/><circle cx="-5.2" cy="-1.7" r="3.6"/></g><circle r="3" fill="#ffd36b"/>' },
-  { id: 'beret', lv: 7, name: 'Beret', vb: '-20 -19 40 21', at: 'translate(60 28) rotate(-8)', art: '<path d="M-1 -11q1 -4 3.5 -5" stroke="#e0566e" stroke-width="2.6" stroke-linecap="round" fill="none"/><ellipse cy="-4.5" rx="19" ry="7.5" fill="#e0566e"/><ellipse cy="-1.2" rx="15" ry="3" fill="#c8435b"/>' },
-  { id: 'crown', lv: 10, name: 'Crown', vb: '-15 -19 30 21', at: 'translate(60 25) rotate(-6)', art: '<path d="M-12 0L-13 -14L-6 -7L0 -17L6 -7L13 -14L12 0Z" fill="#ffcf4a" stroke="#ffcf4a" stroke-width="2" stroke-linejoin="round"/><circle cy="-5" r="2.2" fill="#ff6f9c"/><circle cx="-7" cy="-4" r="1.5" fill="#2cc5b7"/><circle cx="7" cy="-4" r="1.5" fill="#2cc5b7"/>' },
+  { id: 'bow', price: 40, name: 'Bow', low: 1, fit: 10, at: [0, -1, 0], vb: '-17 -12 34 24', art: hp('M-1 0C-5-8-13-11-15-7Q-17 0-15 7C-13 11-5 8-1 0Z', '#ff8fb3') + hp('M1 0C5-8 13-11 15-7Q17 0 15 7C13 11 5 8 1 0Z', '#f2759d') + hp('M-3 0L-11-3.5V3.5Z', '#e0608c') + hp('M3 0L11-3.5V3.5Z', '#cc4f7a') + '<rect x="-4" y="-4.5" width="8" height="9" rx="3" fill="#ff6f9c"/>' + hp('M1-4.5Q4-4.5 4-1.5V1.5Q4 4.5 1 4.5Z', '#e0557f') },
+  { id: 'flower', price: 60, name: 'Flower', low: 1, fit: 8, at: [20, 8, 12], vb: '-12 -12 24 24', art: '<g fill="#fff"><circle cy="-6" r="4.3"/><circle cx="-5.8" cy="-1.8" r="4.3"/><circle cx="-3.6" cy="5" r="4.3"/></g><g fill="#e4ddf3"><circle cx="5.8" cy="-1.8" r="4.3"/><circle cx="3.6" cy="5" r="4.3"/></g><circle r="3.8" fill="#ffc93c"/>' + hp('M2.7-2.7A3.8 3.8 0 0 1-2.7 2.7Z', '#f0a92c') },
+  { id: 'party', price: 80, name: 'Party hat', shut: 1, fit: 12, at: [0, 1, -8], vb: '-17 -37 34 41', art: hp('M-13 0L0-30L13 0Q0 4.5-13 0Z', '#ffd15c') + hp('M-10-7L-7.4-13Q0-10 7.4-13L10-7Q0-3-10-7ZM-4.8-19L-2.6-24Q0-23 2.6-24L4.8-19Q0-17-4.8-19Z', '#ff7f96') + hp('M0-30L13 0Q8 2 3 2Z', '#2a1b4a', ' opacity=".13"') + '<circle cy="-31" r="4.6" fill="#ff7f96"/>' + hp('M3.2-34.2A4.6 4.6 0 0 1-3.2-27.8Z', '#e8627c') },
+  { id: 'beanie', price: 100, name: 'Beanie', shut: 1, fit: 15, at: [0, 2, -5], vb: '-20 -31 40 33', art: hp('M-16-4C-18-26 18-26 16-4Z', '#2cb5a7') + hp('M4-20.3C14-19 17-12 16-4H8C10-10 9-16 4-20.3Z', '#1f968b') + '<circle cy="-23.5" r="5.8" fill="#fff"/>' + hp('M4-27.6A5.8 5.8 0 0 1-4-19.4Z', '#dfe3f0') + '<rect x="-18" y="-8" width="36" height="9.5" rx="4.5" fill="#7ddfd3"/>' + hp('M7-8H13.5Q18-8 18-3.5Q18 1.5 13.5 1.5H3Z', '#5cc9bc') + hp('M-12-6V-.5M-6-6V-.5M0-6V-.5M6-6V-.5M12-6V-.5', 'none', ' stroke="#2cb5a7" stroke-width="1.6" stroke-linecap="round"') },
+  { id: 'beret', price: 120, name: 'Beret', shut: 1, fit: 14, at: [0, 2, -7], vb: '-23 -22 46 25', art: hp('M-1.5-15Q-2-19 1.5-21L3.5-19Q1.5-18 1.8-15Z', '#a8344b') + hp('M-20-7C-21-17 6-20 16-14C24-9 21 0 11 0H-12C-18 0-20-3-20-7Z', '#e0566e') + hp('M8-17C23-14 24 0 11 0H-8C10-3 14-9 8-17Z', '#c2405a') + '<rect x="-13" y="-2" width="26" height="4" rx="2" fill="#a8344b"/>' },
+  { id: 'propeller', price: 150, name: 'Propeller cap', shut: 1, fit: 14, at: [0, 2, -4], vb: '-20 -27 48 32', art: hp('M-1-20H1V-14H-1Z', '#5b2b3a') + hp('M0-20.5C-4-26-14-26-16-22C-13-18.5-5-18 0-20.5Z', '#ff6b6b') + hp('M0-20.5C4-15.5 14-15.5 16-19.5C13-23-5-23 0-20.5Z', '#e25252') + '<circle cy="-20.5" r="2" fill="#ffd15c"/>' + hp('M-15 0C-15-21 15-21 15 0Z', '#ffd15c') + hp('M-15 0C-15-10-9-15-3-15.7C-8-11-8-5-8 0Z', '#ff6b6b') + hp('M15 0C15-10 9-15 3-15.7C8-11 8-5 8 0Z', '#3b93d1') + hp('M3-2C13-5 25-2 27 3Q15 .5 3 2.5Z', '#2f7db5') },
+  { id: 'chef', price: 180, name: 'Chef hat', shut: 1, fit: 13, at: [0, 2, -5], vb: '-22 -32 44 35', art: hp('M-12-8C-24-10-22-24-11-22C-9-32 9-32 11-22C22-24 24-10 12-8Z', '#fff') + hp('M3-29.2C8-28.5 10.5-26 11-22C22-24 24-10 12-8H5C14-14 12-24 3-29.2Z', '#dfe3f0') + hp('M-13-9H13V1Q0 4-13 1Z', '#fff') + hp('M13-9V1Q8 2.3 2 2.6L7-9Z', '#dfe3f0') + hp('M-13-9H13V-7H-13Z', '#c9cfe2') },
+  { id: 'cowboy', price: 220, name: 'Cowboy hat', shut: 1, fit: 14, at: [0, 0, -5], vb: '-30 -24 60 32', art: hp('M-13 1C-15-12-13-22-7-22C-3-22-2-18 0-18C2-18 3-22 7-22C13-22 15-12 13 1Z', '#c9834a') + hp('M7-22C13-22 15-12 13 1H5C9-8 9-16 4-19.7Q5.5-22 7-22Z', '#a96836') + hp('M-13.7-5Q0-2 13.7-5L13 1H-13Z', '#6d3b22') + hp('M-29-9C-22-1-12 0 0 0C12 0 22-1 29-9C28 3 15 7 0 7C-15 7-28 3-29-9Z', '#d8955a') + hp('M29-9C28 3 15 7 0 7L12-.5C19-1.5 25-4 29-9Z', '#b5713c') },
+  { id: 'mushroom', price: 260, name: 'Mushroom', shut: 1, fit: 15, at: [0, 1, 6], vb: '-24 -29 48 34', art: hp('M-17-3C-10 4 10 4 17-3Z', '#ffe3cf') + hp('M-22-3C-25-21-9-28 0-28C9-28 25-21 22-3C13 .5-13 .5-22-3Z', '#f0566a') + hp('M6-27.3C18-25 24-17 22-3C17-1 8-.5 2-.4C16-8 16-19 6-27.3Z', '#cf4058') + '<g fill="#fff"><ellipse cx="-8" cy="-18" rx="5" ry="4.4"/><ellipse cx="6" cy="-10" rx="4.4" ry="4"/><ellipse cx="-14.5" cy="-7" rx="3" ry="3.2"/><ellipse cx="8" cy="-22" rx="2.6" ry="2.2"/><ellipse cx="17.5" cy="-9" rx="2" ry="3"/></g>' },
+  { id: 'tophat', price: 300, name: 'Top hat', shut: 1, fit: 12, at: [0, 1, -8], vb: '-23 -32 46 38', art: hp('M-13-30Q0-33 13-30L11.5-1H-11.5Z', '#4a4570') + hp('M6-31.2Q10-31 13-30L11.5-1H2Z', '#353056') + hp('M-12.3-10Q0-7 12.3-10L11.7-2H-11.7Z', '#ff7f96') + hp('M12.3-10L11.7-2H3.5L6-8Z', '#e0607a') + hp('M-21-2C-14-4.5 14-4.5 21-2C21 3 12 4.5 0 4.5C-12 4.5-21 3-21-2Z', '#4a4570') + hp('M21-2C21 3 12 4.5 0 4.5L10-3.6Q17-3.3 21-2Z', '#353056') },
+  { id: 'wizard', price: 380, name: 'Wizard hat', shut: 1, fit: 14, at: [0, 1, -4], vb: '-27 -43 54 49', art: hp('M-14-2C-10-14-7-26 1-37C5-42 14-41 17-33C12-35 9-32 9-28C10-17 12-9 14-2Z', '#7c68e0') + hp('M5-41C10-42.5 15-39.5 17-33C12-35 9-32 9-28C10-17 12-9 14-2H4C7-14 7-28 5-41Z', '#5f4bc4') + hp('M-12.6-7Q0-3.5 13-7L14-1H-14Z', '#ffd15c') + hp('M-26-2C-15-6.5 15-6.5 26-2C20 5-20 5-26-2Z', '#7c68e0') + hp('M26-2C22 3 10 3.7 0 3.7L10-5Q19-4.5 26-2Z', '#5f4bc4') + hp('M-3-22L-1.7-19.2L1.3-18.9L-1-16.9L-.3-14L-3-15.5L-5.7-14L-5-16.9L-7.3-18.9L-4.3-19.2Z', '#ffe08a') + '<circle cx="4" cy="-28" r="1.5" fill="#ffe08a"/><circle cx="7" cy="-13" r="1.7" fill="#ffe08a"/>' },
+  { id: 'halo', price: 450, name: 'Halo', fit: 14, at: [0, -13, -7], vb: '-19 -8 38 16', art: '<path fill-rule="evenodd" d="M0-7C10-7 17-4 17 0C17 4 10 7 0 7C-10 7-17 4-17 0C-17-4-10-7 0-7ZM0-3.6C-7-3.6-12-2-12 0C-12 2-7 3.6 0 3.6C7 3.6 12 2 12 0C12-2 7-3.6 0-3.6Z" fill="#ffd75e"/>' + hp('M17 0C17 4 10 7 0 7V3.6C7 3.6 12 2 12 0Z', '#f0b32f') + hp('M-17 0C-17-4-10-7 0-7V-5.4C-9-5.4-14-3-14.5 0Z', '#fff1b8') },
+  { id: 'crown', price: 600, name: 'Crown', fit: 14, at: [0, 1, -6], vb: '-20 -26 40 29', art: hp('M-14 0L-17-17L-8-9L0-22L8-9L17-17L14 0Q0 4-14 0Z', '#ffcf4a') + hp('M0-22L8-9L17-17L14 0Q9 1.5 3 1.9Z', '#efae2b') + '<circle cx="-17" cy="-18" r="2.5" fill="#fff1b8"/><circle cy="-23" r="2.8" fill="#fff1b8"/><circle cx="17" cy="-18" r="2.5" fill="#ffdf85"/><circle cy="-6" r="3.2" fill="#ff5f86"/><circle cx="-8.5" cy="-4.5" r="2.2" fill="#2cc5b7"/><circle cx="8.5" cy="-4.5" r="2.2" fill="#2cc5b7"/>' },
 ];
 const PET_LV = [0, 0, 3, 8, 15, 25, 40, 60, 85, 115, 150]; // the xp each level starts at; past 10, every 40 more
 const lvStart = l => (l < PET_LV.length ? PET_LV[l] : 150 + (l - 10) * 40);
 const petLevel = xp => { let l = 1; while (xp >= lvStart(l + 1)) l++; return l; };
-const hatSVG = id => { const h = HATS.find(x => x.id === id); return h ? `<g transform="${h.at}">${h.art}</g>` : ''; };
+const hatOf = id => HATS.find(h => h.id === id), hatNow = () => trying?.hat ?? pet.hat;
 const EGG_EDGE = 'M27 70L40 64L46 72L54 63L62 71L70 62L78 70L93.4 66';
 // one drawing of the egg: t tilt in degrees (it rocks on its base), q squash, crack 0..3, open 0..4 (the shell coming off)
 function eggSVG({ t = 0, q = 0, crack = 0, open = 0 } = {}) {
@@ -6977,9 +7040,11 @@ function eggSVG({ t = 0, q = 0, crack = 0, open = 0 } = {}) {
 const svgEl = html => { const t = document.createElement('template'); t.innerHTML = html; return t.content.firstElementChild; };
 
 const doneIds = () => lists().flatMap(c => c.tasks.filter(t => t.done).map(t => t.id));
-const EGG = { mon: '', name: '', born: 0, xp: 0, belly: 70, mood: 80, eaten: 0, hat: '' };
+const EGG = { mon: '', name: '', born: 0, xp: 0, belly: 70, mood: 80, eaten: 0, hat: '', own: [], room: {}, spent: 0, gifts: 0, day: '', favs: {} };
 // (Mochi, the one pet everybody had before, is gone: a pet with no monster is an egg again; its snacks stay)
-const normPet = p => ({ ...EGG, at: Date.now(), seen: [], pantry: [], ...p, ...(!Monsters.POOL[p.mon] && EGG) });
+// (hats used to come with the levels: whoever has some keeps them)
+const LEVEL_HATS = { bow: 2, party: 3, flower: 5, beret: 7, crown: 10 };
+const normPet = p => ({ ...EGG, at: Date.now(), seen: [], pantry: [], ...p, own: p.own || Object.keys(LEVEL_HATS).filter(h => p.mon && petLevel(p.xp) >= LEVEL_HATS[h]), ...(!Monsters.POOL[p.mon] && EGG) });
 function loadPet() {
   try { const p = JSON.parse(localStorage.getItem(PET_STORE)); return p ? normPet(p) : null; } catch (e) { return null; }
 }
@@ -7157,7 +7222,7 @@ function petState(r) {
   if (r && (r.chew || r.svg.classList.contains('joy') || (!r.face && (pdrag || feeding || petting)))) r.cheer = performance.now() + (r.face ? 0 : 2500); // (it doesn't sit down again at once)
   return r?.cheer > performance.now() ? 'happy' : 'sad';
 }
-const drawPet = (state, face, pose) => (pet.born ? Monsters.draw(pet.mon, { state, crop: face, hats: face ? '' : hatSVG(pet.hat), pose }) : eggSVG(pose));
+const drawPet = (state, face, pose) => (pet.born ? Monsters.draw(pet.mon, { state, crop: face, hat: face ? null : hatOf(hatNow()), pose }) : eggSVG(pose));
 function newMon(face) {
   const state = pet.born ? petState() : 'egg', r = rig(svgEl(drawPet(state, face)), face, state);
   r.svg.classList.toggle('sleep', state === 'sleep');
@@ -7176,7 +7241,7 @@ function drawMon(r) {
     m: a.m || (r.m % 1 ? mouthMix(GAPE[Math.floor(r.m)], GAPE[Math.ceil(r.m)], r.m % 1) : GAPE[r.m]), look: r.look, boil: s.boil && !reduceMotion && !r.face ? r.boil : 0,
   };
   r.now = { ...a, m: pose.m };
-  const key = JSON.stringify([state, pose, pet.mon, r.face || pet.hat]);
+  const key = JSON.stringify([state, pose, pet.mon, r.face || hatNow()]);
   if (key === r.key) return;
   r.key = key;
   const html = drawPet(state, r.face, pose);
@@ -7370,8 +7435,9 @@ function petFly(snacks) {
 
 // ---------- the house ----------
 const $pet = id => document.getElementById(`pet-${id}`);
-const petRoom = $pet('room'), petStage = $pet('stage'), petSnacks = $pet('snacks'), petFeed = $pet('feed'), petWard = $pet('ward');
+const petRoom = $pet('room'), petStage = $pet('stage'), petSnacks = $pet('snacks'), petFeed = $pet('feed'), petBuy = $pet('buy'), petHats = $pet('hats'), petDecorate = $pet('decorate'), petPurse = $pet('purse');
 const petFx = $pet('fx'), petBub = $pet('bubble'), petBall = $pet('ball'), petName = $pet('name'), petTip = $pet('tip');
+let trying = null; // what the shop shows on the monster or in the room before it is bought: { hat } or { slot, set: [kind, paint] }
 let petMon = null, petAcc = 0, petting = false, petLast = 0, heartAt = 0, leanT = 0, pdrag = null, feeding = false, hatching = false, zzz = 0;
 // a point on the page → a position inside the dialog (where the effects live)
 const inDlg = (x, y) => { const r = petDlg.getBoundingClientRect(); return { x: x - r.left + petDlg.scrollLeft, y: y - r.top + petDlg.scrollTop }; };
@@ -7408,63 +7474,83 @@ function renderPantry(flip) {
       : `<span class="pet-none">${pet.born ? 'No snacks yet. Finish a task to earn one.' : 'Finish a task to get the first snack.'}</span>`;
   };
   if (flip) flipRows(petSnacks, draw); else draw();
-  // (the wardrobe and the hint keep their space while it's an egg, so the dialog doesn't change height when it hatches)
+  // (the tabs and the note keep their space while it's an egg, so the dialog doesn't change height when it hatches)
   const egg = !pet.born || hatching;
-  petFeed.hidden = egg || !pet.pantry.length;
   petTip.hidden = !egg || !pet.pantry.length || hatching;
   petTip.textContent = 'Drag a snack onto the egg';
-  $pet('hint').classList.toggle('off', egg);
-  petWard.classList.toggle('off', egg);
-}
-function renderWard() {
-  const lv = petLevel(pet.xp);
-  petWard.innerHTML = `<button type="button" data-hat="" aria-pressed="${!pet.hat}">None</button>` + HATS.map(h => {
-    const locked = lv < h.lv;
-    return `<button type="button" data-hat="${h.id}" aria-pressed="${pet.hat === h.id}"${locked ? ` disabled title="Unlocks at level ${h.lv}"` : ''}><svg viewBox="${h.vb}" aria-hidden="true">${h.art}</svg>${locked ? `Lv ${h.lv}` : h.name}</button>`;
-  }).join('');
+  $pet('mid').classList.toggle('off', egg);
+  $pet('note').classList.toggle('off', egg);
+  renderFoot();
 }
 // ---------- the room: every thing in it can be swapped ----------
-// ROOM says what stands in each slot: [kind, colour]. FURNITURE[slot][kind] draws it from that one colour (tones: `l`ighter,
-// `ll`, `d`arker, `dd`), so a new wall colour or another bed is a changed value or one more kind. Strictly flat, seen from the
-// front: no vanishing points, a rug is a strip. The look: big plain shapes, hard slanting light and shadow, no outlines.
-// The order of ROOM is the order from back to front; things stand on y 258, the monster's rug lies at 266-304 (680 x 330).
+// ROOM = the slots, back to front. Each has kinds ([name, price], the first one is everybody's) and a colour, one of eight pastel
+// PAINTS; FURNITURE[slot][kind] draws it from that one colour (tones: `l`ighter, `ll`, `d`arker, `dd`), so one more kind is one more
+// drawing and one more line here. What a monster owns is `pet.own` ('wall.dots', 'wall:lilac', 'crown'), what stands in its room
+// `pet.room` = { slot: [kind, paint] }. Strictly flat, seen from the front: no vanishing points, a rug is a strip. The look: big
+// plain shapes, hard slanting light and shadow, no outlines. Things stand on y 258, the monster's rug lies at 266-304 (680 x 330).
+// `view` = the part shown on the shop's tile, `pan` = the end of the room it is at (a phone shows only a part).
 const ROOM = {
-  wall: ['stripes', '#aee9d2'], floor: ['boards', '#f08c7e'], window: ['curtains', '#ff9d2e'], art: ['pair', '#8fb0ff'], shelf: ['cubes', '#a8cc3a'],
-  dresser: ['drawers', '#ffc93c'], bed: ['wooden', '#d64d43'], rug: ['diamonds', '#8294ea'], bowl: ['plain', '#17b3a6'],
+  wall: { name: 'Walls', paint: 'mint', view: '236 40 190 100', kinds: { stripes: ['Stripes', 0], dots: ['Polka dots', 120], scales: ['Scallops', 180] } },
+  floor: { name: 'Floor', paint: 'coral', view: '150 250 110 76', kinds: { boards: ['Boards', 0], tiles: ['Checkers', 120], zigzag: ['Chevrons', 180] } },
+  window: { name: 'Window', paint: 'apricot', view: '6 14 232 160', pan: 0, kinds: { curtains: ['Curtains', 0], blind: ['Roller blind', 140], round: ['Porthole', 280] } },
+  art: { name: 'Pictures', paint: 'sky', view: '246 18 152 105', kinds: { pair: ['To-do and art', 0], poster: ['Big landscape', 120], portrait: ['Self-portrait', 300] } },
+  shelf: { name: 'Shelf', paint: 'pistachio', view: '484 22 178 123', pan: 1, kinds: { cubes: ['Cubes', 0], planks: ['Two planks', 120], house: ['Little house', 220] } },
+  dresser: { name: 'Dresser', paint: 'butter', view: '50 136 142 126', pan: 0, kinds: { drawers: ['Drawers', 0], trunk: ['Toy chest', 160], tank: ['Aquarium', 420] } },
+  corner: { name: 'Corner', paint: 'rose', view: '484 126 190 138', pan: 1, kinds: { plant: ['Big plant', 0], beanbag: ['Beanbag', 140], books: ['Bookcase', 200], scope: ['Telescope', 340], arcade: ['Arcade', 500] } },
+  rug: { name: 'Rug', paint: 'lilac', view: '200 240 160 90', kinds: { diamonds: ['Diamonds', 0], stripes: ['Stripes', 100], cloud: ['Cloud', 200] } },
 };
+const PAINTS = { rose: '#f59db8', coral: '#f4988c', apricot: '#ffb768', butter: '#fbd265', pistachio: '#b5d36c', mint: '#7bd3bb', sky: '#89bff1', lilac: '#a79cee' }, PAINT_PRICE = 20;
 const blend = (a, b, k) => '#' + [1, 3, 5].map(i => Math.round(parseInt(a.slice(i, i + 2), 16) * (1 - k) + parseInt(b.slice(i, i + 2), 16) * k).toString(16).padStart(2, '0')).join('');
 const tones = c => ({ c, l: blend(c, '#ffffff', .25), ll: blend(c, '#ffffff', .6), d: blend(c, '#2a1b4a', .16), dd: blend(c, '#2a1b4a', .34) });
 const box = (x, y, w, h, fill, more = '') => `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${fill}"${more}/>`;
 const path = (d, fill, more = '') => `<path d="${d}" fill="${fill}"${more}/>`;
 const cast = d => path(d, '#2a1b4a', ' opacity=".13"'); // the hard shadow a thing throws on the wall, down to the right
 const shine = d => path(d, '#fff', ' opacity=".22"');
+const wallTone = c => tones(blend(c, '#ffffff', .4)); // (walls are the same colours, paler)
 const PAPER = '#ffffff', PAPER2 = '#e3e6f2', PAPER3 = '#c3c9de', DARK = '#5b2b3a';
 const potPlant = (x, y) => path(`M${x} ${y}C${x - 14} ${y - 6} ${x - 15} ${y - 20} ${x - 14} ${y - 27}C${x - 6} ${y - 21} ${x - 1} ${y - 11} ${x} ${y}Z`, '#3f9a46') + path(`M${x} ${y}C${x + 13} ${y - 4} ${x + 17} ${y - 16} ${x + 17} ${y - 24}C${x + 7} ${y - 20} ${x} ${y - 11} ${x} ${y}Z`, '#4fb455') + path(`M${x - 1} ${y}C${x - 7} ${y - 14} ${x - 1} ${y - 28} ${x + 3} ${y - 34}C${x + 9} ${y - 22} ${x + 6} ${y - 9} ${x + 2} ${y}Z`, '#7bcf57') + path(`M${x + 1} ${y}C${x + 4} ${y - 14} ${x + 4} ${y - 25} ${x + 3} ${y - 34}C${x + 9} ${y - 22} ${x + 6} ${y - 9} ${x + 2} ${y}Z`, '#4fb455');
+const papered = (t, paper) => box(0, 0, 680, 248, t.c) + paper + box(0, 0, 680, 9, PAPER) + box(0, 9, 680, 4, t.d) + box(0, 178, 680, 70, t.d) + path('M0 178H92L0 236Z', t.c, ' opacity=".55"') + box(0, 172, 680, 6, t.ll) + box(0, 178, 680, 4, t.dd, ' opacity=".55"') + box(0, 236, 680, 12, PAPER) + box(0, 244, 680, 4, PAPER3);
+const boarded = (t, boards) => box(0, 248, 680, 82, t.c) + boards + box(0, 248, 680, 7, t.dd, ' opacity=".5"') + path('M0 330V300L150 255H262L70 330Z', t.l, ' opacity=".5"') + path('M560 330L680 282V330Z', t.d, ' opacity=".5"');
+// what is outside: k 0 = day (or evening), 1 = night. The sun goes down behind the hills, then the moon comes up
+let clips = 0;
+const skyArt = (k, eve) => {
+  const mix = (a, b) => blend(a, b, k), sun = (eve ? 104 : 66) + 90 * Math.min(1, k * 1.8), moon = 150 - 92 * Math.max(0, k * 1.8 - .8), dim = `opacity="${(1 - k * .8).toFixed(2)}"`;
+  return box(54, 34, 136, 118, mix(eve ? '#ffb98a' : '#93dcf3', '#2b3c78')) + (k > .5 ? `<g fill="#fff" opacity="${((k - .5) * 2).toFixed(2)}"><circle cx="76" cy="58" r="1.6"/><circle cx="98" cy="76" r="1.3"/><circle cx="112" cy="54" r="1.7"/><circle cx="84" cy="96" r="1.3"/><circle cx="134" cy="92" r="1.4"/><circle cx="172" cy="94" r="1.3"/><circle cx="128" cy="68" r="1.1"/></g>` : '')
+    + (k < 1 ? `<circle cx="${eve ? 98 : 150}" cy="${sun.toFixed(1)}" r="12" fill="${eve ? '#ff7a57' : '#ffd23f'}"/>` : '') + (moon < 150 ? path(`M150 ${moon.toFixed(1)}a13 13 0 1 0 11 20.5a11 11 0 1 1-11-20.5z`, '#fff3c4') : '')
+    + (k < 1 ? path('M66 82h12l4-8h14l5 6h10l4 8H62zM124 104h10l5-7h13l4 5h12l4 7h-50z', mix('#ffffff', '#4a5a94'), ' ' + dim) : '')
+    + path('M52 124L98 106L140 118L192 102V152H52Z', mix('#a3d64a', '#27477a')) + path('M52 136L112 120L192 134V152H52Z', mix('#74ba45', '#1d3866')) + path('M142 122c-4-9 5-15 10-12c3-8 16-6 16 2c8 0 9 8 5 12z', mix('#4c9a3c', '#152c54'));
+};
+const glass = shape => { const id = `pet-pane-${++clips}`; return `<clipPath id="${id}">${shape}</clipPath><g clip-path="url(#${id})"><g class="pr-sky">${skyArt(0)}</g>${shine('M54 98L114 36H136L54 120ZM140 152L192 100V112L152 152Z')}</g>`; };
+const pane = () => cast('M190 36L206 52V164H64L52 150H190Z') + box(52, 36, 138, 114, PAPER) + path('M190 36V150H52L60 142H182V44Z', PAPER2) + glass('<rect x="60" y="44" width="122" height="98"/>')
+  + box(118, 44, 6, 98, PAPER) + box(60, 88, 122, 5, PAPER) + box(122, 44, 2, 98, PAPER3) + box(60, 91, 122, 2, PAPER3) + box(44, 148, 154, 8, PAPER) + path('M198 148V156H44L50 153H190Z', PAPER2);
 const FURNITURE = {
   wall: {
-    stripes: t => box(0, 0, 680, 248, t.c) + [8, 58, 92, 150, 226, 262, 326, 392, 428, 498, 566, 604, 654].map((x, i) => box(x, 0, [20, 6, 30, 10][i % 4], 178, t.l, ' opacity=".7"')).join('')
-      + box(0, 0, 680, 9, PAPER) + box(0, 9, 680, 4, t.d) + box(0, 178, 680, 70, t.d) + path('M0 178H92L0 236Z', t.c, ' opacity=".55"') + box(0, 172, 680, 6, t.ll) + box(0, 178, 680, 4, t.dd, ' opacity=".55"') + box(0, 236, 680, 12, PAPER) + box(0, 244, 680, 4, PAPER3),
+    stripes: t => papered(t, [8, 58, 92, 150, 226, 262, 326, 392, 428, 498, 566, 604, 654].map((x, i) => box(x, 0, [20, 6, 30, 10][i % 4], 178, t.l, ' opacity=".7"')).join('')),
+    dots: t => papered(t, path(Array.from({ length: 5 }, (_, r) => Array.from({ length: 17 }, (_, i) => `M${i * 42 + (r % 2 ? 21 : 0)} ${26 + r * 34}a7.5 7.5 0 1 0 15 0a7.5 7.5 0 1 0-15 0Z`).join('')).join(''), t.ll, ' opacity=".8"')),
+    scales: t => papered(t, Array.from({ length: 9 }, (_, r) => 8 - r).map(r => path(Array.from({ length: 19 }, (_, i) => `M${i * 40 - (r % 2 ? 20 : 0) - 20} ${r * 20 + 4}a20 20 0 0 0 40 0Z`).join(''), r % 2 ? t.l : blend(t.c, t.l, .45)) + path(Array.from({ length: 19 }, (_, i) => `M${i * 40 - (r % 2 ? 20 : 0)} ${r * 20 + 24}a20 20 0 0 0 20-20h-7a20 20 0 0 1-13 19Z`).join(''), t.d, ' opacity=".28"')).join('')),
   },
   floor: {
-    boards: t => box(0, 248, 680, 82, t.c) + box(0, 248, 680, 7, t.dd, ' opacity=".5"') + path('M0 330V300L150 255H262L70 330Z', t.l, ' opacity=".6"') + path('M560 330L680 282V330Z', t.d, ' opacity=".6"')
-      + path('M0 274H680V276H0ZM0 306H680V308H0ZM96 255H98V274H96ZM402 255H404V274H402ZM214 276H216V306H214ZM520 276H522V306H520ZM330 308H332V330H330ZM40 308H42V330H40ZM620 308H622V330H620Z', t.d),
+    boards: t => boarded(t, path('M0 274H680V276H0ZM0 306H680V308H0ZM96 255H98V274H96ZM402 255H404V274H402ZM214 276H216V306H214ZM520 276H522V306H520ZM330 308H332V330H330ZM40 308H42V330H40ZM620 308H622V330H620Z', t.d)),
+    tiles: t => boarded(t, path(Array.from({ length: 17 }, (_, i) => `M${i * 42 - 20} 255h21v25h-21zM${i * 42 + 1} 280h21v25h-21zM${i * 42 - 20} 305h21v25h-21z`).join(''), t.ll, ' opacity=".75"')),
+    zigzag: t => boarded(t, path(Array.from({ length: 24 }, (_, i) => `M${i * 30 - 10} 255l15 12.5l15-12.5v12.5l-15 12.5l-15-12.5zM${i * 30 - 10} 280l15 12.5l15-12.5v12.5l-15 12.5l-15-12.5zM${i * 30 - 10} 305l15 12.5l15-12.5v12.5l-15 12.5l-15-12.5z`).join(''), t.l) + path(Array.from({ length: 24 }, (_, i) => `M${i * 30 + 4} 255h2v75h-2z`).join(''), t.d, ' opacity=".6"')),
   },
   window: {
     curtains: t => {
       const half = path('M22 30H76C74 78 64 112 42 132C54 158 58 196 58 230H22Z', t.c) + path('M36 30H48C47 78 42 110 31 130H22V122C31 100 35 66 36 30Z', t.d) + path('M60 30H76C74 78 64 112 42 132L36 130C54 106 60 68 60 30Z', t.l) + path('M22 136H34C40 160 42 196 42 230H32C32 196 30 166 22 150Z', t.d) + path('M44 137C54 160 58 196 58 230H50C50 196 47 162 38 137Z', t.l) + path('M22 126H40L46 131L41 138H22Z', t.dd);
-      return cast('M190 36L206 52V164H64L52 150H190Z') + box(52, 36, 138, 114, PAPER) + path('M190 36V150H52L60 142H182V44Z', PAPER2)
-        + `<clipPath id="pet-skyclip"><rect x="60" y="44" width="122" height="98"/></clipPath><g clip-path="url(#pet-skyclip)"><rect id="pet-sky" x="60" y="44" width="122" height="98"/>
-          <g id="pet-day"><circle id="pet-sun" cx="150" cy="66" r="12"/><path d="M66 82h12l4-8h14l5 6h10l4 8H62zM124 104h10l5-7h13l4 5h12l4 7h-50z" fill="#fff"/><path d="M60 122L98 106L140 118L182 104V142H60Z" fill="#9ed23f"/><path d="M60 134L112 120L182 132V142H60Z" fill="#6fb53c"/><path d="M142 122c-4-9 5-15 10-12c3-8 16-6 16 2c8 0 9 8 5 12z" fill="#4c9a3c"/></g>
-          <g id="pet-stars"><path d="M146 58a12 12 0 1 0 10 19a10 10 0 1 1-10-19z" fill="#fff3c4"/><g fill="#fff"><circle cx="76" cy="60" r="1.4"/><circle cx="98" cy="76" r="1.1"/><circle cx="112" cy="56" r="1.5"/><circle cx="82" cy="98" r="1.1"/><circle cx="134" cy="98" r="1.2"/><circle cx="170" cy="92" r="1.1"/></g><path d="M60 122L98 106L140 118L182 104V142H60Z" fill="#1f3a5c"/><path d="M60 134L112 120L182 132V142H60Z" fill="#182c4a"/></g>
-          ${shine('M60 92L108 44H130L60 114ZM140 142L182 100V112L152 142Z')}</g>`
-        + box(118, 44, 6, 98, PAPER) + box(60, 88, 122, 5, PAPER) + box(122, 44, 2, 98, PAPER3) + box(60, 91, 122, 2, PAPER3) + box(44, 148, 154, 8, PAPER) + path('M198 148V156H44L50 153H190Z', PAPER2)
+      return pane()
         + cast('M58 30H76C74 78 64 112 50 130L62 158C70 190 70 210 70 230H56ZM200 132L216 30H232V230H226C226 196 220 158 208 140Z') + half + `<g transform="translate(242 0) scale(-1 1)">${half}</g>` + box(14, 22, 214, 9, PAPER) + box(14, 28, 214, 3, PAPER3);
     },
+    blind: t => pane() + cast('M194 30L206 42V84H64L52 72Z') + box(48, 30, 146, 38, t.c) + path('M194 30V68H132Z', t.d) + path('M48 30H92L48 56Z', t.l) + path(Array.from({ length: 6 }, (_, i) => `M${48 + i * 24.33} 66h24.33v5a12.165 11 0 0 1-24.33 0Z`).join(''), t.c) + path('M145.3 66h48.7v5a12.165 11 0 0 1-24.33 0a12.165 11 0 0 1-24.33 0Z', t.d) + box(48, 61, 146, 4, t.ll) + box(43, 23, 156, 10, PAPER) + box(43, 30, 156, 3, PAPER3) + box(120, 80, 2, 14, PAPER) + '<circle cx="121" cy="97" r="4" fill="#fff"/>',
+    round: t => '<circle cx="133" cy="104" r="65" fill="#2a1b4a" opacity=".13"/><circle cx="121" cy="92" r="65" fill="' + t.c + '"/>' + path('M167 46A65 65 0 0 1 75 138Z', t.d) + path('M75 46A65 65 0 0 0 58 109L91 34.5A65 65 0 0 0 75 46Z', t.l) + '<circle cx="121" cy="92" r="53" fill="#fff"/>' + path('M158.5 54.5A53 53 0 0 1 83.5 129.5Z', PAPER2) + glass('<circle cx="121" cy="92" r="47"/>') + box(118, 45, 6, 94, PAPER) + box(74, 89, 94, 6, PAPER) + box(122, 45, 2, 94, PAPER3) + box(74, 93, 94, 2, PAPER3)
+      + Array.from({ length: 8 }, (_, i) => i * Math.PI / 4 + Math.PI / 8).map(a => `<circle cx="${(121 + 59 * Math.cos(a)).toFixed(1)}" cy="${(92 + 59 * Math.sin(a)).toFixed(1)}" r="2.8" fill="${t.ll}"/>`).join(''),
   },
   art: {
     pair: t => cast('M328 30L340 42V96H268L256 84H328Z') + box(254, 28, 74, 56, DARK) + box(258, 32, 66, 48, t.ll) + path('M324 32V80H276Z', blend(t.ll, t.c, .35))
-      + '<path d="M266 46l3 3l6-7M266 60l3 3l6-7" fill="none" stroke="#17b3a6" stroke-width="2.6"/>' + box(281, 43, 34, 4, t.c) + box(281, 57, 26, 4, t.c) + box(281, 69, 30, 4, t.c) + `<rect x="266.500" y="67.500" width="7" height="7" fill="none" stroke="${t.d}" stroke-width="2"/>`
+      + '<path d="M266 46l3 3l6-7M266 60l3 3l6-7" fill="none" stroke="#17b3a6" stroke-width="2.6"/>' + box(281, 43, 34, 4, t.c) + box(281, 57, 26, 4, t.c) + box(281, 69, 30, 4, t.c) + `<rect x="266.5" y="67.5" width="7" height="7" fill="none" stroke="${t.d}" stroke-width="2"/>`
       + cast('M386 34L398 46V102H354L342 90H386Z') + box(342, 32, 44, 58, DARK) + box(346, 36, 36, 50, '#ff9f8f') + path('M382 36V86H352Z', '#f2806f') + box(355, 47, 18, 26, '#ffd95c') + path('M373 47V73H360Z', '#ffc93c'),
+    poster: t => cast('M388 28L400 40V112H268L256 98H388Z') + box(254, 26, 134, 72, PAPER) + path('M388 26V98H262Z', PAPER2) + box(260, 32, 122, 60, t.ll) + '<circle cx="348" cy="50" r="10" fill="#ffd15c"/>' + path('M260 74L286 48L304 66L322 52L352 78L382 64V92H260Z', t.c) + path('M286 48L304 66L298 72L288 62L276 72L270 64ZM322 52L340 67.5L330 66L320 72L312 60Z', PAPER) + path('M260 82Q290 70 320 82T382 78V92H260Z', t.d) + path('M382 32V92H336Z', '#2a1b4a', ' opacity=".07"'),
+    portrait: t => cast('M372 20L384 32V116H292L280 102H372Z') + box(276, 16, 96, 88, t.c) + path('M372 16V104H288Z', t.d) + path('M276 16H306L276 44Z', t.l) + box(284, 24, 80, 72, pet.born ? Monsters.colorOf(pet.mon).bg : '#c6eee9')
+      + (pet.born ? Monsters.draw(pet.mon, { crop: true }).replace('<svg ', '<svg x="288" y="24" width="72" height="72" ') : eggSVG().replace('<svg ', '<svg x="296" y="30" width="56" height="60" ')).replace(/class="pet-mon[^"]*" /, '') + path('M364 24V96H318Z', '#2a1b4a', ' opacity=".07"') + shine('M284 66L322 24H334L284 80Z'),
   },
   shelf: {
     cubes: t => '<g transform="translate(0 14)">' + cast('M646 50L664 68V126H512L494 108H646Z') + box(492, 48, 154, 60, PAPER) + path('M646 48V108H492L498 102H640V54Z', PAPER2)
@@ -7473,50 +7559,265 @@ const FURNITURE = {
       + box(547, 54, 44, 48, t.c) + path('M591 54V102H556Z', t.d) + path('M547 54H566L547 78Z', t.l) + box(582, 74, 4, 10, PAPER)
       + box(600, 86, 36, 16, '#ff9d2e') + path('M636 86V102H608Z', '#e07f1d') + box(604, 74, 27, 12, '#8fb0ff') + path('M631 74V86H610Z', '#6f8fe6')
       + potPlant(618, 36) + path('M607 33H629L626 48H610Z', PAPER) + path('M629 33L626 48H614Z', PAPER2) + '</g>',
+    planks: t => [[498, 66, 150], [520, 122, 128]].map(([x, y, w]) => cast(`M${x + w} ${y}l12 12v10h-${w}l-12-12Z`) + box(x, y, w, 9, t.c) + path(`M${x + w} ${y}v9h-${w * .6}Z`, t.d) + box(x, y, w, 2.5, t.l) + path(`M${x + 16} ${y + 9}h10v4q0 6-6 6h-4zM${x + w - 26} ${y + 9}h10v10h-4q-6 0-6-6z`, t.dd)).join('')
+      + box(506, 34, 10, 32, '#ff9f8f') + box(517, 28, 9, 38, '#4aa3e0') + box(527, 38, 8, 28, '#ffc93c') + path('M537 40L545 37L553 64L545 66.5Z', '#17b3a6') + box(506, 40, 10, 3, PAPER) + box(517, 35, 9, 3, PAPER) + potPlant(618, 50) + path('M607 47H629L626 66H610Z', PAPER) + path('M629 47L626 66H614Z', PAPER2)
+      + box(532, 118, 26, 4, DARK) + box(543.5, 110, 3, 9, DARK) + '<circle cx="545" cy="99" r="13" fill="#8fd0f5"/>' + path('M536 91Q543 87 547 92Q545 99 539 98Q534 96 536 91ZM546 101Q553 98 556 103Q553 110 548 110Q544 106 546 101Z', '#7cc254') + path('M554 90A13 13 0 0 1 536 108Z', '#2a1b4a', ' opacity=".12"')
+      + path('M590 96H612V122H594Q590 122 590 118Z', PAPER) + path('M612 96V122H600Z', PAPER2) + '<path d="M612 102h4q5 0 5 6t-5 6h-4" fill="none" stroke="#e3e6f2" stroke-width="4"/>' + path('M597 105h8l-4 9z', t.c),
+    house: t => '<g transform="translate(0 -8)">' + cast('M640 78L652 92V146H526L514 132H640Z') + path('M508 76L576 30L644 76V136H508Z', PAPER) + path('M644 76V136H532Z', PAPER2) + path('M576 22L654 75L648 84L576 35L504 84L498 75Z', t.c) + path('M576 22L654 75L648 84L576 35Z', t.d) + path('M622 34H634V62L622 54Z', t.dd)
+      + path('M576 46L604 65V74H548V65Z', '#8d3f55') + [[516, 80], [580, 80]].map(([x, y]) => box(x, y, 56, 48, '#8d3f55') + path(`M${x} ${y}h56v18l-56 18Z`, DARK)).join('') + box(520, 94, 8, 34, '#ffc93c') + box(529, 90, 9, 38, t.l) + box(539, 97, 7, 31, '#ff9f8f') + path('M548 98L555 96L560 127L553 128Z', '#4aa3e0')
+      + path('M590 128C586 108 596 102 600 106L602 98L608 104H614L620 98L622 106C628 104 636 110 630 128Z', '#f7ede2') + path('M620 98L622 106C628 104 636 110 630 128H612Z', '#e6d6c8') + '<g fill="#5b2b3a"><circle cx="606" cy="113" r="2"/><circle cx="616" cy="113" r="2"/></g><path d="M607 119q4 3 8 0" fill="none" stroke="#5b2b3a" stroke-width="1.8" stroke-linecap="round"/>' + potPlant(576, 66) + path('M568 63H584L582 74H570Z', PAPER) + '</g>',
   },
   dresser: {
     drawers: t => cast('M168 186L182 200V248H164V192Z') + box(82, 254, 7, 8, DARK) + box(153, 254, 7, 8, DARK) + box(78, 190, 86, 65, PAPER) + path('M164 190V255H92Z', PAPER2) + box(73, 185, 96, 7, PAPER) + box(73, 190, 96, 3, PAPER3)
       + [198, 227].map(y => box(85, y, 72, 23, t.c) + path(`M157 ${y}V${y + 23}H112Z`, t.d) + path(`M85 ${y}H104L85 ${y + 16}Z`, t.l) + box(111, y + 6, 20, 4, PAPER) + box(111, y + 10, 20, 2, t.dd)).join('')
       + potPlant(98, 172) + path('M88 169H108L105 185H91Z', '#4aa3e0') + path('M108 169L105 185H95Z', '#3586c4')
       + path('M141 169H145L147 181H152V185H134V181H139Z', DARK) + path('M133 148H153L160 170H126Z', '#e8643c') + path('M153 148L160 170H140Z', '#c94c2c') + path('M129 160H157L158 164H128Z', '#ffc93c'),
+    trunk: t => cast('M172 196L184 210V248H168V200Z') + path('M92 202C84 176 92 168 98 174L101 164L108 171H116L122 164L125 174C132 170 138 178 132 202Z', '#c98a55') + path('M122 164L125 174C132 170 138 178 132 202H118Z', '#a96d3d') + '<g fill="#5b2b3a"><circle cx="107" cy="182" r="2.2"/><circle cx="118" cy="182" r="2.2"/></g>' + path('M109 188h7l-3.5 4z', DARK)
+      + path('M138 200L146 160L156 162L150 200Z', '#4aa3e0') + path('M156 162L150 200H144Z', '#3586c4') + path('M143 160L160 163L158 171L141 168Z', '#ffc93c') + '<circle cx="82" cy="196" r="11" fill="#ff7f96"/>' + path('M74 190Q82 196 90 189M72 199Q82 206 92 198', 'none', ' stroke="#fff" stroke-width="2.4"')
+      + path('M66 214Q66 198 80 198H160Q174 198 174 214Z', DARK) + box(66, 206, 108, 52, t.c) + path('M174 206V258H92Z', t.d) + path('M66 206H98L66 232Z', t.l) + box(62, 202, 116, 9, t.l) + path('M178 202V211H98Z', t.c) + box(78, 211, 9, 47, t.dd) + box(153, 211, 9, 47, t.dd) + box(112, 206, 16, 17, '#ffd15c') + path('M128 206V223H116Z', '#f0a92c') + '<circle cx="120" cy="213" r="2.6" fill="#5b2b3a"/>',
+    tank: t => cast('M176 160L188 174V248H172Z') + box(76, 252, 8, 10, DARK) + box(160, 252, 8, 10, DARK) + box(68, 218, 108, 37, t.c) + path('M176 218V255H96Z', t.d) + path('M68 218H92L68 238Z', t.l) + box(121, 218, 2, 37, t.dd) + box(110, 232, 4, 10, PAPER) + box(130, 232, 4, 10, PAPER) + box(64, 212, 116, 7, PAPER) + box(64, 217, 116, 2.5, PAPER3)
+      + box(72, 154, 100, 58, '#d9f3fb') + box(72, 164, 100, 48, '#8fd6ee') + path('M172 164V212H104Z', '#6fc3e2') + path('M72 212V204Q88 198 104 203T140 202T172 200V212Z', '#ffe0a3') + path('M84 204C78 192 90 188 84 174C94 184 88 194 92 204ZM92 204C90 196 98 192 95 182C102 190 98 198 98 204Z', '#4fb455') + path('M150 202C145 190 156 184 151 172C162 182 155 192 160 202Z', '#3f9a46')
+      + path('M104 184C110 174 124 174 130 183L140 176V192L130 186C124 194 110 194 104 184Z', '#ff8a5c') + path('M116 176.6C121 176 127 178 130 183L140 176V192L130 186C126 191 120 192 116 191.3Q120 184 116 176.6Z', '#f0683c') + '<circle cx="111" cy="182" r="2" fill="#5b2b3a"/><g fill="#fff" opacity=".8"><circle cx="100" cy="176" r="2.2"/><circle cx="97" cy="169" r="1.6"/></g>'
+      + path('M136 205a7 7 0 0 1 14 0z', '#ff9f8f') + shine('M76 204L112 158H122L76 214Z') + path('M70 152H174V156H70ZM70 156H73V212H70ZM171 156H174V212H171Z', PAPER) + box(70, 209, 104, 3, PAPER2),
   },
-  bed: {
-    wooden: t => cast('M660 170L676 186V248H654Z') + box(500, 250, 146, 9, '#2a1b4a', ' opacity=".22"') + box(486, 252, 8, 10, DARK) + box(648, 252, 8, 10, DARK)
-      + path('M642 176Q642 168 650 168H654Q662 168 662 176V255H642Z', t.c) + path('M656 168Q662 169 662 176V255H648Z', t.d)
-      + box(492, 208, 150, 24, PAPER) + path('M642 208V232H560Z', PAPER2)
-      + path('M588 211Q584 196 598 192L632 186Q643 186 642 198V210Z', '#2f6f8f') + path('M642 194V210H606Z', '#25597a') + [[600, 202], [612, 198], [624, 194], [634, 199], [620, 205], [607, 208], [632, 207]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="1.9" fill="#a9d8e6"/>`).join('')
-      + box(484, 228, 170, 23, t.c) + path('M654 228V251H540Z', t.d) + box(484, 228, 170, 3, t.l)
-      + path('M490 206Q492 199 500 199H590Q596 202 596 210L588 240L572 233L552 245L530 236L510 243L490 238Z', '#ffd95c') + path('M596 210L588 240L572 233L552 245L540 240L592 201Q596 204 596 210Z', '#f5bd3a') + path('M574 199H590Q596 202 596 210L588 240L574 234Z', '#8fb0ff') + path('M592 201Q596 204 596 210L588 240L578 236Z', '#6f8fe6') + path('M500 199H530L490 226V206Q492 199 500 199Z', '#ffe894')
-      + path('M480 208Q480 202 486 202H490Q496 202 496 208V255H480Z', t.c) + path('M491 202Q496 202 496 208V255H486Z', t.d),
+  corner: {
+    plant: t => cast('M612 200L626 214V248H606Z') + ['M586 212C560 206 534 190 526 160C556 160 584 182 590 210Z', 'M588 212C616 206 644 188 652 154C622 158 594 180 586 210Z', 'M586 210C566 190 552 164 560 134C582 146 594 178 592 210Z', 'M588 210C586 180 598 152 622 136C628 164 612 192 594 212Z'].map((d, i) => path(d, ['#3f9a46', '#4fb455', '#5fc063', '#7bcf57'][i])).join('')
+      + '<path d="M588 208C574 186 548 170 532 164M590 208C604 184 632 168 646 160M588 206C584 182 574 156 563 141M590 206C596 184 606 158 619 142" fill="none" stroke="#2f8240" stroke-width="2" opacity=".55"/>' + path('M556 208H620L612 258H564Z', t.c) + path('M620 208L612 258H580Z', t.d) + path('M556 208H578L562 246Z', t.l) + box(552, 204, 72, 9, t.l) + path('M624 204V213H572Z', t.c),
+    beanbag: t => cast('M640 214L654 228V248H630Z') + path('M518 258C508 236 530 218 544 198C552 180 584 172 606 182C628 192 636 214 648 230C656 244 652 258 640 260H530Q522 260 518 258Z', t.c) + path('M606 182C628 192 636 214 648 230C656 244 652 258 640 260H560C600 250 618 214 606 182Z', t.d) + path('M544 198C552 184 570 177 586 178C572 190 560 204 552 222C540 230 528 238 520 246C516 230 534 214 544 198Z', t.l)
+      + path('M560 212C572 200 596 198 612 206C616 216 610 226 598 230C582 234 562 228 560 212Z', t.dd, ' opacity=".5"') + path('M568 178Q576 168 586 178Z', t.dd),
+    books: t => cast('M640 138L654 152V248H640Z') + box(528, 134, 112, 126, t.c) + path('M640 134V260H556Z', t.d) + box(528, 134, 112, 4, t.l) + [142, 181, 220].map(y => box(535, y, 98, 33, '#8d3f55') + path(`M535 ${y}h98v12l-98 12Z`, DARK)).join('')
+      + [[539, 26, 9, '#ffc93c'], [549, 29, 8, '#4aa3e0'], [558, 23, 9, '#ff9f8f'], [568, 28, 7, '#7ddfd3'], [600, 27, 9, '#a79cee'], [610, 24, 8, '#ffe0a3'], [619, 29, 9, '#f0566a']].map(([x, h, w, c]) => box(x, 175 - h, w, h, c) + box(x, 175 - h + 5, w, 2.5, PAPER)).join('') + path('M577 150L584 148L592 173L585 175Z', '#17b3a6')
+      + box(541, 199, 34, 15, '#ffb768') + path('M575 199V214H549Z', '#ee9a43') + box(546, 189, 25, 10, '#89bff1') + potPlant(609, 202) + path('M600 199H618L616 214H602Z', PAPER) + path('M618 199L616 214H606Z', PAPER2)
+      + [[540, 27, 8, '#7bd3bb'], [549, 24, 9, '#f59db8'], [559, 29, 7, '#ffd15c'], [567, 26, 9, '#4a4570'], [577, 28, 8, '#ff9f8f'], [586, 23, 9, '#b5d36c']].map(([x, h, w, c]) => box(x, 253 - h, w, h, c) + box(x, 253 - h + 5, w, 2.5, PAPER)).join('') + '<circle cx="614" cy="243" r="10" fill="#ffd15c"/>' + path('M621 236A10 10 0 0 1 607 250Z', '#f0a92c'),
+    scope: t => cast('M628 170L642 184V248H624Z') + path('M578 196H588L560 260H550ZM584 196H594L624 260H614ZM580 196H590V260H580Z', DARK) + '<g transform="rotate(-32 585 186)">' + box(520, 170, 104, 32, t.c) + path('M624 170V202H548Z', t.d) + box(520, 170, 104, 6, t.l) + box(510, 165, 18, 42, PAPER) + path('M528 165V207H514Z', PAPER2) + box(624, 176, 20, 20, DARK) + box(644, 172, 8, 28, PAPER) + box(576, 166, 9, 40, PAPER) + '</g><circle cx="585" cy="196" r="9" fill="#ffd15c"/>' + path('M591.4 189.6A9 9 0 0 1 578.6 202.4Z', '#f0a92c'),
+    arcade: t => cast('M634 138L648 152V248H634Z') + path('M540 262V212L530 200V170L544 134H634V262Z', t.c) + path('M634 134V262H572Z', t.d) + path('M540 262V212L530 200V170L544 134H552V262Z', t.dd) + box(556, 138, 74, 17, '#4a4570') + path('M593 141l1.8 3.7l4.1.5l-3 2.8l.8 4l-3.7-2l-3.7 2l.8-4l-3-2.8l4.1-.5zM571 143l1.2 2.5l2.7.3l-2 1.9l.5 2.7l-2.4-1.3l-2.4 1.3l.5-2.7l-2-1.9l2.7-.3zM615 143l1.2 2.5l2.7.3l-2 1.9l.5 2.7l-2.4-1.3l-2.4 1.3l.5-2.7l-2-1.9l2.7-.3z', '#ffd15c')
+      + path('M558 160H628V204H558Z', '#2c2946') + path('M562 164H624V200H562Z', '#39c0c8') + path('M624 164V200H586Z', '#2aa7b0') + path('M570 176h4v-4h4v4h8v-4h4v4h4v10h-4v4h-4v-4h-8v4h-4v-4h-4zM576 179v3h3v-3zM585 179v3h3v-3z', PAPER, ' fill-rule="evenodd"') + box(602, 170, 5, 5, '#ffd15c') + box(612, 184, 5, 5, '#ff7f96') + box(606, 192, 5, 5, '#ffd15c')
+      + path('M552 208H632L638 222H546Z', PAPER) + path('M632 208L638 222H574Z', PAPER2) + box(563, 202, 3, 12, DARK) + '<circle cx="564.5" cy="202" r="5" fill="#f0566a"/><circle cx="598" cy="215" r="4" fill="#ffc93c"/><circle cx="611" cy="215" r="4" fill="#2cc5b7"/>' + box(576, 232, 32, 20, t.dd) + box(582, 237, 6, 10, '#ffd15c') + box(596, 237, 6, 10, '#ffd15c'),
   },
   rug: {
     diamonds: t => box(212, 303, 256, 4, '#2a1b4a', ' opacity=".18"') + box(212, 266, 256, 38, t.c) + path('M468 266V304H330Z', t.d, ' opacity=".7"') + box(220, 271, 240, 2.5, t.ll) + box(220, 297, 240, 2.5, t.ll)
       + [252, 296, 340, 384, 428].map((x, i) => path(`M${x - 17} 285L${x} 276L${x + 17} 285L${x} 294Z`, i % 2 ? t.l : t.ll)).join('') + [268, 274, 280, 286, 292, 298].map(y => box(204, y, 8, 3, t.ll) + box(468, y, 8, 3, t.ll)).join(''),
-  },
-  bowl: {
-    plain: t => path('M66 304H130V307H66Z', '#2a1b4a', ' opacity=".18"') + path('M78 288Q82 278 90 281Q96 273 103 280Q112 276 117 288Z', '#a8643a') + path('M100 279Q112 276 117 288H100Z', '#8a4d2b') + path('M66 287H128L121 304H73Z', t.c) + path('M128 287L121 304H92Z', t.d) + box(63, 285, 68, 5, t.l) + path('M131 285V290H104Z', t.c) + `<path d="M90 296h14" stroke="${PAPER}" stroke-width="3.6"/><g fill="${PAPER}"><circle cx="89" cy="294" r="2.600"/><circle cx="89" cy="298" r="2.600"/><circle cx="105" cy="294" r="2.600"/><circle cx="105" cy="298" r="2.600"/></g>`,
+    stripes: t => box(206, 303, 270, 4, '#2a1b4a', ' opacity=".18"') + `<rect x="206" y="266" width="268" height="38" rx="6" fill="${t.c}"/>` + [0, 1, 2, 3, 4].map(i => box(222 + i * 52, 266, 26, 38, i % 2 ? t.l : t.ll)).join('') + path('M474 272Q474 266 468 266L330 304H468Q474 304 474 298Z', t.dd, ' opacity=".16"'),
+    cloud: t => '<ellipse cx="342" cy="304" rx="140" ry="4.5" fill="#2a1b4a" opacity=".16"/>' + path('M214 304C198 304 192 290 206 285C202 274 218 268 228 274C234 264 254 262 262 270C272 262 292 262 300 269C312 262 334 261 342 268C354 261 376 262 384 269C394 262 412 263 420 271C432 265 450 268 452 279C468 278 480 288 474 297Q470 304 460 304Z', t.ll) + path('M452 279C468 278 480 288 474 297Q470 304 460 304H330C390 302 440 296 452 279Z', t.l) + path('M236 288q9-7 18 0M300 282q9-7 18 0M404 283q9-7 18 0M350 295q9-7 18 0M268 297q8-6 16 0', 'none', ` stroke="${t.c}" stroke-width="2.6" stroke-linecap="round"`),
   },
 };
 // sunlight falls in after the floor and before the furniture
-const BEAM = '<g id="pet-beam" fill="#fff" opacity=".2"><path d="M232 13H312L420 236H318ZM330 13H352L460 236H434Z"/><path d="M326 248H428L468 330H366ZM442 248H468L508 330H482Z"/></g>';
+const BEAM = '<g id="pet-beam" fill="#fff" opacity=".2" pointer-events="none"><path d="M232 13H312L420 236H318ZM330 13H352L460 236H434Z"/><path d="M326 248H428L468 330H366ZM442 248H468L508 330H482Z"/></g>';
+// what stands in a slot now: what is being tried on, else what was put there, else what everybody starts with
+const slotNow = (slot, bare) => { const s = ROOM[slot], [k, p] = (!bare && trying?.slot === slot && trying.set) || pet.room[slot] || []; return [s.kinds[k] ? k : Object.keys(s.kinds)[0], PAINTS[p] ? p : s.paint]; };
+const furnish = (slot, [kind, paint]) => FURNITURE[slot][kind]((slot === 'wall' ? wallTone : tones)(PAINTS[paint]));
 function drawRoom() {
-  $pet('decor').innerHTML = Object.entries(ROOM).map(([slot, [kind, colour]]) => FURNITURE[slot][kind](tones(colour)) + (slot === 'floor' ? BEAM : '')).join('');
+  $pet('decor').innerHTML = Object.keys(ROOM).map(slot => `<g data-slot="${slot}">${furnish(slot, slotNow(slot))}</g>` + (slot === 'floor' ? BEAM : '')).join('');
   petSky();
 }
+// Day outside while the monster is up (an evening one from 17 on), night while it sleeps, whoever put out the light. Going from
+// one to the other is drawn, a drawing a beat, and the room gets dark along with it
+const night = { k: null, to: 0, step: null };
 function petSky() {
-  const h = new Date().getHours(), night = h < 6 || h >= 20, eve = h >= 17 && h < 20;
-  $pet('sky').setAttribute('fill', night ? '#26345f' : eve ? '#ffb27d' : '#8fdcf2');
-  $pet('day').style.display = $pet('beam').style.display = night ? 'none' : '';
+  const h = new Date().getHours(), eve = h >= 17 || h < 6, k = night.k ?? 0;
+  petRoom.querySelector('.pr-sky').innerHTML = skyArt(k, eve);
   $pet('beam').setAttribute('fill', eve ? '#ffd9a0' : '#fff');
-  $pet('stars').style.display = night ? '' : 'none';
-  $pet('sun').setAttribute('fill', eve ? '#ff6f4d' : '#ffd23f');
-  $pet('sun').setAttribute('cx', eve ? 98 : 150);
-  $pet('sun').setAttribute('cy', eve ? 104 : 66); // (setting behind the hill)
+  $pet('beam').setAttribute('opacity', (.2 * Math.max(0, 1 - k * 2)).toFixed(3));
+  petRoom.querySelector('.pet-night').style.opacity = (.5 * k).toFixed(3);
 }
+function nightfall(asleep) {
+  const to = asleep ? 1 : 0, now = night.k === null || !petDlg.open || reduceMotion;
+  if (night.to === to && !now) return;
+  night.to = to;
+  if (night.step) beats.delete(night.step);
+  if (now) { night.k = to; petSky(); return; }
+  const from = night.k, n = 22 * PER;
+  let i = 0;
+  night.step = () => { i++; night.k = from + (to - from) * i / n; petSky(); if (i === n) { beats.delete(night.step); night.step = null; night.k = to; } };
+  beats.add(night.step);
+  pump();
+}
+// ---------- the shop ----------
+// Every new level brings 100 tubriks, the first snack of a day 10, and finding out what the monster likes best (one hat, one
+// colour, different for every monster) 50. They buy hats and things for the room, kept forever; anything can be tried on first
+// (`trying`), seen on the monster or in the room, and goes back when something else is picked, the tab changes or the house closes.
+// The balance is worked out, never stored: what the levels brought + `gifts` - `spent`; so no level is ever paid twice or missed.
+const LEVEL_PAY = 100, DAY_PAY = 10, LIKE_PAY = 50;
+const tubriks = () => (petLevel(pet.xp) - 1) * LEVEL_PAY + pet.gifts - pet.spent;
+const COIN = '<svg class="pet-coin" viewBox="0 0 18 18" aria-hidden="true"><path d="M3.5 6L3 .8L7.5 3zM14.5 6L15 .8L10.5 3z" fill="#e39a1f"/><circle cx="9" cy="10" r="7.6" fill="#ffcf4a"/><path d="M14.4 4.6A7.6 7.6 0 0 1 3.6 15.4Z" fill="#f2b233"/><circle cx="6.4" cy="9" r="1.3" fill="#7a4310"/><circle cx="11.6" cy="9" r="1.3" fill="#7a4310"/><path d="M6 12q3 2.6 6 0" fill="none" stroke="#7a4310" stroke-width="1.5" stroke-linecap="round"/></svg>';
+let shopTab = 'snacks', shopSlot = 'wall', counting = 0;
+const kindID = (slot, k) => `${slot}.${k}`, paintID = (slot, p) => `${slot}:${p}`;
+const hasKind = (slot, k) => !ROOM[slot].kinds[k][1] || pet.own.includes(kindID(slot, k)), hasPaint = (slot, p) => p === ROOM[slot].paint || pet.own.includes(paintID(slot, p));
+// what is being tried and isn't theirs yet: [[id, price], ...]
+function bill() {
+  if (trying?.hat) return [[trying.hat, hatOf(trying.hat).price]];
+  if (!trying) return [];
+  const { slot, set: [k, p] } = trying;
+  return [...(hasKind(slot, k) ? [] : [[kindID(slot, k), ROOM[slot].kinds[k][1]]]), ...(hasPaint(slot, p) ? [] : [[paintID(slot, p), PAINT_PRICE]])];
+}
+const cost = () => bill().reduce((n, [, price]) => n + price, 0);
+const petCalled = (first = 'your') => (pet.name ? esc(pet.name) : `${first} monster`);
+const good = (attrs, label, price, on, tried, art) => `<button type="button" class="pet-good${tried ? ' try' : ''}" ${attrs} aria-pressed="${on}" aria-label="${label}${price ? `, ${price} tubriks` : ''}" title="${label}">${art}<span>${price ? COIN + price : label}</span></button>`;
+const camera = { at: .5, to: .5 };
+function panRoom() {
+  const to = shopTab === 'room' ? ROOM[shopSlot].pan ?? .5 : .5, from = camera.at, set = v => petRoom.style.setProperty('--pan', camera.at = v);
+  if (camera.to === to && (from === to || petDlg.open)) return;
+  camera.to = to;
+  if (reduceMotion || !petDlg.open || petRoom.clientWidth >= 680) return set(to);
+  flip(9, i => { if (camera.to === to) set(i > 7.9 ? to : from + (to - from) * (1 - (1 - Math.max(0, i + 1) / 9) ** 3)); });
+}
+function renderShop() {
+  if (!counting) petPurse.innerHTML = `${COIN}<span>${tubriks()}</span>`;
+  $pet('tabs').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.tab === shopTab));
+  petSnacks.hidden = shopTab !== 'snacks';
+  petHats.hidden = shopTab !== 'hats';
+  petDecorate.hidden = shopTab !== 'room';
+  petRoom.classList.toggle('shop', shopTab === 'room');
+  panRoom();
+  const focus = document.activeElement?.closest('#pet-panel') && document.activeElement.dataset, again = focus && Object.entries(focus).map(([k, v]) => `[data-${k}="${v}"]`).join('');
+  if (shopTab === 'hats') {
+    petHats.innerHTML = good('data-hat=""', 'None', 0, !pet.hat, false, '<svg viewBox="-12 -12 24 24" aria-hidden="true"><circle r="8" fill="none" stroke="currentColor" stroke-width="1.8" opacity=".55"/><path d="M-5.6 5.6L5.6-5.6" stroke="currentColor" stroke-width="1.8" opacity=".55"/></svg>')
+      + HATS.map(h => good(`data-hat="${h.id}"`, h.name.replace(/^(?!Top)(.*) (hat|cap)$/, '$1'), pet.own.includes(h.id) ? 0 : h.price, pet.hat === h.id, trying?.hat === h.id, `<svg viewBox="${h.vb}" aria-hidden="true">${h.art}</svg>`)).join('');
+  }
+  if (shopTab === 'room') {
+    const slot = shopSlot, s = ROOM[slot], [kind, paint] = slotNow(slot, true), [k1, p1] = slotNow(slot), wall = furnishTone('wall'), under = slot === 'rug' ? furnishTone('floor') : wall;
+    petDecorate.innerHTML = `<div class="pet-slots" role="group" aria-label="Part of the room">${Object.entries(ROOM).map(([id, r]) => `<button type="button" data-slot="${id}" aria-pressed="${id === slot}">${r.name}</button>`).join('')}</div>`
+      + `<div class="pet-kinds" role="group" aria-label="${s.name}: style">${Object.entries(s.kinds).map(([k, [name]]) => good(`data-kind="${k}"`, name, hasKind(slot, k) ? 0 : s.kinds[k][1], k === kind, trying && k === k1 && k !== kind, `<svg viewBox="${s.view}" preserveAspectRatio="xMidYMid ${/wall|floor|rug/.test(slot) ? 'slice' : 'meet'}" style="background:${under}" aria-hidden="true">${furnish(slot, [k, p1])}</svg>`)).join('')}</div>`
+      + `<div class="pet-paints" role="group" aria-label="${s.name}: colour">${Object.keys(PAINTS).map(p => `<button type="button" class="pet-paint${trying && p === p1 && p !== paint ? ' try' : ''}" data-paint="${p}" aria-pressed="${p === paint}" aria-label="${cap(p)}${hasPaint(slot, p) ? '' : `, ${PAINT_PRICE} tubriks`}" title="${cap(p)}" style="--p:${furnishTone(slot, p)}">${hasPaint(slot, p) ? '' : COIN}</button>`).join('')}</div>`;
+    petDecorate.querySelector('.pet-slots [aria-pressed="true"]').scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
+  }
+  if (again) $pet('panel').querySelector(again)?.focus({ preventScroll: true });
+  renderFoot();
+}
+const cap = w => w[0].toUpperCase() + w.slice(1);
+const furnishTone = (slot, p = slotNow(slot)[1]) => (slot === 'wall' ? wallTone : tones)(PAINTS[p]).c;
+// the line under the panel: what is being tried and the button to buy it, else a word on what one can do
+function renderFoot() {
+  const egg = !pet.born || hatching, price = cost(), short = price - tubriks(), note = $pet('note');
+  petFeed.hidden = egg || !pet.pantry.length || shopTab !== 'snacks';
+  petBuy.hidden = egg || !price;
+  petBuy.disabled = short > 0;
+  petBuy.innerHTML = short > 0 ? `Need ${short} more ${COIN}` : `Buy for ${price} ${COIN}`;
+  let text = 'Drag a snack into its mouth · stroke it · click it<span class="wide"> · kick the ball · flip the light switch</span>';
+  if (price) {
+    const { hat, slot, set } = trying, what = hat ? hatOf(hat).name : hasKind(slot, set[0]) ? `${ROOM[slot].name} in ${set[1]}` : `${ROOM[slot].kinds[set[0]][0]} in ${set[1]}`;
+    text = `<b>${what}</b>${short > 0 ? ` · every new level: +${LEVEL_PAY}` : ' · only trying it on'}`;
+    if (!hat && short <= 0) text = `<b>${what}</b> · only having a look`;
+  } else if (shopTab === 'hats') text = pet.favs.hat ? `${petCalled('Your')} likes the ${hatOf(pet.favs.hat)?.name.toLowerCase()} best.` : `Click a hat to try it on. One of them is the one ${petCalled()} likes best.`;
+  else if (shopTab === 'room') text = pet.favs.paint ? `${petCalled('Your')} likes ${pet.favs.paint} best.` : `Click anything to see it in the room. There is one colour ${petCalled()} likes best.`;
+  if (note.innerHTML !== text) note.innerHTML = text;
+}
+// what this monster likes best (what has been found out stays, even when the shop gets more hats)
+function taste() {
+  const h = [...pet.mon].reduce((n, ch) => (n * 33 + ch.charCodeAt(0) * 7) >>> 0, 11);
+  return { hat: pet.favs.hat || HATS[h % HATS.length].id, paint: pet.favs.paint || Object.keys(PAINTS)[(h >>> 3) % 8] };
+}
+const canReact = () => !petAsleep() && !petMon.chew && !hatching;
+function shown(what, id, words) { // it sees something new on its head or in its room
+  if (taste()[what] === id) {
+    const first = !pet.favs[what];
+    if (first) { pet.favs = { ...pet.favs, [what]: id }; pet.gifts += LIKE_PAY; savePet(); earn(LIKE_PAY); }
+    if (!canReact()) return;
+    say(first ? `my favourite! +${LIKE_PAY}` : 'my favourite!', 1900);
+    joyFor(1300);
+    if (!reduceMotion) for (let i = 0; i < 4; i++) setTimeout(() => { if (petDlg.open) heart(); }, i * 170);
+  } else if (words && canReact()) say(pick(words), 1100);
+}
+function endTry() {
+  if (!trying) return;
+  const { hat } = trying;
+  trying = null;
+  if (hat) { if (petMon) paintMon(petMon); } else drawRoom();
+}
+const hatDrop = () => { if (hatNow() && !reduceMotion && canReact()) play(petMon, 'hat'); else paintMon(petMon); };
+function pickHat(id) {
+  const again = trying?.hat === id;
+  endTry();
+  if (again) return renderShop();
+  if (id && !pet.own.includes(id)) trying = { hat: id };
+  else if (id === pet.hat) return renderShop();
+  else { pet.hat = id; savePet(); }
+  hatDrop();
+  if (id) shown('hat', id, trying && ['how do I look?', 'fancy!', 'ooh', 'is it me?']);
+  renderShop();
+}
+function pickRoom(kind, paint) {
+  const slot = shopSlot, bare = slotNow(slot, true), now = slotNow(slot), tap = (v, i, has) => (!v ? now[i] : v === now[i] && !has(slot, v) ? bare[i] : v); // (a second click takes it back)
+  const set = [tap(kind, 0, hasKind), tap(paint, 1, hasPaint)], news = set[0] !== now[0] || set[1] !== now[1];
+  if (hasKind(slot, set[0]) && hasPaint(slot, set[1])) {
+    trying = null;
+    if (set[0] !== bare[0] || set[1] !== bare[1]) { pet.room = { ...pet.room, [slot]: set }; savePet(); }
+  } else trying = { slot, set };
+  drawRoom();
+  if (paint && set[1] === paint) shown('paint', paint, trying && news && Math.random() < .5 && ['pretty!', 'ooh', 'cosy']);
+  else if (trying && news) shown('kind', '', ['ooh', 'what is it?', 'for me?', 'cosy']);
+  renderShop();
+}
+petBuy.addEventListener('click', () => {
+  const list = bill(), price = cost(), was = tubriks();
+  if (!price || price > was || !pet.born) return;
+  const { hat, slot, set } = trying;
+  pet.own = [...pet.own, ...list.map(([id]) => id)];
+  pet.spent += price;
+  if (hat) pet.hat = hat; else pet.room = { ...pet.room, [slot]: set };
+  trying = null;
+  savePet();
+  count(was, was - price);
+  renderShop();
+  $pet('panel').querySelector('.pet-good[aria-pressed="true"]')?.focus({ preventScroll: true }); // (the button it was on is gone)
+  if (canReact()) {
+    joyFor(1100);
+    if (!petMon.act) play(petMon, 'boing');
+    say(pick(['mine!', 'thank you!', 'best day ever', 'I love it']), 1500);
+  }
+  if (!reduceMotion) stars();
+});
+// the number in the purse runs to its new value
+function count(from, to) {
+  if (reduceMotion || !petDlg.open) return renderShop();
+  counting++;
+  const el = petPurse.querySelector('span'), n = Math.min(14, 6 + Math.abs(to - from) / 20 | 0);
+  flip(n, i => { if (counting === 1) el.textContent = Math.round(from + (to - from) * Math.max(0, i + 1) / n); }).then(() => { counting--; if (!counting) renderShop(); });
+}
+// tubriks (already in the balance) fly from the monster into the purse
+function earn(n) {
+  if (reduceMotion || !petDlg.open || !petMon) return renderShop();
+  counting++; // (the purse shows the old sum until they land)
+  const lot = Math.max(2, Math.min(7, Math.round(n / 15))), before = +petPurse.querySelector('span').textContent;
+  const r = petMon.svg.querySelector('.br').getBoundingClientRect(), a = inDlg(r.left + r.width / 2, r.top + r.height * .3);
+  Promise.all(Array.from({ length: lot }, (_, i) => new Promise(done => setTimeout(() => {
+    if (!petDlg.open) return done();
+    const c = centerOf(petPurse.querySelector('.pet-coin')), b = inDlg(c.x, c.y), side = (i - (lot - 1) / 2) * 26, el = document.createElement('div');
+    el.innerHTML = COIN;
+    petFx.appendChild(el);
+    flip(16, k => { // up out of it, a moment in the air, then down into the purse
+      const t = Math.max(0, k + 1) / 16, up = Math.min(1, t / .4), go = Math.max(0, (t - .4) / .6) ** 1.7, x = a.x + side * (1 - (1 - up) ** 2), y = a.y - 58 * (1 - (1 - up) ** 2) - Math.abs(side) * -.2;
+      put(el, x + (b.x - x) * go - 9, y + (b.y - y) * go - 9);
+    }).then(() => { el.remove(); done(); });
+  }, i * 80)))).then(() => { counting--; count(before, tubriks()); });
+}
+$pet('tabs').addEventListener('click', e => {
+  const b = e.target.closest('button');
+  if (!b || b.dataset.tab === shopTab) return;
+  endTry();
+  shopTab = b.dataset.tab;
+  renderShop();
+  $pet('panel').animate([{ opacity: 0, offset: 0 }], { duration: 160, easing: 'ease-out' });
+});
+petHats.addEventListener('click', e => { const b = e.target.closest('[data-hat]'); if (b && petMon && pet.born) pickHat(b.dataset.hat); });
+function showSlot(slot) {
+  if (slot === shopSlot) return;
+  endTry();
+  shopSlot = slot;
+  renderShop();
+}
+petDecorate.addEventListener('click', e => {
+  const b = e.target.closest('button');
+  if (!b || !pet.born) return;
+  if (b.dataset.slot) showSlot(b.dataset.slot); else pickRoom(b.dataset.kind, b.dataset.paint);
+});
+// while furnishing, a click on a thing in the room picks it
+petRoom.querySelector('.pet-scene').addEventListener('click', e => { const g = shopTab === 'room' && !e.target.closest('#pet-sw') && e.target.closest('[data-slot]'); if (g) showSlot(g.dataset.slot); });
 function syncSleep() {
   const asleep = petAsleep();
-  petRoom.classList.toggle('dark', lightsOff);
-  $pet('sw').classList.toggle('off', lightsOff);
+  petRoom.classList.toggle('dark', asleep);
+  $pet('sw').classList.toggle('off', asleep);
+  nightfall(asleep);
   if (petMon) restate(petMon);
   faceMood();
   clearInterval(zzz);
@@ -7524,11 +7825,12 @@ function syncSleep() {
 }
 petBtn.addEventListener('click', () => {
   petDecay();
+  shopTab = 'snacks';
   drawRoom();
   mountMon();
   renderTop();
   renderPantry();
-  renderWard();
+  renderShop();
   openDlg(petDlg);
   // the ball starts left of the rug (the room has a size only now); later it stays where it rolled
   ball.x = ball.x ? Math.min(ball.x, petRoom.clientWidth - ball.r) : Math.round(petRoom.clientWidth * .245);
@@ -7544,6 +7846,7 @@ petDlg.addEventListener('close', () => {
   stopPetting();
   hush();
   petFx.replaceChildren();
+  endTry();
   if (petMon) free(petMon);
 });
 const fitName = () => { petName.style.width = `${Math.max(4, (petName.value || petName.placeholder).length + 1.5)}ch`; };
@@ -7556,13 +7859,14 @@ let bubble = null;
 const hush = () => { beats.delete(bubble); petBub.dataset.f = 0; };
 function say(text, ms = 1500) {
   if (!petDlg.open || !petMon) return;
-  const r = petMon.svg.querySelector('.br').getBoundingClientRect(), p = inDlg(r.left + r.width / 2, r.top);
+  const over = () => { const r = petMon.svg.querySelector('.br').getBoundingClientRect(), p = inDlg(r.left + r.width / 2, r.top); return [p.x, Math.round(Math.max(p.y - 6, inDlg(0, petRoom.getBoundingClientRect().top).y + 18))]; };
+  let [x, y] = over();
   petBub.textContent = text;
-  Object.assign(petBub.style, { left: `${p.x}px`, top: `${p.y - 6}px` });
+  Object.assign(petBub.style, { left: `${x}px`, top: `${y}px` });
   const n = Math.round(ms / FRAME) + 8;
   let i = 0;
   beats.delete(bubble);
-  bubble = () => { if (i === n) return hush(); petBub.dataset.f = reduceMotion ? 5 : Math.min(5, i + 1, n - i); i++; };
+  bubble = () => { if (i === n) return hush(); const up = over()[1]; if (up < y) petBub.style.top = `${y = up}px`; /* (a jump or a new hat pushes it up) */ petBub.dataset.f = reduceMotion ? 5 : Math.min(5, i + 1, n - i); i++; };
   beats.add(bubble);
   pump();
 }
@@ -7816,6 +8120,9 @@ function eat(s, fly, fromShelf) {
     pet.mood = Math.min(100, pet.mood + 6);
     pet.xp += s.urgent ? 2 : 1;
     pet.eaten++;
+    const today = new Date().toDateString(), treat = pet.day === today ? 0 : DAY_PAY; // (the first snack of a day)
+    pet.day = today;
+    pet.gifts += treat;
     takeSnack(s);
     flyFood(fly, p, fromShelf ? { n: Math.max(10, wide), arc: 46 } : { n: Math.max(4, wide) }).then(() => {
       fly.remove();
@@ -7825,7 +8132,9 @@ function eat(s, fly, fromShelf) {
         petMon.chew = false;
         renderStats();
         const lv = petLevel(pet.xp);
+        if (treat || lv > lv0) earn(treat + (lv - lv0) * LEVEL_PAY);
         if (lv > lv0) levelUp(lv);
+        else if (treat && !feeding) say(`first snack today! +${treat}`, 1700);
         else if (pet.belly >= 100 && !feeding) say('so full…', 1500);
         else if (!feeding) say(s.urgent ? 'cake?! best day' : pick(['nom!', 'yum', 'mmm, tasty', 'more?']), 1300);
         joyFor(900);
@@ -7850,24 +8159,11 @@ petFeed.addEventListener('click', async () => {
   if (petDlg.open && pet.belly >= 100) say('so full…', 1600);
 });
 function levelUp(lv) {
-  say(`Level ${lv}!`, 1800);
+  say(`Level ${lv}! +${LEVEL_PAY}`, 1900);
   stars();
   joyFor(1400);
   play(petMon, 'boing');
-  renderWard();
-  const h = HATS.find(x => x.lv === lv);
-  if (h) setTimeout(() => { if (petDlg.open) { wearHat(h.id); say(`new ${h.name.toLowerCase()}!`, 1600); } }, 1900);
 }
-function wearHat(id) {
-  pet.hat = id;
-  savePet();
-  petWard.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.hat === id));
-  if (id && !reduceMotion && !petMon.chew) play(petMon, 'hat'); else paintMon(petMon);
-}
-petWard.addEventListener('click', e => {
-  const b = e.target.closest('button[data-hat]');
-  if (b && !b.disabled && petMon && pet.born) wearHat(b.dataset.hat);
-});
 
 // who is in the egg: a truly random pick (random.org), or the browser's own dice if it doesn't answer in time
 async function randomMon() {
@@ -7920,8 +8216,9 @@ async function hatch(s, fly) {
     }).then(() => egg.svg.remove());
   }
   renderTop();
-  renderWard();
+  renderShop();
   renderPantry();
+  drawRoom(); // (its portrait)
   mountFace();
   play(petFace, 'settle');
   setTimeout(() => { hatching = false; renderPantry(); stars(); joyFor(1200); say("hi! what's my name?", 2600); if (petDlg.open && matchMedia('(hover: hover)').matches) petName.focus(); }, reduceMotion ? 0 : 1300);
@@ -7932,10 +8229,12 @@ function petRefresh() {
   mountFace();
   petCount();
   if (!petDlg.open) return;
+  endTry();
+  drawRoom();
   mountMon();
   renderTop();
   renderPantry();
-  renderWard();
+  renderShop();
 }
 petDecay();
 mountFace();
