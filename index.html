@@ -2536,7 +2536,8 @@
     { name: 'Картошка', d: c => `<ellipse cy="1" rx="13" ry="10.5" fill="${c.acc2}"/><ellipse cx="-1" cy="-.6" rx="11.6" ry="8.6" fill="${c.acc}"/><ellipse cx="-5" cy="-4" rx="3" ry="2" fill="${W}"/>` },
     { name: 'Пятачок', d: c => `<ellipse cy="1.5" rx="14" ry="10" fill="${c.acc2}"/><ellipse rx="14" ry="9" fill="${c.acc}"/><ellipse cx="-5" rx="2.4" ry="3.6" fill="${INK}"/><ellipse cx="5" rx="2.4" ry="3.6" fill="${INK}"/>` },
     { name: 'Сердечко', d: () => `<path d="M0 7C-12 0-8-7-4-6Q-1-6 0-3Q1-6 4-6C8-7 12 0 0 7Z" fill="#e8627e"/>` },
-    { name: 'Ноздри', d: (c, l) => `<path d="M-6-2L-4 3M6-2L4 3" stroke="${l}" stroke-width="4" stroke-linecap="round"/>` }
+    { name: 'Ноздри', d: (c, l) => `<path d="M-6-2L-4 3M6-2L4 3" stroke="${l}" stroke-width="4" stroke-linecap="round"/>` },
+    { name: 'Усы', d: (c, l) => `<path d="M0-3C5-9 15-8 19-2C22 2 27 1 29-3C29 8 13 11 0 4C-13 11-29 8-29-3C-27 1-22 2-19-2C-15-8-5-9 0-3Z" fill="${l}"/>` }
   ];
 
   // ---------- limbs ----------
@@ -2590,7 +2591,7 @@
       front: g(`<clipPath id="${id}"><path d="${d}"/></clipPath><g clip-path="url(#${id})"><path d="M0 190H40C62 196 66 226 92 240Q160 262 228 240C254 226 258 196 280 190H320V300H0Z" fill="${W}"/><path d="M0 262C60 282 110 284 160 284C210 284 260 282 320 262V300H0Z" fill="#e4dcf1"/><path d="M34 180C48 215 48 255 36 300" fill="none" stroke="${c.acc}" stroke-width="9"/><path d="M48 180C62 215 62 255 50 300" fill="none" stroke="${c.light}" stroke-width="5"/><path d="M286 180C272 215 272 255 284 300" fill="none" stroke="${c.acc}" stroke-width="9"/><path d="M272 180C258 215 258 255 270 300" fill="none" stroke="${c.light}" stroke-width="5"/></g>`)
     };
   };
-  function draw(who, { crop = false, state = 'happy', hat = null, pose = {} } = {}) {
+  function draw(who, { crop = false, state = 'happy', hat = null, pose = {}, arms: posed = null, held = '' } = {}) {
     const d = dna(who);
     const dice = rng(d.seed * 7 + 13), wob = pose.boil ? ((A, B, k) => () => A() * (1 - k) + B() * k)(rng(Math.floor(pose.boil) * 97 + d.seed), rng((Math.floor(pose.boil) % 3 + 1) * 97 + d.seed), pose.boil % 1) : null, r = () => dice(), re = wob ? () => { const v = dice(); return Math.min(.999, Math.max(0, v + (wob() - .5) * .3)); } : r, nap = state === 'sleep', b = BODIES[d.body], coat = COATS[d.coat], c = d.acc == null ? COLORS[d.color] : tone([...RAW[d.color].slice(0, 4), d.acc]), leg = LEGS[d.legs], ear = EARS[d.ears], arm = ARMS[d.arms], m = state === 'happy' ? MOODS[d.mood] : { ...MOODS[d.mood], ...STATE[state] }, E = EYES[d.eyes];
     const G = 282, cx = 160, sit = state === 'sad' || nap, L = sit ? Math.min(leg.L, 5) : leg.L, cy = G - L - b.ry - (coat.jelly && L < 6 ? 10 : 0), rest = outline(b, cx, cy), id = 'b' + (++uid), edge = (q, s) => coat.edge(q, re, s);
@@ -2619,7 +2620,7 @@
       return `<g transform="translate(${f(q.x + q.nx * sink)} ${f(q.y + q.ny * sink)}) scale(${g} 1) rotate(${f(rot)})"><g class="ear">${fur}${ear.d(c)}</g></g>`;
     }).join('');
 
-    const hold = m.arms, rise = hold.map((h, i) => lift[i] * (lift[i] <= 0 ? 1 : h === 'up' ? .2 : h === 'wave' ? .5 : 1)), swing = ([a, b, x, y], t) => { if (!t) return [a, b, x, y]; const o = (k, z, g) => { const h = -g * t / 57.3; return [k * Math.cos(h) - z * Math.sin(h), k * Math.sin(h) + z * Math.cos(h)]; }; return [...o(a, b, .6), ...o(x, y, 1)]; };
+    const hold = posed || m.arms, rise = hold.map((h, i) => lift[i] * (lift[i] <= 0 ? 1 : h === 'up' ? .2 : h === 'wave' ? .5 : 1)), swing = ([a, b, x, y], t) => { if (!t) return [a, b, x, y]; const o = (k, z, g) => { const h = -g * t / 57.3; return [k * Math.cos(h) - z * Math.sin(h), k * Math.sin(h) + z * Math.cos(h)]; }; return [...o(a, b, .6), ...o(x, y, 1)]; };
     const armAt = [-1, 1].map((g, i) => {
       const [qx, qy, ex, ey] = swing(POSE[hold[i]].map(v => v * (arm.long || 1)), rise[i]), X = g > 0 ? shoulder.x : left.x, ang = Math.atan2(ex - qx, -(ey - qy)) * 57.3; let s;
       if (arm.nub) { const a = { up: 30, wave: 48, out: 85, down: 128, hug: 200 }[hold[i]] - rise[i], t = a * Math.PI / 180; s = `<path d="${edge(ell(Math.sin(t) * 17, -Math.cos(t) * 17, 14, 28, a), .6)}" fill="${c.shade}"/><path d="${edge(ell(Math.sin(t) * 16 - 2, -Math.cos(t) * 16 - 2, 11, 24, a), .5)}" fill="${c.base}"/>`; }
@@ -2627,8 +2628,9 @@
       else {
         const tone = c[arm.tone];
         s = `<path d="M${hold[i] === 'hug' ? '-5-7' : '-14 0'}Q${f(qx)} ${f(qy)} ${f(ex)} ${f(ey)}" fill="none" stroke="${tone}" stroke-width="${arm.w}" stroke-linecap="round"/>`;
-        s += `<g transform="translate(${f(ex)} ${f(ey)}) rotate(${f(ang)})">${arm.hand(c)}</g>`;
+        s += (g > 0 && held ? `<g transform="translate(${f(ex)} ${f(ey)})">${held}</g>` : '') + `<g transform="translate(${f(ex)} ${f(ey)}) rotate(${f(ang)})">${arm.hand(c)}</g>`;
       }
+      if (g > 0 && held && (arm.nub || arm.wing)) s = `<g transform="translate(${arm.nub ? '32 2' : '42 0'})">${held}</g>` + s;
       return `<g transform="translate(${f(X)} ${f(g > 0 ? shoulder.y : left.y)}) scale(${g} 1)"><g class="arm a-${hold[i]}">${s}</g></g>`;
     }), front = i => hold[i] === 'hug' && !arm.wing, arms = armAt.filter((_, i) => !front(i)).join(''), paws = armAt.filter((_, i) => front(i)).join('');
 
@@ -2707,9 +2709,17 @@
     c53: '553 1 0 18 0 22 5 0 9 3 4 4 6 0 330', c54: '554 7 0 22 5 20 5 0 16 1 5 0 5 0 340', c56: '556 3 1 2 6 21 5 0 15 1 2 0 5 0 20',
     c59: '559 8 1 13 4 13 3 0 2 3 2 0 7 0 330',
   };
-  const dna = id => Object.fromEntries(POOL[id].split(' ').map((v, i) => [KEYS[i], v === '-' ? null : +v]));
+  const dna = id => typeof id === 'object' ? id : Object.fromEntries(POOL[id].split(' ').map((v, i) => [KEYS[i], v === '-' ? null : +v]));
   const colorOf = id => { const d = dna(id); return d.acc == null ? COLORS[d.color] : tone([...RAW[d.color].slice(0, 4), d.acc]); };
-  root.Monsters = { POOL, draw, colorOf, dna };
+  // its mother and father, always the same two: from her it has its colour and ears, from him its eyes, its mouth and the
+  // colour of its accents (his own fur is of that hue)
+  const parents = id => {
+    const k = dna(id), hue = k.acc ?? RAW[k.color][4], far = (a, b) => Math.abs(((a - b + 540) % 360) - 180);
+    const his = RAW.map((_, i) => i).filter(i => ![10, 11, 15].includes(i) && far(RAW[i][3], RAW[k.color][3]) > 45).sort((a, b) => far(RAW[a][3], hue) - far(RAW[b][3], hue))[0];
+    return [{ ...k, seed: k.seed + 1, body: k.body === 2 ? 1 : 2, eyes: 17, mouth: 1, nose: 0, back: 0, mood: 1, mask: 0 },
+      { ...k, seed: k.seed + 2, body: k.body === 5 ? 6 : 5, color: his, acc: RAW[k.color][3], nose: NOSES.length - 1, mood: 1 }];
+  };
+  root.Monsters = { POOL, draw, colorOf, dna, parents, stalked: id => !!EYES[dna(id).eyes].stalk };
 })(globalThis);
 </script>
 <script>
@@ -7509,7 +7519,7 @@ const ROOM = {
   wall: { name: 'Walls', paint: 'mint', view: '236 40 190 100', kinds: { stripes: ['Stripes', 0], dots: ['Polka dots', 120], gingham: ['Gingham', 140], bricks: ['Bricks', 160], scales: ['Scallops', 180], clouds: ['Clouds', 200], stars: ['Stars', 240] } },
   floor: { name: 'Floor', paint: 'coral', view: '150 250 110 76', kinds: { boards: ['Boards', 0], tiles: ['Checkers', 120], carpet: ['Carpet', 140], honey: ['Honeycomb', 160], zigzag: ['Chevrons', 180], parquet: ['Parquet', 200], terrazzo: ['Terrazzo', 240] } },
   window: { name: 'Window', paint: 'apricot', view: '6 14 232 160', pan: 0, kinds: { curtains: ['Curtains', 0], blind: ['Roller blind', 140], garden: ['Flower box', 180], shutters: ['Shutters', 200], arch: ['Arch', 260], round: ['Porthole', 280], stained: ['Stained glass', 380] } },
-  art: { name: 'Pictures', paint: 'sky', view: '246 18 152 105', kinds: { pair: ['To-do and art', 0], poster: ['Landscape', 120], flags: ['Pennants', 140], gallery: ['Gallery', 180], cat: ['Cat portrait', 220], moon: ['Moon phases', 260], portrait: ['Self-portrait', 300] } },
+  art: { name: 'Pictures', paint: 'sky', view: '246 18 152 105', kinds: { pair: ['To-do and art', 0], poster: ['Landscape', 120], flags: ['Pennants', 140], gallery: ['Gallery', 180], cat: ['Trip to Paris', 220], moon: ['Moon phases', 260], portrait: ['Family portrait', 300] } },
   shelf: { name: 'Shelf', paint: 'pistachio', view: '484 22 178 123', pan: 1, kinds: { cubes: ['Cubes', 0], planks: ['Two planks', 120], pegs: ['Coat pegs', 140], hive: ['Honeycomb', 180], cloud: ['Cloud', 200], house: ['Little house', 220], cups: ['Trophies', 320] } },
   dresser: { name: 'Dresser', paint: 'butter', view: '50 136 142 126', pan: 0, kinds: { drawers: ['Drawers', 0], table: ['Round table', 120], trunk: ['Toy chest', 160], stereo: ['Record player', 240], tv: ['Old TV', 300], piano: ['Piano', 360], tank: ['Aquarium', 420] } },
   corner: { name: 'Corner', paint: 'rose', view: '484 120 190 142', pan: 1, kinds: { plant: ['Big plant', 0], beanbag: ['Beanbag', 140], books: ['Bookcase', 200], tent: ['Teepee', 260], tree: ['Cat tree', 300], scope: ['Telescope', 340], arcade: ['Arcade', 500] } },
@@ -7531,6 +7541,9 @@ const shine = d => path(d, '#fff', ' opacity=".22"');
 const tonesOf = (slot, p) => tones(slot === 'wall' ? blend(PAINTS[p], '#ffffff', shadeOf(p).wall) : PAINTS[p]); // (walls are the same colours, paler)
 const PAPER = '#ffffff', PAPER2 = '#e3e6f2', PAPER3 = '#c3c9de', DARK = '#5b2b3a';
 const potPlant = (x, y) => path(`M${x} ${y}C${x - 14} ${y - 6} ${x - 15} ${y - 20} ${x - 14} ${y - 27}C${x - 6} ${y - 21} ${x - 1} ${y - 11} ${x} ${y}Z`, '#3f9a46') + path(`M${x} ${y}C${x + 13} ${y - 4} ${x + 17} ${y - 16} ${x + 17} ${y - 24}C${x + 7} ${y - 20} ${x} ${y - 11} ${x} ${y}Z`, '#4fb455') + path(`M${x - 1} ${y}C${x - 7} ${y - 14} ${x - 1} ${y - 28} ${x + 3} ${y - 34}C${x + 9} ${y - 22} ${x + 6} ${y - 9} ${x + 2} ${y}Z`, '#7bcf57') + path(`M${x + 1} ${y}C${x + 4} ${y - 14} ${x + 4} ${y - 25} ${x + 3} ${y - 34}C${x + 9} ${y - 22} ${x + 6} ${y - 9} ${x + 2} ${y}Z`, '#4fb455');
+// a photo in a wide frame: what is in it is cut off at its edge
+const SHADOW = /<ellipse class="shadow"[^>]*>/;
+const framed = (t, back, inside) => { const id = `pet-photo-${++clips}`; return cast('M390 22L402 34V130H264L252 118H390Z') + box(252, 22, 138, 96, t.c) + path('M390 22V118H272Z', t.d) + path('M252 22H284L252 54Z', t.l) + box(258, 28, 126, 84, PAPER) + `<clipPath id="${id}"><rect x="261" y="31" width="120" height="78"/></clipPath><g clip-path="url(#${id})">${box(261, 31, 120, 78, back)}${inside}</g>` + shine('M261 72L302 31H314L261 84Z'); };
 const papered = (t, paper) => box(0, 0, 680, 248, t.c) + paper + box(0, 0, 680, 9, PAPER) + box(0, 9, 680, 4, t.d) + box(0, 178, 680, 70, t.d) + path('M0 178H92L0 236Z', t.c, ' opacity=".55"') + box(0, 172, 680, 6, t.ll) + box(0, 178, 680, 4, t.dd, ' opacity=".55"') + box(0, 236, 680, 12, PAPER) + box(0, 244, 680, 4, PAPER3);
 const boarded = (t, boards) => box(0, 248, 680, 82, t.c) + boards + box(0, 248, 680, 7, t.dd, ' opacity=".5"') + path('M560 330L680 282V330Z', t.d, ' opacity=".5"');
 // what is outside: k 0 = day (or evening), 1 = night. The sun goes down behind the hills, then the moon comes up
@@ -7591,12 +7604,22 @@ const FURNITURE = {
       + '<path d="M266 46l3 3l6-7M266 60l3 3l6-7" fill="none" stroke="#17b3a6" stroke-width="2.6"/>' + box(281, 43, 34, 4, t.c) + box(281, 57, 26, 4, t.c) + box(281, 69, 30, 4, t.c) + `<rect x="266.5" y="67.5" width="7" height="7" fill="none" stroke="${t.d}" stroke-width="2"/>`
       + cast('M386 34L398 46V102H354L342 90H386Z') + box(342, 32, 44, 58, DARK) + box(346, 36, 36, 50, '#ff9f8f') + path('M382 36V86H352Z', '#f2806f') + box(355, 47, 18, 26, '#ffd95c') + path('M373 47V73H360Z', '#ffc93c'),
     poster: t => cast('M388 28L400 40V112H268L256 98H388Z') + box(254, 26, 134, 72, PAPER) + path('M388 26V98H262Z', PAPER2) + box(260, 32, 122, 60, t.ll) + '<circle cx="348" cy="50" r="10" fill="#ffd15c"/>' + path('M260 74L286 48L304 66L322 52L352 78L382 64V92H260Z', t.c) + path('M286 48L304 66L298 72L288 62L276 72L270 64ZM322 52L340 67.5L330 66L320 72L312 60Z', PAPER) + path('M260 82Q290 70 320 82T382 78V92H260Z', t.d) + path('M382 32V92H336Z', '#2a1b4a', ' opacity=".07"'),
-    portrait: t => cast('M372 20L384 32V116H292L280 102H372Z') + box(276, 16, 96, 88, t.c) + path('M372 16V104H288Z', t.d) + path('M276 16H306L276 44Z', t.l) + box(284, 24, 80, 72, pet.born ? Monsters.colorOf(pet.mon).bg : '#c6eee9')
-      + (pet.born ? Monsters.draw(pet.mon, { crop: true }).replace('<svg ', '<svg x="288" y="24" width="72" height="72" ') : eggSVG().replace('<svg ', '<svg x="296" y="30" width="56" height="60" ')).replace(/class="pet-mon[^"]*" /, '') + path('M364 24V96H318Z', '#2a1b4a', ' opacity=".07"') + shine('M284 66L322 24H334L284 80Z'),
+    portrait: t => { // with its mother and father (before it hatches: three eggs)
+      const at = (svg, x, y, k) => svg.replace(SHADOW, '').replace(/<svg [^>]*?viewBox="([^"]+)"[^>]*>/, (_, v) => { const [, , w, h] = v.split(' '); return `<svg viewBox="${v}" x="${x - w * k / 2}" y="${y - h * k}" width="${w * k}" height="${h * k}">`; });
+      const [mum, dad] = pet.born ? Monsters.parents(pet.mon) : [], down = { arms: ['down', 'down'] };
+      return framed(t, pet.born ? Monsters.colorOf(pet.mon).bg : '#c6eee9', pet.born
+        ? at(Monsters.draw(dad, down), 351, 117, Monsters.stalked(pet.mon) ? .3 : .37) + at(Monsters.draw(mum, { ...down, hat: hatOf('bow') }), 291, 117, .35) + at(Monsters.draw(pet.mon, down), 321, 115, .22)
+        : at(eggSVG(), 350, 112, .66) + at(eggSVG(), 294, 112, .6) + at(eggSVG(), 322, 113, .4));
+    },
     flags: t => path('M254 34Q322 66 390 34', 'none', ' stroke="#2a1b4a" stroke-width="2" opacity=".13" transform="translate(8 10)"') + [[262, 39, 9], [281, 45, 6], [301, 49, 3], [322, 50, 0], [343, 49, -3], [363, 45, -6], [382, 39, -9]].map(([x, y, a], i) => `<g transform="rotate(${a} ${x} ${y})">` + path(`M${x + 1} ${y + 10}h18l-9 27z`, '#2a1b4a', ' opacity=".13"') + path(`M${x - 9} ${y}h18l-9 27z`, [t.c, PAPER, '#ffd15c', t.dd][i % 4]) + path(`M${x + 9} ${y}l-9 27l-2-6z`, '#2a1b4a', ' opacity=".12"') + '</g>').join('') + path('M250 30Q322 66 394 30', 'none', ` stroke="${DARK}" stroke-width="2.4"`) + `<circle cx="250" cy="30" r="3.5" fill="${DARK}"/><circle cx="394" cy="30" r="3.5" fill="${DARK}"/>`,
     gallery: t => [[256, 22, 40, 52], [304, 28, 52, 38], [304, 74, 30, 34], [342, 74, 46, 34], [256, 82, 40, 28]].map(([x, y, w, h], i) => cast(`M${x + w} ${y}l8 8v${h}h-${w}l-8-8Z`) + box(x, y, w, h, i % 2 ? PAPER : t.c) + path(`M${x + w} ${y}v${h}h-${w * .8}Z`, i % 2 ? PAPER2 : t.d) + box(x + 4, y + 4, w - 8, h - 8, [t.ll, '#ffe0a3', PAPER, t.l, '#c6eee9'][i])).join('')
       + path('M276 66V44M276 58C266 56 264 48 265 43C272 45 276 50 276 58ZM276 52C285 50 287 42 286 37C279 39 276 44 276 52Z', '#4fb455', ' stroke="#3f9a46" stroke-width="2"') + '<circle cx="330" cy="47" r="9" fill="#ff8a5c"/>' + path('M308 58L320 50L330 57L340 49L352 58V62H308Z', '#e8643c') + '<circle cx="319" cy="88" r="7" fill="#ffc93c"/>' + path('M319 95V103H311Z', '#17b3a6') + path('M346 104V92L356 84L364 93L374 82L384 92V104Z', t.dd) + path('M262 104V96L270 90L278 97L284 92L290 98V104Z', '#17b3a6'),
-    cat: t => '<rect x="286" y="28" width="98" height="92" rx="46" fill="#2a1b4a" opacity=".13"/>' + `<rect x="274" y="16" width="98" height="92" rx="46" fill="${t.c}"/>` + path('M358.5 31A46 46 0 0 1 326 108H320A46 46 0 0 1 287.5 94Z', t.d) + '<clipPath id="pet-cat-' + ++clips + `"><rect x="282" y="24" width="82" height="76" rx="38"/></clipPath><g clip-path="url(#pet-cat-${clips})">` + box(280, 20, 90, 84, t.ll) + path('M292 104C292 84 304 78 323 78S354 84 354 104Z', '#5a5578') + path('M340 80C350 84 354 92 354 104H318Z', '#474266') + path('M301 68C299 54 300 42 303 34L314 43H332L343 34C346 42 347 54 345 68C342 82 304 82 301 68Z', '#6a6590') + path('M343 34C346 42 347 54 345 68C343 76 334 79 323 79L334 43Z', '#565178') + path('M315 84L323 88L331 84V94L323 90L315 94Z', '#ff7f96') + '</g><g fill="#ffe27a"><circle cx="313" cy="58" r="5"/><circle cx="333" cy="58" r="5"/></g><g fill="#2a1b4a"><circle cx="313.5" cy="58.5" r="2.6"/><circle cx="332.5" cy="58.5" r="2.6"/></g><path d="M318 67q2.5 3 5 0q2.5 3 5 0" fill="none" stroke="#2a1b4a" stroke-width="1.8" stroke-linecap="round"/>' + shine('M288 70L330 24H342L292 82Z'),
+    cat: t => { // (it was a cat once, and whoever bought it owns this id) its holiday photo: Paris, with a baguette
+      const loaf = '<g transform="rotate(14) scale(1.25 1.1)">' + path('M-9-62C-9-76 9-76 9-62V34C9 48-9 48-9 34Z', '#eab05a') + path('M3-72C7-71 9-68 9-62V34C9 41 5 44 0 44.5C4 30 4-50 3-72Z', '#c98434') + path('M-6-50L6-58M-6-34L6-42M-6-18L6-26M-6 18L6 10', 'none', ' stroke="#fbe0a6" stroke-width="4" stroke-linecap="round"') + '</g>';
+      const tower = path('M283 30H285V36H283ZM281.5 36H286.5L288 58H280ZM278 58H290V61H278ZM279.5 61H288.5L292 82H276ZM273 82H295V85.5H273ZM275 85.5H293L301 108H293C291 98 277 98 275 108H267Z', '#8a6a5c') + path('M284 36H286.5L288 58H284ZM284 61H288.5L292 82H284ZM284 85.5H293L301 108H293C291 101 288 100.5 284 100.5Z', '#6f5249') + path('M281 66L287.5 74M287.5 66L280.5 74M280 75L289 81M289 75L279 81', 'none', ' stroke="#a98a7a" stroke-width="1"');
+      return framed(t, '#a9def5', '<circle cx="368" cy="42" r="7" fill="#ffd23f"/>' + path('M300 44h16a4 4 0 0 0 0-8a6 6 0 0 0-11-2a5 5 0 0 0-5 10zM258 58h12a3.5 3.5 0 0 0 0-7a5 5 0 0 0-9-1a4 4 0 0 0-3 8z', PAPER) + path('M255 100C262 92 270 96 274 100C282 94 292 96 298 100C308 92 318 92 326 99C340 90 352 92 360 98C370 92 380 94 390 99V120H255Z', '#74ba45') + tower + box(255, 107, 134, 12, '#a3d64a')
+        + (pet.born ? Monsters.draw(pet.mon, { arms: ['down', 'out'], held: loaf }).replace('<svg ', '<svg x="274" y="24" width="102.4" height="96" ') : eggSVG().replace('<svg ', '<svg x="302" y="48" width="64" height="64" ') + `<g transform="translate(364 92) scale(.36)">${loaf}</g>`).replace(/class="pet-mon[^"]*" /, '').replace(SHADOW, ''));
+    },
     moon: t => cast('M394 40L406 52V100H262L250 88H394Z') + box(250, 38, 144, 50, t.c) + path('M394 38V88H270Z', t.d) + path('M250 38H280L250 62Z', t.l) + box(256, 44, 132, 38, '#2b3c78') + path('M388 44V82H300Z', '#24336a') + '<g fill="#fff3c4"><circle cx="322" cy="63" r="11"/>' + path('M296 53.5a9.5 9.5 0 0 1 0 19zM348 53.5a9.5 9.5 0 0 0 0 19z', '#fff3c4') + path('M272 55.5a7.5 7.5 0 0 1 0 15a10 10 0 0 0 0-15zM372 55.5a7.5 7.5 0 0 0 0 15a10 10 0 0 1 0-15z', '#fff3c4') + '</g>' + path('M330 55.5A11 11 0 0 1 314.5 71Z', '#f0dc9a') + '<g fill="#fff" opacity=".8"><circle cx="262" cy="51" r="1.2"/><circle cx="310" cy="50" r="1"/><circle cx="335" cy="77" r="1.2"/><circle cx="360" cy="50" r="1.2"/><circle cx="382" cy="76" r="1"/><circle cx="286" cy="77" r="1"/></g>',
   },
   shelf: {
