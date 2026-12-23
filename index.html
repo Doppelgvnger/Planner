@@ -5207,8 +5207,8 @@ bkFile.addEventListener('change', async () => {
     saveSetup();
     applySetup(true);
   }
-  // the monster comes along (an older backup, with no pet or with Mochi, keeps the current one); its tasks already done don't turn into snacks again
-  if (b.pet && 'mon' in b.pet) pet = normPet(b.pet);
+  // the monster comes along (an older backup, from before the last new eggs, keeps the one hatched since); its tasks already done don't turn into snacks again
+  if (b.pet && 'mon' in b.pet && (b.pet.gen === GEN || !pet.born)) pet = normPet(b.pet);
   pet.seen = [...new Set([...pet.seen, ...doneIds()])];
   savePet();
   petRefresh();
@@ -7066,11 +7066,20 @@ function eggSVG({ t = 0, q = 0, crack = 0, open = 0 } = {}) {
 const svgEl = html => { const t = document.createElement('template'); t.innerHTML = html; return t.content.firstElementChild; };
 
 const doneIds = () => lists().flatMap(c => c.tasks.filter(t => t.done).map(t => t.id));
-const EGG = { mon: '', name: '', born: 0, xp: 0, belly: 70, mood: 80, eaten: 0, hat: '', own: [], room: {}, spent: 0, gifts: 0, day: '', favs: {} };
+// GEN: raise it and everybody's monster is an egg once more, to hatch a new one. The house, the hats, the snacks and the tubriks
+// stay (what the levels had brought moves to `gifts`), `old` remembers who lived there. Nothing is written until the pet changes,
+// so a computer that was off can't put an egg over the monster already hatched on another one
+const GEN = 2, LEVEL_PAY = 100;
+const UNBORN = { mon: '', name: '', born: 0, xp: 0, belly: 70, mood: 80, eaten: 0, hat: '', favs: {} };
+const EGG = { ...UNBORN, own: [], room: {}, spent: 0, gifts: 0, day: '', gen: GEN };
 // (Mochi, the one pet everybody had before, is gone: a pet with no monster is an egg again; its snacks stay)
 // (hats used to come with the levels: whoever has some keeps them)
 const LEVEL_HATS = { bow: 2, party: 3, flower: 5, beret: 7, crown: 10 };
-const normPet = p => ({ ...EGG, at: Date.now(), seen: [], pantry: [], ...p, own: p.own || Object.keys(LEVEL_HATS).filter(h => p.mon && petLevel(p.xp) >= LEVEL_HATS[h]), ...(!Monsters.POOL[p.mon] && EGG) });
+const normPet = p => {
+  const known = !!Monsters.POOL[p.mon], q = { ...EGG, at: Date.now(), seen: [], pantry: [], ...p, own: p.own || Object.keys(LEVEL_HATS).filter(h => p.mon && petLevel(p.xp) >= LEVEL_HATS[h]), gen: GEN };
+  if (p.gen === GEN) return known ? q : { ...q, ...UNBORN };
+  return known ? { ...q, ...UNBORN, gifts: q.gifts + (petLevel(q.xp) - 1) * LEVEL_PAY, old: { mon: q.mon, name: q.name, born: q.born } } : { ...q, ...EGG };
+};
 function loadPet() {
   try { const p = JSON.parse(localStorage.getItem(PET_STORE)); return p ? normPet(p) : null; } catch (e) { return null; }
 }
@@ -7738,7 +7747,7 @@ function nightfall(asleep) {
 // colour, different for every monster) 50. They buy hats and things for the room, kept forever; anything can be tried on first
 // (`trying`), seen on the monster or in the room, and goes back when something else is picked, the tab changes or the house closes.
 // The balance is worked out, never stored: what the levels brought + `gifts` - `spent`; so no level is ever paid twice or missed.
-const LEVEL_PAY = 100, DAY_PAY = 10, LIKE_PAY = 50;
+const DAY_PAY = 10, LIKE_PAY = 50;
 const tubriks = () => (petLevel(pet.xp) - 1) * LEVEL_PAY + pet.gifts - pet.spent;
 // (a struck coin, an imp's face on it, with a milled rim and a bit of thickness. `turn` 1 = seen from the front, 0 = edge on)
 const coinArt = (turn = 1) => {
@@ -8270,7 +8279,7 @@ function levelUp(lv) {
 
 // who is in the egg: a truly random pick (random.org), or the browser's own dice if it doesn't answer in time
 async function randomMon() {
-  const ids = Object.keys(Monsters.POOL);
+  const ids = Object.keys(Monsters.POOL).filter(id => id !== pet.old?.mon); // (never the one that lived here before)
   let i = NaN;
   try {
     const res = await fetch(`https://www.random.org/integers/?num=1&min=0&max=${ids.length - 1}&col=1&base=10&format=plain&rnd=new`, { credentials: 'omit', referrerPolicy: 'no-referrer', signal: AbortSignal.timeout(3000) });
@@ -8303,7 +8312,7 @@ async function hatch(s, fly) {
   if (!reduceMotion) await play(egg, [...cracks, [2, { crack: 3, q: .12 }], [1, { crack: 3, q: -.08 }]], true);
   if (pet.born) { hatching = false; return petRefresh(); }
   pet.pantry = pet.pantry.filter(x => x.id !== s.id);
-  Object.assign(pet, EGG, { mon, born: Date.now(), at: Date.now(), mood: 85, xp: 1, eaten: 1 });
+  Object.assign(pet, UNBORN, { mon, born: Date.now(), at: Date.now(), mood: 85, xp: 1, eaten: 1 });
   petWoke = Date.now(); // (born at night, it still stays up to say hi)
   savePet();
   petCount();
@@ -9116,7 +9125,7 @@ addEventListener('storage', e => {
   if (e.key === PET_STORE || e.key === null) {
     let raw = null;
     try { raw = JSON.parse(localStorage.getItem(PET_STORE)); } catch (err) {}
-    if (raw && pet.mon && !('mon' in raw)) savePet(); // an older copy still has Mochi: the hatched monster stays
+    if (raw && pet.mon && raw.gen !== GEN) savePet(); // a tab or computer still on the old version: the monster hatched since stays
     else { pet = loadPet() || pet; petDecay(); petRefresh(); }
     if (e.key) return;
   }
