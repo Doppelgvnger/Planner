@@ -1440,15 +1440,18 @@
   .pet-panel > * { height: 100%; }
   .pet-panel > [hidden] { display: none; }
   .pet-snacks { display: flex; flex-wrap: wrap; align-content: flex-start; gap: 7px 6px; overflow: hidden auto; scrollbar-width: thin; }
-  .pet-foot { display: flex; align-items: center; gap: 12px; min-height: 38px; }
+  .pet-foot { position: relative; display: flex; align-items: center; gap: 12px; min-height: 38px; }
   .pet-foot .btn { flex: none; display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; font-size: 13px; }
-  .pet-foot .btn[hidden] { display: none; }
+  .pet-foot .btn { transition: background .15s, border-color .15s, transform .16s var(--ease-out), opacity .16s var(--ease-out), display .16s allow-discrete; }
+  .pet-foot .btn[hidden] { display: none; position: absolute; right: 0; opacity: 0; pointer-events: none; }
+  @starting-style { .pet-foot .btn:not([hidden]) { opacity: 0; transform: scale(.95); } }
   .pet-foot .btn:disabled { cursor: default; border-color: var(--line); background: var(--well); color: var(--ink-2); }
   .pet-note { flex: 1; min-width: 0; margin: 0; font-size: 13px; color: var(--ink-2); }
   .pet-note b { font-weight: 600; color: var(--ink); }
   .pet-hats { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); grid-auto-rows: 74px; gap: 6px; }
   /* one thing for sale: its picture, and its price (or its name once it is yours) */
   .pet-good {
+    position: relative; transition: background-color .2s ease, border-color .2s ease, color .2s ease, transform .16s var(--ease-out);
     display: flex; flex-direction: column; align-items: center; justify-content: space-between; min-width: 0; padding: 4px 4px 3px; overflow: hidden;
     border: 1px solid transparent; border-radius: 10px; background: var(--well); color: var(--ink-2); font-size: 11px; font-weight: 500; line-height: 14px; cursor: pointer;
   }
@@ -1456,13 +1459,19 @@
   .pet-good > span { display: flex; align-items: center; gap: 3px; max-width: 100%; white-space: nowrap; overflow: hidden; }
   .pet-good .pet-coin { width: 13px; height: 13px; }
   .pet-good[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-soft); color: var(--ink); }
-  .pet-good.try, .pet-paint.try { outline: 2px solid var(--accent); outline-offset: -1px; }
-  .pet-good:focus-visible, .pet-paint:focus-visible, .pet-slots button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .pet-good::after { content: ""; position: absolute; inset: -1px; border: 2px solid var(--accent); border-radius: inherit; opacity: 0; pointer-events: none; transition: opacity .16s ease; }
+  .pet-good.try::after { opacity: 1; }
+  .pet-good:active { transform: scale(.97); }
+  .pet-hats:has(.try) .pet-good[aria-pressed="true"], .pet-kinds:has(.try) .pet-good[aria-pressed="true"] { border-color: var(--line-strong); background: var(--well); }
+  .pet-good:focus-visible, .pet-slots button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .pet-slots button:focus-visible { outline-offset: -2px; }
+  .pet-paint:focus-visible { outline: 2px solid var(--ink); outline-offset: 0; }
   @media (hover: hover) { .pet-good:hover:not([aria-pressed="true"]) { border-color: var(--line-strong); } .pet-slots button:hover { color: var(--ink); } }
   .pet-decorate { display: grid; grid-template: 28px 66px 44px / minmax(0, 1fr); gap: 8px; }
-  .pet-slots { display: flex; gap: 2px; margin-left: -9px; overflow: auto hidden; scrollbar-width: none; }
-  .pet-slots button { flex: none; padding: 0 9px; border: 0; border-radius: 8px; background: none; color: var(--ink-2); font-size: 13px; font-weight: 500; cursor: pointer; }
+  .pet-slots { position: relative; display: flex; gap: 2px; margin-left: -9px; overflow: auto hidden; scrollbar-width: none; }
+  .pet-slots button { position: relative; z-index: 1; transition: color .2s ease; flex: none; padding: 0 9px; border: 0; border-radius: 8px; background: none; color: var(--ink-2); font-size: 13px; font-weight: 500; cursor: pointer; }
   .pet-slots button[aria-pressed="true"] { background: var(--well); color: var(--ink); }
+  .pet-slots > .pill-moving { background: transparent !important; }
   .pet-kinds { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; }
   .pet-kinds .pet-good { padding: 0 0 3px; }
   .pet-kinds .pet-good > svg { flex: none; height: 47px; }
@@ -1472,11 +1481,22 @@
   .pet-shade { display: grid; grid-template: 16px 24px / repeat(8, 24px); justify-content: space-between; gap: 4px 0; }
   .pet-shade-name { grid-column: 1 / -1; display: flex; align-items: center; gap: 4px; font-size: 11px; font-weight: 500; line-height: 16px; color: var(--ink-2); }
   .pet-shade-name .pet-coin { width: 13px; height: 13px; }
-  .pet-paint { display: grid; place-items: center; padding: 0; border: 0; border-radius: 50%; background: var(--p); cursor: pointer; }
-  .pet-paint svg { width: 14px; height: 14px; }
-  .pet-paint[aria-pressed="true"] { box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--accent); }
-  .pet-paint.try { outline-offset: 2px; }
+  /* the ring stays inside the dot's own place: the colour draws in to make room for it, so it never reaches the neighbours */
+  .pet-paint { position: relative; display: grid; place-items: center; padding: 0; border: 0; border-radius: 50%; background: none; cursor: pointer; }
+  .pet-paint::before, .pet-paint::after { content: ""; position: absolute; inset: 0; border-radius: 50%; }
+  .pet-paint::before { background: var(--p); transition: transform .22s var(--ease-out), background-color .2s ease; }
+  .pet-paint::after { border: 2px solid var(--accent); opacity: 0; transform: scale(.8); transition: transform .22s var(--ease-out), opacity .16s ease, border-color .2s ease; }
+  .pet-paint svg { position: relative; z-index: 1; width: 14px; height: 14px; transition: transform .22s var(--ease-out); }
+  .pet-paint:is([aria-pressed="true"], .try)::before { transform: scale(.66); }
+  .pet-paint:is([aria-pressed="true"], .try)::after { opacity: 1; transform: none; }
+  .pet-paint:is([aria-pressed="true"], .try) svg { transform: scale(.8); }
+  .pet-paint:active::before { transform: scale(.9); }
+  .pet-paint:is([aria-pressed="true"], .try):active::before { transform: scale(.6); }
+  /* while something else is tried on, what stands there now steps back */
+  .pet-paints:has(.try) .pet-paint[aria-pressed="true"]::after { border-color: var(--line-strong); }
+  @media (hover: hover) and (pointer: fine) { .pet-paint:hover:not([aria-pressed="true"], .try, :active)::before { transform: scale(.9); } }
   .pet-room.shop [data-slot] { cursor: pointer; }
+  @media (prefers-reduced-motion: reduce) { .pet-good, .pet-paint::before, .pet-paint::after, .pet-paint svg, .pet-foot .btn { transition-property: opacity, background-color, border-color; } }
   .pet-snack {
     flex: none; display: inline-flex; align-items: center; gap: 6px; max-width: 200px; padding: 4px 11px 4px 5px;
     border: 1px solid var(--line); border-radius: 999px; background: var(--surface-2); color: var(--ink); font-size: 12px; cursor: grab; touch-action: none;
@@ -6882,11 +6902,12 @@ function showView(view) {
 // next paint, once the handlers have updated aria-current / aria-pressed.
 const pickedIn = g => g.querySelector(g.matches('.tabs') ? ':scope > [aria-current="page"]' : ':scope > [aria-pressed="true"]');
 addEventListener('click', e => {
-  const group = e.target.closest('.tabs, .zoom');
+  const group = e.target.closest('.tabs, .zoom, .pet-slots');
   if (!group || reduceMotion) return;
   const from = pickedIn(group);
   if (!from) return;
-  const fr = from.getBoundingClientRect();
+  const old = group.querySelector('.pill-ghost'), fr = (old || from).getBoundingClientRect(); // (clicked while still gliding: it goes on from where it is)
+  old?.remove();
   requestAnimationFrame(() => {
     const to = pickedIn(group);
     if (!to || to === from || !group.isConnected) return;
@@ -6896,7 +6917,7 @@ addEventListener('click', e => {
     Object.assign(pill.style, { background: cs.backgroundColor, boxShadow: cs.boxShadow, borderRadius: cs.borderRadius });
     group.prepend(pill);
     to.classList.add('pill-moving');
-    const at = r => ({ left: `${r.left - g.left}px`, top: `${r.top - g.top}px`, width: `${r.width}px`, height: `${r.height}px` });
+    const at = r => ({ left: `${r.left - g.left + group.scrollLeft}px`, top: `${r.top - g.top}px`, width: `${r.width}px`, height: `${r.height}px` });
     pill.animate([at(fr), at(tr)], { duration: 300, easing: MOTION.spring, fill: 'forwards' }).finished.then(() => {
       to.classList.remove('pill-moving');
       pill.remove();
@@ -7722,6 +7743,24 @@ function panRoom() {
   if (reduceMotion || !petDlg.open || petRoom.clientWidth >= 680) return set(to);
   flip(9, i => { if (camera.to === to) set(i > 7.9 ? to : from + (to - from) * (1 - (1 - Math.max(0, i + 1) / 9) ** 3)); });
 }
+// puts new markup into a box but keeps the buttons that are already there, so what changes on them can move (and focus and scroll stay)
+function patch(box, html) {
+  const next = document.createElement('template');
+  next.innerHTML = html;
+  const kids = el => [...el.children].filter(c => !c.matches('.pill-ghost'));
+  const sync = (a, b) => {
+    for (const { name, value } of b.attributes) if (a.getAttribute(name) !== value) a.setAttribute(name, value);
+    for (const { name } of [...a.attributes]) if (!b.hasAttribute(name) && !a.matches('.pill-moving')) a.removeAttribute(name);
+    if (b.querySelector('button') && kids(a).length === b.children.length) kids(a).forEach((c, i) => sync(c, b.children[i]));
+    else if (a.innerHTML !== b.innerHTML) {
+      const ticked = a.matches('.pet-paint') && !a.firstChild;
+      a.innerHTML = b.innerHTML;
+      if (ticked && !reduceMotion) a.firstChild.animate([{ opacity: 0, transform: 'scale(.6)', offset: 0 }], { duration: 220, easing: MOTION.enter.easing });
+    }
+  };
+  const now = [...box.children], then = [...next.content.children];
+  if (now.length === then.length) then.forEach((b, i) => sync(now[i], b)); else box.replaceChildren(next.content);
+}
 function renderShop() {
   if (!counting) petPurse.innerHTML = `${COIN}<span>${tubriks()}</span>`;
   $pet('tabs').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.tab === shopTab));
@@ -7730,22 +7769,24 @@ function renderShop() {
   petDecorate.hidden = shopTab !== 'room';
   petRoom.classList.toggle('shop', shopTab === 'room');
   panRoom();
-  const focus = document.activeElement?.closest('#pet-panel') && document.activeElement.dataset, again = focus && Object.entries(focus).map(([k, v]) => `[data-${k}="${v}"]`).join('');
   if (shopTab === 'hats') {
-    petHats.innerHTML = good('data-hat=""', 'None', 0, !pet.hat, false, '<svg viewBox="-12 -12 24 24" aria-hidden="true"><circle r="8" fill="none" stroke="currentColor" stroke-width="1.8" opacity=".55"/><path d="M-5.6 5.6L5.6-5.6" stroke="currentColor" stroke-width="1.8" opacity=".55"/></svg>')
-      + HATS.map(h => good(`data-hat="${h.id}"`, h.name.replace(/^(?!Top)(.*) (hat|cap)$/, '$1'), pet.own.includes(h.id) ? 0 : h.price, pet.hat === h.id, trying?.hat === h.id, `<svg viewBox="${h.vb}" aria-hidden="true">${h.art}</svg>`)).join('');
+    patch(petHats, good('data-hat=""', 'None', 0, !pet.hat, false, '<svg viewBox="-12 -12 24 24" aria-hidden="true"><circle r="8" fill="none" stroke="currentColor" stroke-width="1.8" opacity=".55"/><path d="M-5.6 5.6L5.6-5.6" stroke="currentColor" stroke-width="1.8" opacity=".55"/></svg>')
+      + HATS.map(h => good(`data-hat="${h.id}"`, h.name.replace(/^(?!Top)(.*) (hat|cap)$/, '$1'), pet.own.includes(h.id) ? 0 : h.price, pet.hat === h.id, trying?.hat === h.id, `<svg viewBox="${h.vb}" aria-hidden="true">${h.art}</svg>`)).join(''));
   }
   if (shopTab === 'room') {
     const slot = shopSlot, s = ROOM[slot], [kind, paint] = slotNow(slot, true), [k1, p1] = slotNow(slot), wall = furnishTone('wall'), under = slot === 'rug' ? furnishTone('floor') : wall;
-    const strip = q => petDecorate.querySelector(q)?.scrollLeft || 0, rows = [strip('.pet-slots'), petDecorate.dataset.of === slot ? strip('.pet-kinds') : 0]; // (on a phone they scroll sideways: they stay where they were)
+    const fresh = petDecorate.dataset.of !== slot;
     petDecorate.dataset.of = slot;
-    petDecorate.innerHTML = `<div class="pet-slots" role="group" aria-label="Part of the room">${Object.entries(ROOM).map(([id, r]) => `<button type="button" data-slot="${id}" aria-pressed="${id === slot}">${r.name}</button>`).join('')}</div>`
+    patch(petDecorate, `<div class="pet-slots" role="group" aria-label="Part of the room">${Object.entries(ROOM).map(([id, r]) => `<button type="button" data-slot="${id}" aria-pressed="${id === slot}">${r.name}</button>`).join('')}</div>`
       + `<div class="pet-kinds" role="group" aria-label="${s.name}: style">${Object.entries(s.kinds).map(([k, [name]]) => good(`data-kind="${k}"`, name, hasKind(slot, k) ? 0 : s.kinds[k][1], k === kind, trying && k === k1 && k !== kind, `<svg viewBox="${s.view}" preserveAspectRatio="xMidYMid ${/wall|floor|rug/.test(slot) ? 'slice' : 'meet'}" style="background:${under}" aria-hidden="true">${furnish(slot, [k, p1])}</svg>`)).join('')}</div>`
-      + `<div class="pet-paints">${SHADES.map(sh => `<div class="pet-shade" role="group" aria-label="${s.name}: ${sh.name.toLowerCase()} colours"><span class="pet-shade-name">${sh.name} ${COIN}${sh.price}</span>${Object.keys(sh.paints).map(p => { const has = hasPaint(slot, p); return `<button type="button" class="pet-paint${trying && p === p1 && p !== paint ? ' try' : ''}" data-paint="${p}" aria-pressed="${p === paint}" aria-label="${cap(p)}${has ? ', yours' : `, ${sh.price} tubriks`}" title="${cap(p)}" style="--p:${furnishTone(slot, p)}">${has ? OWNED : ''}</button>`; }).join('')}</div>`).join('')}</div>`;
-    [petDecorate.querySelector('.pet-slots').scrollLeft, petDecorate.querySelector('.pet-kinds').scrollLeft] = rows;
+      + `<div class="pet-paints">${SHADES.map(sh => `<div class="pet-shade" role="group" aria-label="${s.name}: ${sh.name.toLowerCase()} colours"><span class="pet-shade-name">${sh.name} ${COIN}${sh.price}</span>${Object.keys(sh.paints).map(p => { const has = hasPaint(slot, p); return `<button type="button" class="pet-paint${trying && p === p1 && p !== paint ? ' try' : ''}" data-paint="${p}" aria-pressed="${p === paint}" aria-label="${cap(p)}${has ? ', yours' : `, ${sh.price} tubriks`}" title="${cap(p)}" style="--p:${furnishTone(slot, p)}">${has ? OWNED : ''}</button>`; }).join('')}</div>`).join('')}</div>`);
+    if (fresh) { // other things to choose from: they fade in
+      const kinds = petDecorate.querySelector('.pet-kinds');
+      kinds.scrollLeft = 0;
+      kinds.animate([{ opacity: 0, offset: 0 }], { duration: 180, easing: 'ease-out' });
+    }
     petDecorate.querySelector('.pet-slots [aria-pressed="true"]').scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
   }
-  if (again) $pet('panel').querySelector(again)?.focus({ preventScroll: true });
   renderFoot();
 }
 const OWNED = '<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3 6.3L5.2 8.5L9.2 3.8" fill="none" stroke="#fff" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M3 6.3L5.2 8.5L9.2 3.8" fill="none" stroke="#2a1b4a" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>';
@@ -7757,7 +7798,7 @@ function renderFoot() {
   petFeed.hidden = egg || !pet.pantry.length || shopTab !== 'snacks';
   petBuy.hidden = egg || !price;
   petBuy.disabled = short > 0;
-  petBuy.innerHTML = short > 0 ? `Need ${short} more ${COIN}` : `Buy for ${price} ${COIN}`;
+  if (price) petBuy.innerHTML = short > 0 ? `Need ${short} more ${COIN}` : `Buy for ${price} ${COIN}`;
   let text = 'Drag a snack into its mouth · stroke it · click it<span class="wide"> · kick the ball · flip the light switch</span>';
   if (pet.born && petAsleep()) text = `${petCalled('Your')} is asleep. Click it to wake it up.`;
   if (price) {
@@ -7766,7 +7807,10 @@ function renderFoot() {
     if (!hat && short <= 0) text = `<b>${what}</b> · only having a look`;
   } else if (shopTab === 'hats') text = pet.favs.hat ? `${petCalled('Your')} likes the ${hatOf(pet.favs.hat)?.name.toLowerCase()} best.` : `Click a hat to try it on. One of them is the one ${petCalled()} likes best.`;
   else if (shopTab === 'room') text = pet.favs.paint ? `${petCalled('Your')} likes ${pet.favs.paint} best.` : `Click anything to see it in the room. There is one colour ${petCalled()} likes best.`;
-  if (note.innerHTML !== text) note.innerHTML = text;
+  if (note.dataset.is === text) return;
+  note.dataset.is = text;
+  note.innerHTML = text;
+  note.animate([{ opacity: 0, offset: 0 }], { duration: 160, easing: 'ease-out' });
 }
 // what this monster likes best (what has been found out stays, even when the shop gets more hats)
 function taste() {
