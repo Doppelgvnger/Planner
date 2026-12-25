@@ -1819,6 +1819,42 @@ h1{height:calc((var(--th) - 4)*var(--k)*1px)}
 @keyframes o-bang{0.00%{-webkit-mask-position:50% calc(50% + var(--bh));mask-position:50% calc(50% + var(--bh))}33.33%{-webkit-mask-position:50% 50%;mask-position:50% 50%}66.67%{-webkit-mask-position:50% calc(50% - var(--bh));mask-position:50% calc(50% - var(--bh))}to{-webkit-mask-position:50% calc(50% - var(--bh));mask-position:50% calc(50% - var(--bh))}}
 /* all strips are loaded before they are needed: a picture that is still on its way would show as a hole */
 .o-pre{position:fixed;left:0;top:0;width:1px;height:1px;visibility:hidden;pointer-events:none;background:var(--o-tk1),var(--o-tk2),var(--o-st1),var(--o-st2),var(--o-h1),var(--o-h2),var(--o-h3),var(--o-sd),var(--o-fd),var(--o-bd),var(--o-walk)}
+
+/* ===== the street behind the logo ===== */
+:root{--hm-calendar:url(art/hm-calendar-6ddf227b.png);--hm-calendar-l:url(art/hm-calendar-l-0ec310d8.png);--hm-campaigns:url(art/hm-campaigns-cb79b719.png);--hm-campaigns-l:url(art/hm-campaigns-l-2df3d969.png);--hm-timeline:url(art/hm-timeline-f0928971.png);--hm-timeline-l:url(art/hm-timeline-l-5c1f87b4.png);--hm-tasks:url(art/hm-tasks-f9cd54f0.png);--hm-tasks-l:url(art/hm-tasks-l-4db9a6dc.png);--hm-notes:url(art/hm-notes-cf6866b3.png);--hm-notes-l:url(art/hm-notes-l-8601fba7.png);--hm-on0:url(art/hm-on0-e78e5998.png);--hm-off0:url(art/hm-off0-a4faa520.png);--hm-on1:url(art/hm-on1-cb6ef564.png);--hm-off1:url(art/hm-off1-42333a29.png);--hm-on2:url(art/hm-on2-7e51d9af.png);--hm-off2:url(art/hm-off2-fce571b4.png);--hm-open:url(art/hm-open-78ffdc51.png);--hm-tree:url(art/hm-tree-c8c8b1b1.png);--hm-ground:url(art/hm-ground-caddb5cf.png);--hm-star:url(art/hm-star-ff8a8f15.png);--hm-s-calendar:url(art/hm-s-calendar-b41a58e0.png);--hm-s-campaigns:url(art/hm-s-campaigns-e2fe7717.png);--hm-s-timeline:url(art/hm-s-timeline-a682c014.png);--hm-s-tasks:url(art/hm-s-tasks-c594381d.png);--hm-s-notes:url(art/hm-s-notes-74f53b52.png);--hm-d-0:url(art/hm-d-0-2cf7eef9.png);--hm-d-1:url(art/hm-d-1-91b059d2.png);--hm-d-2:url(art/hm-d-2-6d44061d.png);--hm-d-3:url(art/hm-d-3-47f1a9ee.png);--hm-d-4:url(art/hm-d-4-7760ba4d.png);--hm-d-5:url(art/hm-d-5-0407ea2c.png);--hm-d-6:url(art/hm-d-6-569cdc44.png);--hm-back:url(art/hm-back-a4102b29.png);}:root[data-theme="dark"]{--hm-calendar-l:url(art/hm-calendar-l-b9ac8445.png);--hm-campaigns-l:url(art/hm-campaigns-l-e0282579.png);--hm-timeline-l:url(art/hm-timeline-l-6db3c8a6.png);--hm-tasks-l:url(art/hm-tasks-l-bf71abb2.png);--hm-notes-l:url(art/hm-notes-l-a0f0da10.png);}
+.brand{cursor:pointer}
+#view-home:not([hidden]){position:relative;display:flex;flex-direction:column;justify-content:flex-end;min-height:max(calc(170px + 452*var(--u)),min(calc(100vh - 210px),800*var(--u)));--u:clamp(.4px,min((100vw - 80px)/1340,(100vh - 250px)/600),1.6px)}
+.hm-hi{position:absolute;top:0;left:0;width:calc(300*var(--u));min-width:210px}
+.hm-day{display:block;width:calc(var(--dw)*var(--dk)*1px);height:calc(var(--dh)*var(--dk)*1px);max-width:100%;background:var(--ink);-webkit-mask:var(--dm) 0 0/contain no-repeat;mask:var(--dm) 0 0/contain no-repeat}
+.hm-hi p{margin:6px 0 0 6px;font-size:15px;line-height:1.45;font-weight:500;color:var(--ink-2);text-wrap:pretty}
+.hm-row{list-style:none;margin:0 auto;padding:0;position:relative;width:calc(1340*var(--u));height:calc(540*var(--u));margin-bottom:calc(52*var(--u));flex:none}
+.hm-row li{position:absolute;bottom:0;left:calc(var(--l)*var(--u));pointer-events:none}
+.hm-row::before{content:'';position:absolute;pointer-events:none;left:calc(34*var(--u));width:calc(1210*var(--u));height:calc(330*var(--u));bottom:calc(198*var(--u));background:var(--hm-back) 0 0/100% 100%}
+.hm-row::after{content:'';position:absolute;pointer-events:none;left:0;right:0;bottom:calc(8*var(--u) - 9px);height:16px;background:var(--hm-ground) 0 0/480px 16px repeat-x;clip-path:polygon(5px 0,calc(100% - 8px) 0,calc(100% - 2px) 40%,calc(100% - 7px) 62%,calc(100% - 4px) 100%,9px 100%,2px 70%,7px 45%)}
+.hm-tree,.hm-star{position:absolute;pointer-events:none;background:0 0/100% 100%}
+.hm-tree{background-image:var(--hm-tree);width:calc(110*var(--u));height:calc(250*var(--u));left:calc(1234*var(--u));bottom:calc(3*var(--u))}
+.hm-star{background-image:var(--hm-star);width:calc(92*.8*var(--u));height:calc(96*.8*var(--u));right:calc(14*var(--u));top:calc(30*var(--u))}
+.hm-row button{position:relative;display:block;border:0;padding:0;margin:0;width:calc(var(--w)*var(--u));height:calc(var(--h)*var(--u));background:none 0 0/100% 100%;cursor:pointer;border-radius:6px;pointer-events:auto}
+.hm-row button::before{content:'';position:absolute;inset:0;background:var(--ln) 0 var(--fy,0%)/100% 300%} /* the lines of the house, 3 frames */
+.hm-row button:focus-visible{outline:2px solid var(--ink);outline-offset:-4px}
+.hm-row i,.hm-row b{position:absolute;left:calc(var(--x)*var(--u));top:calc(var(--y)*var(--u));width:calc(var(--s)*var(--u));height:calc(var(--t)*var(--u))}
+.hm-row i{background:var(--o) 0 0/100% 100%;transform:rotate(var(--a))}
+.hm-row i.on::after{content:'';position:absolute;inset:0;background:var(--v) 0 100%/100% 200%} /* 2 drawings: half scribbled, lit */
+/* arriving on the street (.lights, once): the windows are scribbled in one after another. Next drawings only, nothing fades */
+.lights .hm-row i.on::after{animation:hm-on .12s step-end calc(410ms + var(--i)*45ms) backwards}
+@keyframes hm-on{0%{visibility:hidden}1%{visibility:visible;background-position:0 0}50%{visibility:visible;background-position:0 100%}}
+.hm-sign{background:var(--ink);-webkit-mask:var(--m) 0 100%/100% 300%;mask:var(--m) 0 100%/100% 300%}
+.hm-sign,.hm-door{visibility:hidden}
+.hm-door{background:var(--hm-open) 0 100%/100% 200%}
+.hm-row button:focus-visible>b{visibility:visible;animation:hm-door .1s step-end}.hm-row button:focus-visible>.hm-sign{animation:hm-sign .12s step-end}
+@media(hover:hover){.hm-row button:hover>b{visibility:visible;animation:hm-door .1s step-end}.hm-row button:hover>.hm-sign{animation:hm-sign .12s step-end}}
+@keyframes hm-door{0%{background-position:0 0}50%{background-position:0 100%}} /* ajar, open; leaving: shut at once */
+@keyframes hm-sign{0%{-webkit-mask-position:0 0;mask-position:0 0}33.4%{-webkit-mask-position:0 50%;mask-position:0 50%}66.7%{-webkit-mask-position:0 100%;mask-position:0 100%}} /* the name, written in three goes */
+@media(max-width:1050px){#view-home:not([hidden]){min-height:calc(165px + 592*var(--u))}}
+@media(max-width:720px){#view-home:not([hidden]){--u:clamp(.5px,(100vw - 36px)/484,1.2px);min-height:0}.hm-hi{position:static;width:auto;margin-bottom:22px}.hm-day{max-width:none}
+.hm-row{width:auto;height:auto;margin-bottom:20px;display:flex;flex-wrap:wrap;justify-content:center;align-items:flex-end;row-gap:30px}.hm-row::before,.hm-row::after,.hm-tree,.hm-star{display:none}
+.hm-row li{position:relative;left:auto;margin:0 calc(-17.5*var(--u))}.hm-row li::after{content:'';position:absolute;left:calc(10*var(--u));right:calc(10*var(--u));bottom:-5px;height:16px;background:var(--hm-ground) 0 0/480px 16px}}
+@media(prefers-reduced-motion:reduce){.hm-row i.on::after,.hm-row button>b{animation:none!important}}
 </style>
 </head>
 <body>
@@ -9443,11 +9479,43 @@ addEventListener('focus', checkNewDay);
   setTimeout(() => { checkNewDay(); atMidnight(); }, new Date(n.getFullYear(), n.getMonth(), n.getDate() + 1) - n + 1000);
 })();
 
-showView(['campaigns', 'tasks', 'calendar', 'notes'].includes(location.hash.slice(1)) ? location.hash.slice(1) : 'timeline');
+showView(['campaigns', 'tasks', 'calendar', 'notes', 'home'].includes(location.hash.slice(1)) ? location.hash.slice(1) : 'timeline');
 document.getElementById('ex-banner').hidden = !hasExample();
 if (FIRST_VISIT && !hasSession() && !joinCode()) onbStart(); // (signed in on a new computer: the account's planner comes down instead)
 </script>
 <i class="o-pre" aria-hidden="true"></i>
+<template id="hm-t"><section class="view" id="view-home" aria-label="Home" hidden><div class="hm-hi"><span class="hm-day" role="img"></span><p></p></div><ul class="hm-row"><li style="--l:16"><button type="button" data-home="calendar" data-name="Calendar" style="--w:276;--h:444;background-image:var(--hm-calendar);--ln:var(--hm-calendar-l)"><i style="--x:36;--y:198;--s:24;--t:44;--v:var(--hm-on2);--o:var(--hm-off2);--i:0;--a:-2.4deg"></i><i style="--x:66;--y:198;--s:24;--t:44;--v:var(--hm-on0);--o:var(--hm-off1);--i:1;--a:0.0deg"></i><i style="--x:96;--y:198;--s:24;--t:44;--v:var(--hm-on1);--o:var(--hm-off0);--i:2;--a:2.4deg"></i><i style="--x:126;--y:198;--s:24;--t:44;--v:var(--hm-on2);--o:var(--hm-off2);--i:3;--a:-3.6deg"></i><i style="--x:156;--y:198;--s:24;--t:44;--v:var(--hm-on0);--o:var(--hm-off1);--i:4;--a:-1.2deg"></i><i style="--x:186;--y:198;--s:24;--t:44;--v:var(--hm-on1);--o:var(--hm-off0);--i:5;--a:1.2deg"></i><i style="--x:216;--y:198;--s:24;--t:44;--v:var(--hm-on2);--o:var(--hm-off2);--i:6;--a:3.6deg"></i><i style="--x:36;--y:262;--s:24;--t:44;--v:var(--hm-on0);--o:var(--hm-off1);--i:7;--a:-2.4deg"></i><i style="--x:66;--y:262;--s:24;--t:44;--v:var(--hm-on1);--o:var(--hm-off0);--i:8;--a:0.0deg"></i><i style="--x:96;--y:262;--s:24;--t:44;--v:var(--hm-on2);--o:var(--hm-off2);--i:9;--a:2.4deg"></i><i style="--x:126;--y:262;--s:24;--t:44;--v:var(--hm-on0);--o:var(--hm-off1);--i:10;--a:-3.6deg"></i><i style="--x:156;--y:262;--s:24;--t:44;--v:var(--hm-on1);--o:var(--hm-off0);--i:11;--a:-1.2deg"></i><i style="--x:186;--y:262;--s:24;--t:44;--v:var(--hm-on2);--o:var(--hm-off2);--i:12;--a:1.2deg"></i><i style="--x:216;--y:262;--s:24;--t:44;--v:var(--hm-on0);--o:var(--hm-off1);--i:13;--a:3.6deg"></i><b class="hm-door" style="--x:115.0;--y:350;--s:46;--t:84"></b><b class="hm-sign" style="--m:var(--hm-s-calendar);--s:134.6;--t:41.8;--x:70.7;--y:446.2"></b></button></li><li style="--l:256"><button type="button" data-home="campaigns" data-name="Campaigns" style="--w:236;--h:598;background-image:var(--hm-campaigns);--ln:var(--hm-campaigns-l)"><i style="--x:46;--y:206;--s:48;--t:48;--v:var(--hm-on0);--o:var(--hm-off0);--i:0;--a:-1.2deg"></i><i style="--x:142;--y:206;--s:48;--t:48;--v:var(--hm-on1);--o:var(--hm-off2);--i:1;--a:1.2deg"></i><i style="--x:46;--y:266;--s:48;--t:48;--v:var(--hm-on2);--o:var(--hm-off1);--i:2;--a:3.6deg"></i><i style="--x:142;--y:266;--s:48;--t:48;--v:var(--hm-on0);--o:var(--hm-off0);--i:3;--a:-2.4deg"></i><i style="--x:46;--y:326;--s:48;--t:48;--v:var(--hm-on1);--o:var(--hm-off2);--i:4;--a:0.0deg"></i><i style="--x:142;--y:326;--s:48;--t:48;--v:var(--hm-on2);--o:var(--hm-off1);--i:5;--a:2.4deg"></i><i style="--x:46;--y:386;--s:48;--t:48;--v:var(--hm-on0);--o:var(--hm-off0);--i:6;--a:-3.6deg"></i><i style="--x:142;--y:386;--s:48;--t:48;--v:var(--hm-on1);--o:var(--hm-off2);--i:7;--a:-1.2deg"></i><i style="--x:46;--y:446;--s:48;--t:48;--v:var(--hm-on2);--o:var(--hm-off1);--i:8;--a:1.2deg"></i><i style="--x:142;--y:446;--s:48;--t:48;--v:var(--hm-on0);--o:var(--hm-off0);--i:9;--a:3.6deg"></i><b class="hm-door" style="--x:95.0;--y:512;--s:46;--t:76"></b><b class="hm-sign" style="--m:var(--hm-s-campaigns);--s:154.9;--t:55.0;--x:40.6;--y:600.2"></b></button></li><li style="--l:450"><button type="button" data-home="timeline" data-name="Timeline" style="--w:408;--h:538;background-image:var(--hm-timeline);--ln:var(--hm-timeline-l)"><i style="--x:46;--y:194;--s:42;--t:68;--v:var(--hm-on2);--o:var(--hm-off2);--i:0;--a:-2.4deg"></i><i style="--x:100;--y:194;--s:42;--t:68;--v:var(--hm-on0);--o:var(--hm-off1);--i:1;--a:0.0deg"></i><i style="--x:154;--y:194;--s:42;--t:68;--v:var(--hm-on1);--o:var(--hm-off0);--i:2;--a:2.4deg"></i><i style="--x:208;--y:194;--s:42;--t:68;--v:var(--hm-on2);--o:var(--hm-off2);--i:3;--a:-3.6deg"></i><i style="--x:262;--y:194;--s:42;--t:68;--v:var(--hm-on0);--o:var(--hm-off1);--i:4;--a:-1.2deg"></i><i style="--x:316;--y:194;--s:42;--t:68;--v:var(--hm-on1);--o:var(--hm-off0);--i:5;--a:1.2deg"></i><i style="--x:46;--y:298;--s:42;--t:68;--v:var(--hm-on2);--o:var(--hm-off2);--i:6;--a:3.6deg"></i><i style="--x:100;--y:298;--s:42;--t:68;--v:var(--hm-on0);--o:var(--hm-off1);--i:7;--a:-2.4deg"></i><i style="--x:154;--y:298;--s:42;--t:68;--v:var(--hm-on1);--o:var(--hm-off0);--i:8;--a:0.0deg"></i><i style="--x:208;--y:298;--s:42;--t:68;--v:var(--hm-on2);--o:var(--hm-off2);--i:9;--a:2.4deg"></i><i style="--x:262;--y:298;--s:42;--t:68;--v:var(--hm-on0);--o:var(--hm-off1);--i:10;--a:-3.6deg"></i><i style="--x:316;--y:298;--s:42;--t:68;--v:var(--hm-on1);--o:var(--hm-off0);--i:11;--a:-1.2deg"></i><b class="hm-door" style="--x:173.0;--y:434;--s:62;--t:94"></b><b class="hm-sign" style="--m:var(--hm-s-timeline);--s:113.5;--t:40.5;--x:147.2;--y:541.9"></b></button></li><li style="--l:813"><button type="button" data-home="tasks" data-name="Tasks" style="--w:250;--h:516;background-image:var(--hm-tasks);--ln:var(--hm-tasks-l)"><i style="--x:47;--y:182;--s:40;--t:56;--v:var(--hm-on2);--o:var(--hm-off2);--i:0;--a:2.4deg"></i><i style="--x:109;--y:182;--s:40;--t:56;--v:var(--hm-on0);--o:var(--hm-off1);--i:1;--a:-3.6deg"></i><i style="--x:171;--y:182;--s:40;--t:56;--v:var(--hm-on1);--o:var(--hm-off0);--i:2;--a:-1.2deg"></i><i style="--x:47;--y:260;--s:40;--t:56;--v:var(--hm-on2);--o:var(--hm-off2);--i:3;--a:1.2deg"></i><i style="--x:109;--y:260;--s:40;--t:56;--v:var(--hm-on0);--o:var(--hm-off1);--i:4;--a:3.6deg"></i><i style="--x:171;--y:260;--s:40;--t:56;--v:var(--hm-on1);--o:var(--hm-off0);--i:5;--a:-2.4deg"></i><i style="--x:47;--y:338;--s:40;--t:56;--v:var(--hm-on2);--o:var(--hm-off2);--i:6;--a:0.0deg"></i><i style="--x:171;--y:338;--s:40;--t:56;--v:var(--hm-on0);--o:var(--hm-off1);--i:7;--a:2.4deg"></i><b class="hm-door" style="--x:103.0;--y:424;--s:46;--t:82"></b><b class="hm-sign" style="--m:var(--hm-s-tasks);--s:86.7;--t:38.3;--x:82.7;--y:522.1"></b></button></li><li style="--l:1022"><button type="button" data-home="notes" data-name="Notes" style="--w:246;--h:417;background-image:var(--hm-notes);--ln:var(--hm-notes-l)"><i style="--x:98;--y:95;--s:34;--t:46;--v:var(--hm-on2);--o:var(--hm-off2);--i:0;--a:2.4deg"></i><i style="--x:52;--y:205;--s:44;--t:60;--v:var(--hm-on0);--o:var(--hm-off1);--i:1;--a:-3.6deg"></i><i style="--x:150;--y:205;--s:44;--t:60;--v:var(--hm-on1);--o:var(--hm-off0);--i:2;--a:-1.2deg"></i><b class="hm-door" style="--x:99.0;--y:325;--s:46;--t:82"></b><b class="hm-sign" style="--m:var(--hm-s-notes);--s:87.6;--t:40.5;--x:78.2;--y:421.4"></b></button></li><span class="hm-tree" aria-hidden="true"></span><span class="hm-star" aria-hidden="true"></span></ul></section></template>
+<script>
+(() => {
+const DAYS=[[231, 119], [248, 108], [291, 129], [370, 118], [307, 116], [207, 111], [304, 117]];
+document.querySelector('main').append(document.getElementById('hm-t').content);
+const week=864e5*7,recent=v=>v&&Date.now()-new Date(v)<week;
+// which windows are lit, and the same thing in words
+const LIGHTS={
+  calendar(n){ // this week and the next, Monday first: a day with something due is lit (late tasks count as today)
+    const mon=addDays(today,-((today.getDay()+6)%7)),now=toISO(today),due=new Set(lists().flatMap(c=>c.tasks).filter(t=>t.due&&!t.done&&!t.archived).map(t=>t.due<now?now:t.due));
+    const on=[...Array(n)].map((_,i)=>due.has(toISO(addDays(mon,i))));return[on,`${on.filter(Boolean).length} days with tasks this week and next`]},
+  campaigns(n){ // one window per campaign that is running or coming up
+    const k=campaigns.filter(c=>!c.parked&&!isEnded(c)).length;return[some(n,k),`${k} running or coming up`]},
+  timeline(n){ // the next weeks: lit while a campaign runs
+    const sp=campaigns.filter(c=>!c.parked).map(timing);const on=[...Array(n)].map((_,i)=>{const a=toISO(addDays(today,i*7)),b=toISO(addDays(today,i*7+6));return sp.some(t=>t.first<=b&&t.last>=a)});return[on,`campaigns in ${on.filter(Boolean).length} of the next ${n} weeks`]},
+  tasks(n){ // progress: finished in the last 7 days against what is still open
+    const all=lists().flatMap(c=>c.tasks),d=all.filter(t=>t.done&&recent(t.doneAt)).length,o=all.filter(t=>!t.done&&!t.archived).length;return[some(n,d?Math.max(1,Math.round(n*d/(d+o))):0),`${d} done this week, ${o} open`]},
+  notes(n){const k=notes.filter(x=>recent(x.updatedAt)).length;return[some(n,k),`${k} edited this week`]}};
+const some=(n,k)=>{const on=Array(n).fill(false);[...Array(n).keys()].sort((a,b)=>(a*7+3)%n-(b*7+3)%n||a-b).slice(0,k).forEach(i=>on[i]=true);return on};
+// the line under the weekday: what is due by Sunday, and the running campaign that ends first
+const say=()=>{const now=toISO(today),end=toISO(addDays(today,(7-today.getDay())%7)),n=lists().flatMap(c=>c.tasks).filter(t=>t.due&&!t.done&&!t.archived&&t.due<=end).length;
+  const live=campaigns.filter(c=>!c.parked).map(c=>[c,timing(c)]).filter(([,t])=>t.first<=now&&t.last>=now).sort((a,b)=>a[1].last<b[1].last?-1:1)[0],d=live&&Math.round((new Date(live[1].last)-new Date(now))/864e5);
+  return `${n?`${n} task${n>1?'s':''}`:'No tasks'} due this week.`+(live?` ${live[0].name} ${d?`is live for ${d} more day${d>1?'s':''}`:'ends today'}.`:'')};
+window.renderHome=()=>{const g=today.getDay(),d=document.querySelector('.hm-day'),[w,h]=DAYS[g];d.style.cssText=`--dm:var(--hm-d-${g});--dw:${w};--dh:${h};--dk:${Math.min(.68,280/w)}`;d.setAttribute('aria-label',today.toLocaleDateString('en-US',{weekday:'long'}));document.querySelector('.hm-hi p').textContent=say();
+  document.querySelectorAll('[data-home]').forEach(b=>{const w=b.querySelectorAll('i'),[on,txt]=LIGHTS[b.dataset.home](w.length);w.forEach((x,i)=>x.classList.toggle('on',on[i]));b.title=txt;b.setAttribute('aria-label',`${b.dataset.name}: ${txt}`)})};
+const show=showView;showView=v=>{if(v==='home')renderHome();show(v)};
+document.querySelector('.hm-row').addEventListener('click',e=>{const b=e.target.closest('[data-home]');if(b)showView(b.dataset.home)});
+const br=document.querySelector('.brand');br.tabIndex=0;br.setAttribute('role','link');br.setAttribute('aria-label','Home');
+br.addEventListener('click',()=>showView('home'));br.addEventListener('keydown',e=>{if(e.key==='Enter')showView('home')});
+if(currentView==='home')showView('home');
+})();
+</script>
 <script>
 (() => { // the line boil. One control at a time: the one under the mouse, or, after Tab and arrows, the one in focus
 const root=document.documentElement,still=matchMedia('(prefers-reduced-motion:reduce)');
@@ -9471,7 +9539,7 @@ for(const k of ['pointermove','pointerdown'])addEventListener(k,e=>{if(k==='poin
 </script>
 <script>
 (() => {// The one-shots of part 2: a class starts a strip of drawings, a timer takes the class off. The mark at rest is the strip's last drawing.
-// Nothing here changes data or makes it wait. Each hook names the function of index.html it relies on. Goes after home1.py's script (showView is wrapped there).
+// Nothing here changes data or makes it wait. Each hook names the function of index.html it relies on. Goes after the street's script (showView is wrapped there).
 const calm=matchMedia('(prefers-reduced-motion:reduce)');
 let byKey=false;for(const [k,v] of [['keydown',true],['pointerdown',false]])addEventListener(k,()=>{byKey=v},true); // from the keyboard nothing is drawn and nothing waits: keys are quick, repeated work
 const on=()=>!calm.matches&&!byKey,shown=e=>e.getClientRects().length>0,ends=new WeakMap();
