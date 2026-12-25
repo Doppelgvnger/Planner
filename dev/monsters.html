@@ -36,7 +36,7 @@ textarea{width:100%;min-height:70px;padding:8px 10px;border:1px solid var(--line
 <p style="margin:8px 0 0">Любит: <span id="likes"></span></p>
 <h2>Что не так с этим монстриком</h2><textarea id="note" placeholder="Например: рот открывается криво, когда ест"></textarea>
 <div class="row"><button id="copy-notes">Скопировать все замечания</button></div>
-<h2>Сделать своим</h2><p style="margin:0 0 8px">Скопируйте код и вставьте его в консоль открытого Planner: монстрик сменится, имя и уровень останутся.</p><div class="row"><button id="copy-code">Скопировать код</button></div><p id="msg" role="status"></p></aside>
+<h2>Сделать своим</h2><p style="margin:0 0 8px">Скопируйте код и вставьте его в консоль открытого Markd: монстрик сменится, имя и уровень останутся.</p><div class="row"><button id="copy-code">Скопировать код</button></div><p id="msg" role="status"></p></aside>
 </main><script>
 const $ = id => document.getElementById(id), KEY = 'planner-dev.monster-notes';
 let notes = {}, w = null, ids = [], cur = '';
