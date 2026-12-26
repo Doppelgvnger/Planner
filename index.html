@@ -2088,6 +2088,63 @@ svg.cr-under{opacity:0}
 .pet-snack .cr-top{left:5px;top:50%;margin-top:-11px}
 .cr-fly{display:block}
 
+/* ===== shared campaigns: faces, assignee, blue frame, share and match dialogs ===== */
+.sh-faces{display:inline-flex;flex:none;align-items:center;height:22px;margin-block:-2px;padding-left:3px}
+.sh-faces .face,.sh-more{margin-left:-3px;box-shadow:0 0 0 1.5px var(--calm,var(--surface))}
+.sh-faces .face{width:20px;height:20px;font-size:8px}.sh-more{display:grid;place-items:center;box-sizing:border-box;min-width:20px;height:20px;padding:0 4px;border-radius:11px;background:var(--surface);color:var(--ink);font:600 10px/1 Inter,sans-serif;font-variant-numeric:tabular-nums}
+.face.blank{background:var(--ctl-soft)}
+.cboard.dense .ccol .sh-faces{display:none}/* no room for them in Compact; the assignee goes under the ! there */
+.cboard.dense .task.sh{grid-template-columns:18px minmax(0,1fr) 24px auto;grid-template-rows:auto 1fr;row-gap:0}.cboard.dense .task.sh>:is(.t-check,.t-main,.t-handle){grid-row:1/3}.cboard.dense .task.sh>.t-main{grid-column:2}.cboard.dense .task.sh>.t-btn{grid-area:1/3;justify-self:center}.cboard.dense .task.sh>.who{grid-area:2/3;margin:0}.cboard.dense .task.sh>.t-handle{grid-column:4}
+.sh-meta{display:flex;align-items:flex-start;gap:8px}.sh-meta>span:first-child{flex:1;min-width:0}.sh-meta .sh-faces{margin-block:-4px}
+/* the assignee: its place in the row is always there, the empty one shows under the pointer or on Tab */
+.task.sh{grid-template-columns:18px 1fr 24px auto auto}.tk-row.sh{grid-template-columns:16px minmax(0,1fr) 24px 18px 64px}
+.who{position:relative;display:grid;place-items:center;width:24px;height:24px;margin:0 -4px 0 0;padding:0;border:0;border-radius:50%;background:none;color:inherit;cursor:pointer}
+.tk-row .who{margin:-3px -3px -3px 0}
+.who i,.wp-no{box-sizing:border-box;width:22px;height:22px;border:1.5px dashed var(--ink-3);border-radius:50%}
+.who.none i{opacity:0;transition:opacity .12s}
+span.who{pointer-events:none}
+@media(hover:hover){:is(.task,.tk-row):hover .who.none i{opacity:1}.who.none:hover i{border-color:var(--ink)}button.who:not(.none):hover .face{box-shadow:0 0 0 2px var(--ctl-strong)}}
+:is(.task,.tk-row):has(:focus-visible) .who.none i,.who.none[aria-expanded="true"] i{opacity:1}
+@media(hover:none){.who.none{pointer-events:none}}
+.task.done .who .face,.tk-row.done .who .face{opacity:.55}
+.cal-who{flex:none;height:18px;margin-block:-2px}.cal-who .face{width:20px;height:20px;font-size:8px}
+/* a colleague's new task */
+.sh-new:not(.placeholder){outline:2px solid #85aae8;outline-offset:-2px;border-radius:6px}
+.sh-seen:not(.placeholder){outline:2px solid transparent;outline-offset:-2px;border-radius:6px;animation:sh-seen .24s var(--ease-out)}
+@keyframes sh-seen{from{outline-color:#85aae8}}
+/* the list of people */
+.wp{position:fixed;inset:auto;margin:0;z-index:60;box-sizing:border-box;width:264px;padding:8px;border:1px solid var(--line-strong);border-radius:8px;background:var(--surface);color:var(--ink);box-shadow:0 16px 40px rgba(var(--sh),.2);font:500 13.5px/1.35 Inter,sans-serif;outline:none!important;-webkit-user-select:none;user-select:none}
+:root[data-theme="dark"] .wp{box-shadow:0 16px 40px rgba(0,0,0,.6)}
+.wp-find{display:block;box-sizing:border-box;width:100%;margin-bottom:6px;padding:8px 8px 10px;border:0;background:var(--line_) left bottom/240px 8px repeat-x;color:var(--ink);font:400 14px/1.35 Inter,sans-serif;outline:none!important}.wp-find::placeholder{color:var(--ink-3);opacity:1}
+.wp-list{position:relative;max-height:min(312px,50vh);overflow-y:auto;overscroll-behavior:contain}
+.wp-i{display:flex;align-items:center;gap:10px;box-sizing:border-box;height:36px;padding:0 8px;border-radius:5px;cursor:pointer}.wp-i.cur{background:var(--rub)}
+.wp-i span:not(.face){flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.wp-i svg{flex:none}.wp-no{flex:none;border-color:var(--ink-3)}
+.wp hr{height:1px;margin:6px 8px;border:0;background:var(--line)}
+.wp-note{margin:6px 8px 4px;color:var(--ink-3);font-size:12px;font-weight:400}
+.wp.sheet{left:0!important;right:0;top:auto!important;bottom:0;width:auto;max-width:none;padding:12px 12px calc(12px + env(safe-area-inset-bottom));border-width:1px 0 0;border-radius:14px 14px 0 0;box-shadow:0 -12px 40px rgba(var(--sh),.18)}.wp.sheet .wp-i{height:44px}
+.who-field{display:flex;align-items:center;gap:9px;box-sizing:border-box;width:100%;min-width:0;height:40px;padding:0 12px;border:0;background:var(--line_) left bottom/240px 8px repeat-x;color:var(--ink);font:400 14px/20px Inter,sans-serif;text-align:left;cursor:pointer}
+.who-field span:not(.face){flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#td-who-row[hidden],#ed-who-row[hidden]{display:none}
+/* the line in the campaign dialog */
+.sh-line{display:flex;align-items:center;gap:10px;min-height:22px;font-size:13px;color:var(--ink-2)}.sh-line[hidden],.sh-line [hidden],#sh-line-faces:empty{display:none}
+#sh-line-faces{display:flex}#sh-line-text{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.sh-line .link{flex:none}.sh-line .sh-more{background:var(--rub)}
+/* share, match */
+#share-dlg{width:min(460px,calc(100vw - 32px))}#share-dlg [hidden]{display:none!important}#match-dlg{width:min(500px,calc(100vw - 32px))}
+#share-dlg .ar-wrap,#match-form{grid-template-columns:minmax(0,1fr)}
+#share-dlg h2{min-width:0;overflow-wrap:anywhere}#share-dlg .tr-note{line-height:1.5}#match-dlg h2{padding-right:36px}
+#share-dlg .co-h{margin:0 0 4px;font-size:13px;letter-spacing:0;text-transform:none;color:var(--ink-2)}
+#sh-people{max-height:40vh;overflow-y:auto;align-content:start}#mt-list{max-height:50vh;overflow-y:auto}
+#share-dlg .chip{min-width:0;max-width:100%}#share-dlg .chip>span{display:block;overflow-wrap:anywhere}
+:is(#share-dlg,#match-dlg) .co-row{min-height:42px;padding:4px 0;flex-wrap:nowrap}:is(#share-dlg,#match-dlg) .co-row:hover{background:none}
+:is(#share-dlg,#match-dlg) .co-who>:not(small){overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.co-who>span>small{display:inline}
+.mt-ic{display:grid;place-items:center;flex:none;width:30px;height:30px;border-radius:50%;background:var(--rub);font-size:13px;font-weight:600}
+.mt-row b{font-weight:600}.mt-row .co-who small{white-space:normal}
+.mt-row select{flex:none;width:158px;padding:7px 8px;border:0;border-radius:5px;background-color:var(--rub);color:var(--ink);font:500 13px/1.35 Inter,sans-serif;text-overflow:ellipsis;cursor:pointer}
+@media(max-width:480px){#mt-list{grid-auto-rows:max-content;row-gap:6px}#match-dlg .mt-row{flex-wrap:wrap;height:auto}.mt-row .co-who{flex:1 0 calc(100% - 44px)}.mt-row select{width:calc(100% - 40px);margin:2px 0 6px 40px}#share-dlg .actions{gap:4px}#share-dlg .actions .btn{padding-inline:11px}}
+/* what came with a shared campaign */
+.sh-tag{padding:3px 5px;border-radius:4px;background:var(--ink-blue);color:var(--surface);font:700 9.5px/1 Inter,sans-serif;letter-spacing:.04em;pointer-events:none}
+.set-item.fresh{position:relative}.set-item.fresh .set-name{padding-right:44px}.set-item.fresh .sh-tag{position:absolute;right:98px;top:50%;margin-top:-8px}
+.toggle:has(.sh-tag){position:relative}.toggle .sh-tag{position:absolute;right:-12px;top:-9px}
 </style>
 </head>
 <body>
@@ -2324,6 +2381,7 @@ svg.cr-under{opacity:0}
         <div class="rt-field"><div class="rt" id="ed-desc" data-placeholder="Notes, links…"></div></div>
       </div>
       <label class="field">Campaign <select id="ed-campaign"></select></label>
+      <div class="field" id="ed-who-row" hidden>Assigned to <button type="button" class="who-field" id="ed-who" aria-haspopup="listbox" aria-expanded="false"></button></div>
       <div class="field">Due
         <div class="td-due">
           <date-field id="ed-due"></date-field>
@@ -2383,6 +2441,7 @@ svg.cr-under{opacity:0}
       <button type="button" class="t-btn t-urgent" id="td-urgent" title="Mark as urgent">!</button>
     </div>
     <label class="field">Campaign <select id="td-campaign"></select></label>
+    <div class="field" id="td-who-row" hidden>Assigned to <button type="button" class="who-field" id="td-who" aria-haspopup="listbox" aria-expanded="false"></button></div>
     <div class="field">Due
       <div class="td-due">
         <date-field id="td-due"></date-field>
@@ -2645,6 +2704,35 @@ svg.cr-under{opacity:0}
   </div>
 </dialog>
 
+<dialog id="share-dlg">
+  <div class="ar-wrap">
+    <button type="button" class="dlg-x" aria-label="Close" title="Close">×</button>
+    <div class="ar-top"><h2 id="sh-title"></h2></div>
+    <p class="tr-note" id="sh-note"></p>
+    <div class="chips" id="sh-teams" role="radiogroup" aria-label="Team"></div>
+    <div id="sh-who"><p class="co-h">Who has access</p><div class="co-list" id="sh-people"></div></div>
+    <p class="bk-msg bad" id="sh-msg" aria-live="polite"></p>
+    <div class="actions">
+      <button type="button" class="btn danger" id="sh-stop">Stop sharing</button>
+      <button type="button" class="btn" id="sh-over" aria-haspopup="listbox" aria-expanded="false">Hand over…</button>
+      <span class="spacer"></span>
+      <button type="button" class="btn" id="sh-cancel">Cancel</button>
+      <button type="button" class="btn primary" id="sh-go">Share</button>
+    </div>
+  </div>
+</dialog>
+
+<dialog id="match-dlg">
+  <form id="match-form" novalidate>
+    <button type="button" class="dlg-x" aria-label="Close" title="Close">×</button>
+    <h2 id="mt-title"></h2>
+    <p class="ask-text" id="mt-text"></p>
+    <div class="co-list" id="mt-list"></div>
+    <p class="bk-msg bad" id="mt-msg" aria-live="polite"></p>
+    <div class="actions"><span class="spacer"></span><button type="button" class="btn" id="mt-back">Back</button><button type="submit" class="btn primary" id="mt-go"></button></div>
+  </form>
+</dialog>
+
 <dialog id="backup-dlg">
   <div class="ar-wrap">
     <button type="button" class="dlg-x" aria-label="Close" title="Close">×</button>
@@ -2723,6 +2811,7 @@ svg.cr-under{opacity:0}
     <label class="field">Campaign name
       <input name="name" autocomplete="off" placeholder="e.g. Black Friday">
     </label>
+    <div class="sh-line" id="sh-line" hidden><span id="sh-line-faces"></span><span id="sh-line-text"></span><button type="button" class="link" id="sh-open">Share…</button></div>
     <fieldset aria-label="Segments">
       <div class="fs-head"><span>Segments</span><button type="button" class="link sel-all" data-sel="seg">Select all</button></div>
       <div class="chips" id="seg-chips"></div>
@@ -3876,10 +3965,12 @@ const err = document.getElementById('err');
 let editingId = null;
 
 function buildSetupChips() {
+  const on = dlg.open ? new Set([...form.querySelectorAll('[name=seg]:checked, [name=dest]:checked')].map(i => i.name + i.value)) : null; // (a colleague's campaign may bring new ones while the dialog is open)
   document.getElementById('seg-chips').innerHTML = SEGMENTS.map(s =>
     `<label class="chip"><input type="checkbox" name="seg" value="${s.id}"><span>${esc(s.name)}</span></label>`).join('');
   document.getElementById('dest-chips').innerHTML = DESTS.map(d =>
     `<label class="chip"><input type="checkbox" name="dest" value="${d.id}"><span>${esc(d.name)}</span></label>`).join('');
+  if (on) form.querySelectorAll('[name=seg], [name=dest]').forEach(i => { i.checked = on.has(i.name + i.value); });
 }
 buildSetupChips();
 
@@ -4346,6 +4437,8 @@ function openDialog(id, preset, seg = null, fromLg = false, subId = null) {
   };
   document.getElementById('dlg-title').textContent = id ? 'Edit campaign' : 'New campaign';
   document.getElementById('del').hidden = !id;
+  dlgShared = !!c.shared;
+  syncShareLine();
   form.name.value = c.name;
   form.start.value = c.start;
   form.end.value = c.end;
@@ -4433,6 +4526,8 @@ form.addEventListener('submit', e => {
     if (badSub) return err.textContent = badSub;
     data.subs.push(sub);
   }
+  if (dlgShared && !campaigns.some(x => x.id === editingId)) return err.textContent = 'This campaign is no longer shared with you.';
+  if (matchThenSave(data)) return;
   if (editingId && !campaigns.some(x => x.id === editingId)) campaigns.push({ id: editingId, tasks: [] }); // deleted in another tab meanwhile
   if (editingId) {
     const c = Object.assign(campaigns.find(x => x.id === editingId), data);
@@ -4452,6 +4547,7 @@ form.addEventListener('submit', e => {
 document.getElementById('del').addEventListener('click', () => {
   // goes to Trash with its tasks, remembering its slot on the board, so a slip is one click to undo
   const c = campaigns.find(x => x.id === editingId);
+  if (c?.shared) return removeShared(c);
   trash.unshift({ c, at: Date.now(), pos: colOrder.indexOf(c.id) });
   campaigns = campaigns.filter(x => x.id !== editingId);
   colOrder = colOrder.filter(id => id !== editingId);
@@ -4542,7 +4638,7 @@ function dueChip(t) {
   return `<span class="t-chip due${cls}" title="Due ${fmt(fromISO(t.due))}">${label}</span>`;
 }
 
-function taskHTML(t) {
+function taskHTML(t, c) {
   const btn = t.done
     ? `<button class="t-btn t-archive" title="Archive">${ARCHIVE_ICON}</button>`
     : `<button class="t-btn t-urgent${t.urgent ? ' on' : ''}" title="${t.urgent ? 'Urgent · click to unmark' : 'Mark as urgent'}">!</button>`;
@@ -4553,10 +4649,10 @@ function taskHTML(t) {
     t.subtasks.length ? `<span class="t-chip" title="Subtasks">${subsDone}/${t.subtasks.length}</span>` : '',
     t.desc ? `<span class="t-chip icon" title="Has a description">${DESC_ICON}</span>` : '',
   ].join('');
-  return `<li class="task${t.done ? ' done' : ''}${t.urgent && !t.done ? ' urgent' : ''}" data-tid="${t.id}">
+  return `<li class="task${t.done ? ' done' : ''}${t.urgent && !t.done ? ' urgent' : ''}${sharedCls(t, c)}" data-tid="${t.id}">
     <input type="checkbox" class="t-check"${t.done ? ' checked' : ''} aria-label="Done">
     <div class="t-main"><span class="t-text">${esc(t.text)}</span>${chips ? `<div class="t-chips">${chips}</div>` : ''}</div>
-    ${btn}
+    ${whoHTML(t, c)}${btn}
     <span class="t-handle" title="Drag to move">${HANDLE_ICON}</span></li>`;
 }
 
@@ -4570,8 +4666,8 @@ function taskListHTML(c, sec) {
   const { open, done } = orderedTasks(c, sec);
   return `<ul class="tasks"${sec ? ` data-sub="${sec}"` : ''}>
       <li class="add-row"><button class="t-add-btn">+ Add task</button></li>
-      ${open.map(taskHTML).join('')}
-      ${done.length ? `<li class="done-sep"></li>${done.map(taskHTML).join('')}` : ''}
+      ${open.map(t => taskHTML(t, c)).join('')}
+      ${done.length ? `<li class="done-sep"></li>${done.map(t => taskHTML(t, c)).join('')}` : ''}
     </ul>`;
 }
 // a sub-campaign's own header and tasks inside its campaign's column; collapsed it's one thin line
@@ -4610,7 +4706,7 @@ function columnHTML(c, ended) {
   // view-transition-name lets the Detailed/Compact switch and parking morph each column into its new size and place
   return `<div class="ccol${ended ? ' ended' : ''}${c.compact ? ' compact' : ''} ${p.cls}" style="${p.style};view-transition-name:col-${c.id}" data-id="${c.id}">
     <div class="col-head" data-id="${c.id}" title="Click to edit${ended ? '' : ' · drag to reorder'}">
-      <div class="col-title"><span class="col-name">${esc(c.name)}</span>
+      <div class="col-title"><span class="col-name">${esc(c.name)}</span>${facesHTML(c)}
         ${ended ? '' : `<button class="col-btn col-park" title="Park · done for now">${PARK_ICON}</button>`}
         <button class="col-btn col-toggle" title="${c.compact ? 'Show details' : 'Hide details'}">${CHEVRON}</button></div>
       ${details}
@@ -4627,7 +4723,7 @@ function tileHTML(c) {
   return `<div class="tile ${p.cls}" style="${p.style};view-transition-name:col-${c.id}" data-id="${c.id}" title="Click to edit">
     <div class="tile-top"><span class="tile-name">${esc(c.name)}</span>
       <button class="col-btn tile-unpark" title="Back to the board">${UNPARK_ICON}</button></div>
-    <div class="tile-meta">${destNames(c.destinations)}</div>
+    <div class="tile-meta${c.shared ? ' sh-meta' : ''}"><span>${destNames(c.destinations)}</span>${facesHTML(c)}</div>
     <div class="col-markets">${marketChips(c)}</div>
     ${statusHTML(c)}
     ${open ? `<div class="tile-tasks">${plural(open, 'task')} left</div>` : ''}
@@ -4812,6 +4908,7 @@ cboard.addEventListener('change', e => {
   const t = taskOf(e.target), c = campaignOfTask(t);
   t.done = e.target.checked;
   t.doneAt = Date.now();
+  tickedBy(t, c);
   if (!t.done) placeTask(c, t);
   withFlip(commit);
 });
@@ -4937,6 +5034,7 @@ function endBoardDrag() {
     const pool = [...dst.tasks, t];
     dst.tasks = [...ids.map(id => pool.find(x => x.id === id)), ...dst.tasks.filter(x => !ids.includes(x.id))];
   }
+  keepWho(t, dst);
   save();
   const finish = () => { ghost.remove(); commit(); };
   if (reduceMotion) return finish();
@@ -5246,6 +5344,7 @@ function openTask(cid, tid, sub = '', top = false) {
   $td('segs-show').checked = tdDraft.showSegs;
   tdDesc.show(descHTML(tdDraft));
   renderTdSegs();
+  fillWho('td', tdDraft, c);
   renderSubs();
   const when = ts => new Date(ts).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
   $td('meta').textContent = tdTask
@@ -5278,7 +5377,7 @@ $td('urgent').addEventListener('click', () => {
   tdDraft.urgent = !tdDraft.urgent;
   $td('urgent').classList.toggle('on', tdDraft.urgent);
 });
-$td('campaign').addEventListener('change', e => { [tdDraft.cid, tdDraft.sub] = e.target.value.split('|'); renderTdSegs(); });
+$td('campaign').addEventListener('change', e => { [tdDraft.cid, tdDraft.sub] = e.target.value.split('|'); renderTdSegs(); fillWho('td', tdDraft, listById(tdDraft.cid), true); });
 tdForm.querySelector('.td-quick').addEventListener('click', e => {
   const b = e.target.closest('[data-days]');
   if (b) $td('due').value = b.dataset.days === '' ? '' : toISO(addDays(today, Number(b.dataset.days)));
@@ -5318,6 +5417,7 @@ tdForm.addEventListener('submit', e => {
   const text = $td('name').value.trim();
   if (!text) return $td('err').textContent = 'Give the task a name.';
   const { cid, ...fields } = tdDraft;
+  if (!listById(cid)) return $td('err').textContent = 'This campaign isn’t here any more. Pick another one.';
   Object.assign(fields, {
     text, done: $td('done').checked, due: $td('due').value, desc: rtGet($td('desc')), rich: true, showSegs: $td('segs-show').checked,
     subtasks: fields.subtasks.filter(s => s.text.trim()),
@@ -5333,6 +5433,8 @@ tdForm.addEventListener('submit', e => {
     if (src && src !== dst) src.tasks = src.tasks.filter(x => x !== t);
     // re-place only when something that decides the position changed, so a dragged order survives edits
     if (!tdTask || src !== dst || prev.sub !== (t.sub || '') || prev.due !== t.due || prev.urgent !== t.urgent || (prev.done && !t.done)) (!tdTask && tdTop ? placeTop : placeTask)(dst, t);
+    if (!!prev.done !== t.done) tickedBy(t, dst);
+    keepWho(t, dst);
     commit();
   });
 });
@@ -5347,7 +5449,7 @@ $td('del').addEventListener('click', () => {
 });
 $td('archive').addEventListener('click', () => {
   shut(tdDlg);
-  withFlip(() => { Object.assign(tdTask, { done: true, archived: true }); commit(); });
+  withFlip(() => { if (!tdTask.done) { tdTask.done = true; tickedBy(tdTask); } tdTask.archived = true; commit(); });
 });
 
 // ---------- drag columns by their header to reorder (same lift / slide / settle feel as tasks) ----------
@@ -6017,18 +6119,19 @@ const DEST_PRESETS = ['DTC', 'Amazon', 'Sephora', 'Pharmacy'];
 const PRESET_COLOR = { DTC: '#4b2a8c', Amazon: '#e0802a', Sephora: '#111111', Pharmacy: '#0c8a80' };
 const freeColor = list => DEST_COLORS.find(c => !list.some(d => d.color === c)) || '#9aa0bb';
 const setPop = document.getElementById('set-pop');
+const NEW_TAG = '<span class="sh-tag">NEW</span>'; // a market / destination that came with a shared campaign
 const segIdFor = code => { let id = code.toLowerCase().replace(/[^a-z0-9]+/g, '-') || 'm'; while (SEGMENTS.some(s => s.id === id)) id += '-' + Math.random().toString(36).slice(2, 4); return id; };
 
 function setItemHTML(x, i, list, kind) {
-  const tools = `<span class="set-tools">
+  const tools = `${x.fresh ? NEW_TAG : ''}<span class="set-tools">
     <button type="button" data-move="-1" title="Move up"${i ? '' : ' disabled'}>↑</button>
     <button type="button" data-move="1" title="Move down"${i < list.length - 1 ? '' : ' disabled'}>↓</button>
     <button type="button" class="set-del" title="Remove"${list.length > 1 ? '' : ' disabled'}>×</button></span>`;
   return kind === 'seg'
-    ? `<div class="set-item" data-key="${x.id}"><button type="button" class="set-icon flag${x.flag ? '' : ' none'}" title="Pick an icon (optional)">${x.flag || '+'}</button>
+    ? `<div class="set-item${x.fresh ? ' fresh' : ''}" data-key="${x.id}"><button type="button" class="set-icon flag${x.flag ? '' : ' none'}" title="Pick an icon (optional)">${x.flag || '+'}</button>
         <input class="set-code" value="${esc(x.code)}" maxlength="8" aria-label="Short code" placeholder="Code">
         <input class="set-name" value="${esc(x.name)}" maxlength="40" aria-label="Name" placeholder="Name">${tools}</div>`
-    : `<div class="set-item dest" data-key="${x.id}"><button type="button" class="set-dot" title="Pick a colour"><i style="--dot:${x.color}"></i></button>
+    : `<div class="set-item dest${x.fresh ? ' fresh' : ''}" data-key="${x.id}"><button type="button" class="set-dot" title="Pick a colour"><i style="--dot:${x.color}"></i></button>
         <input class="set-name" value="${esc(x.name)}" maxlength="30" aria-label="Name" placeholder="Name">${tools}</div>`;
 }
 function renderSetup() {
@@ -6101,6 +6204,7 @@ setDlg.addEventListener('click', async e => {
   const del = e.target.closest('.set-del');
   if (del && !del.disabled) {
     const kind = list === DESTS ? 'dest' : 'seg', x = list.find(y => y.id === row.dataset.key);
+    if (heldByShared(kind, x)) return;
     const n = campaigns.filter(c => (kind === 'seg' ? c.segments : c.destinations).includes(x.id)).length;
     if (n && !await ask({ title: `Remove ${x.name}?`, text: `${plural(n, 'campaign')} ${n === 1 ? 'uses' : 'use'} it; ${n === 1 ? 'it' : 'they'} will lose it. This can't be undone.`, ok: 'Remove' })) return;
     if (n) stripFromCampaigns(kind, x.id);
@@ -6472,7 +6576,7 @@ const formSnap = (f, extra) => JSON.stringify([
 ]);
 const campaignSnap = () => formSnap(form, [mainEd.draft, [...lgExcluded], lgEd.draft,
   subDrafts.map(s => [s.name, s.start, s.end, [...s.excluded], s.ed?.draft])]);
-const taskSnap = () => formSnap(tdForm, [tdDraft.urgent, tdDraft.cid, tdDraft.segments, tdDraft.subtasks, rtGet($td('desc'))]);
+const taskSnap = () => formSnap(tdForm, [tdDraft.urgent, tdDraft.cid, tdDraft.segments, tdDraft.subtasks, rtGet($td('desc')), tdDraft.who]);
 
 async function closeGuarded(d, snapNow, snapThen, f) {
   if (snapNow() === snapThen()) return shut(d);
@@ -6563,10 +6667,10 @@ function sideHTML() {
 
 function rowHTML({ t, c }, from = '') {
   const p = paint(c.color);
-  return `<div class="tk-row ${p.cls}${c === general ? ' gen' : ''}${t.done ? ' done' : ''}${t === edTask ? ' active' : ''}${picked.has(t.id) ? ' picked' : ''}" style="${p.style}" data-tid="${t.id}" data-fk="t:${t.id}">
+  return `<div class="tk-row ${p.cls}${c === general ? ' gen' : ''}${t.done ? ' done' : ''}${t === edTask ? ' active' : ''}${picked.has(t.id) ? ' picked' : ''}${sharedCls(t, c)}" style="${p.style}" data-tid="${t.id}" data-fk="t:${t.id}">
     <input type="checkbox" class="t-check"${t.done ? ' checked' : ''} aria-label="Done">
     <div class="tk-line"><span class="tk-text">${esc(t.text)}</span>${t.urgent && !t.done ? '<span class="tk-urg" title="Urgent">!</span>' : ''}${from ? `<span class="tk-from">${from}</span>` : ''}</div>
-    <span class="tk-subs">${subsBadge(t)}</span><span class="tk-due">${dueChip(t)}</span>
+    ${whoHTML(t, c)}<span class="tk-subs">${subsBadge(t)}</span><span class="tk-due">${dueChip(t)}</span>
   </div>`;
 }
 // has subtasks: a small square with lines (accent once they're all done), the count in its tooltip
@@ -6808,6 +6912,7 @@ function setDone(t, on) {
   tkFlip(() => {
     t.done = on;
     t.doneAt = Date.now();
+    tickedBy(t);
     if (!on) placeTask(campaignOfTask(t), t);
     tkCommit();
   });
@@ -6896,6 +7001,7 @@ function endTkDrag() {
   const order = [...d.list.querySelectorAll('.tk-row')].filter(el => tkGroupOf(el) === d.group && !el.classList.contains('done')).map(el => taskByTid(el.dataset.tid));
   const slots = order.map(t => c.tasks.indexOf(t)).sort((a, b) => a - b);
   slots.forEach((at, i) => { c.tasks[at] = order[i]; });
+  seeTask(taskByTid(d.row.dataset.tid));
   save();
   const finish = () => { d.ghost.remove(); renderTasks(); };
   if (reduceMotion) return finish();
@@ -6949,6 +7055,7 @@ function fillEditor() {
   $ed('segs').innerHTML = SEGMENTS.filter(s => c.segments.includes(s.id)).map(s =>
     `<label class="chip"><input type="checkbox" value="${s.id}"${t.segments.includes(s.id) ? ' checked' : ''}><span>${s.code}</span></label>`).join('');
   syncEdSegsAll();
+  fillWho('ed', t, c, $ed('who').dataset.tid === t.id);
   edDesc.show(descHTML(t));
   renderEdSubs();
   const when = ts => new Date(ts).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
@@ -7068,6 +7175,7 @@ function moveTask(t, dst, sub = '') {
   }
   if (sub) t.sub = sub; else delete t.sub;
   placeTask(dst, t);
+  keepWho(t, dst);
 }
 function trashTasks(ts) {
   for (const t of ts) {
@@ -7110,6 +7218,7 @@ function renderBulk() {
   }
 }
 const bulk = (change, keep = true) => tkFlip(() => {
+  pickedTasks().forEach(t => seeTask(t));
   change(pickedTasks());
   if (!keep) picked.clear();
   tkCommit();
@@ -7119,7 +7228,7 @@ tkBulk.addEventListener('click', e => {
   if (!b) return;
   const what = b.dataset.bulk;
   if (what === 'clear') { picked.clear(); return renderTasks(); }
-  if (what === 'done') bulk(ts => ts.forEach(t => { if (!t.done) Object.assign(t, { done: true, doneAt: Date.now() }); }), false);
+  if (what === 'done') bulk(ts => ts.forEach(t => { if (!t.done) { Object.assign(t, { done: true, doneAt: Date.now() }); tickedBy(t); } }), false);
   if (what === 'urgent') bulk(ts => { const on = !ts.every(t => t.urgent); ts.forEach(t => { t.urgent = on; reposition(t); }); });
   if (what === 'delete') bulk(trashTasks, false);
 });
@@ -7173,7 +7282,7 @@ function calChipHTML({ t, c }, keyed = true, extra = false) {
 function calCardHTML({ t, c }) {
   const p = paint(c.color), sub = c.subs.find(s => s.id === secOf(c, t));
   return `<div class="cal-card ${p.cls}${c === general ? ' gen' : ''}${calOverdue(t) ? ' overdue' : ''}" style="${p.style}" data-tid="${t.id}" data-cid="${c.id}" data-key="${t.id}">
-    <div class="cal-card-top">${t.urgent ? '<span class="tk-urg">!</span>' : ''}<span class="cal-name">${esc(t.text)}</span>${subsBadge(t)}</div>
+    <div class="cal-card-top">${t.urgent ? '<span class="tk-urg">!</span>' : ''}<span class="cal-name">${esc(t.text)}</span>${subsBadge(t)}${calFaceHTML(t, c)}</div>
     <div class="cal-from">${esc(c.name)}${sub ? ` › ${esc(sub.name)}` : ''}</div></div>`;
 }
 function renderCalendar() {
@@ -7385,6 +7494,7 @@ function endCalDrag() {
   if (t && date && date !== t.due) {
     t.due = date;
     placeTask(campaignOfTask(t), t);
+    seeTask(t);
     save();
     calFlip(renderCalendar);
   } else d.item.classList.remove('dragging');
@@ -7706,7 +7816,7 @@ function buildDestFilters() {
   document.querySelectorAll('.dest-filter').forEach(el => {
     el.querySelectorAll('[data-dest]').forEach(b => b.remove());
     el.insertAdjacentHTML('beforeend', DESTS.map(d =>
-      `<button class="toggle" data-dest="${d.id}" aria-pressed="${destFilter.has(d.id)}">${esc(d.name)}</button>`).join(''));
+      `<button class="toggle" data-dest="${d.id}" aria-pressed="${destFilter.has(d.id)}">${esc(d.name)}${d.fresh ? NEW_TAG : ''}</button>`).join(''));
   });
 }
 buildDestFilters();
@@ -9526,7 +9636,7 @@ document.getElementById('acct-out').addEventListener('click', () => { shut(acctD
 document.getElementById('onb-signin').addEventListener('click', () => openAuth('in'));
 // the account dialogs close like the others: Esc, the ×, a click outside
 // (the first "What's your name?" can't be dismissed: it closes on Save)
-for (const d of [authDlg, acctDlg, profDlg, document.getElementById('co-dlg')]) {
+for (const d of [authDlg, acctDlg, profDlg, document.getElementById('co-dlg'), document.getElementById('share-dlg'), document.getElementById('match-dlg')]) {
   d.addEventListener('cancel', e => { e.preventDefault(); if (!(d === profDlg && profRequired)) shut(d); });
   let downOut = false;
   const out = e => { const r = d.getBoundingClientRect(); return e.target === d && (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom); };
@@ -9572,6 +9682,7 @@ async function loadCompany(first) {
   }
   syncAcct();
   renderCompany();
+  shareRefresh();
   if (first) { coListen(); coInvites(); }
 }
 // changes by colleagues (someone joins, is let in, teams change) arrive live; the company is read again
@@ -9753,6 +9864,394 @@ coDlg.addEventListener('click', async e => {
     }
     case 'delteam': if (await ask({ title: `Delete the ${tname} team?`, text: 'The team goes; its people stay in the company.', ok: 'Delete' })) coDo('delete_team', { team }); return;
   }
+});
+
+// ---------- shared campaigns: screens ----------
+// What sharing looks like: faces, who does a task, the blue frame, the share and the match dialogs. Who sees what and
+// how it travels is the data part's business (`sharing`); nothing here shows for a planner without shared campaigns.
+let dlgShared = false; // the campaign dialog was opened on a shared one
+const shareReady = () => typeof sharing !== 'undefined' && sharing.ready();
+const teamOf = c => co?.teams.find(t => t.id === c.shared.team)?.name || 'your team';
+const personOf = (id, me = 'You') => (id === user?.id ? me : co ? coName(id) : 'A colleague');
+// (before the company has loaded there are no names yet: a plain disc, not a "?")
+const smallFace = id => (co ? faceHTML(id, 's') : '<span class="face s blank" aria-hidden="true"></span>');
+// who a campaign is shared with: up to three faces, then a number
+function facesHTML(c) {
+  if (!c.shared || !co) return '';
+  const ids = sharing.people(c), more = ids.length - 3;
+  return `<span class="sh-faces" title="${esc(`Shared with ${teamOf(c)}: ${ids.map(id => personOf(id)).join(', ')}`)}">${ids.slice(0, 3).map(smallFace).join('')}${more > 0 ? `<span class="sh-more">+${more}</span>` : ''}</span>`;
+}
+// a task row of a shared campaign keeps a place for the assignee, so nothing moves when a face comes or goes
+function whoHTML(t, c) {
+  if (!c.shared) return '';
+  const id = sharing.who(t, c), label = id ? `Assigned to ${personOf(id, 'you')}` : 'Assign someone';
+  if (!id && t.done) return '<span class="who"></span>';
+  return `<button type="button" class="who${id ? '' : ' none'}" aria-haspopup="listbox" aria-expanded="false" aria-label="${esc(label)}" title="${esc(label)}">${id ? smallFace(id) : '<i></i>'}</button>`;
+}
+function calFaceHTML(t, c) {
+  const id = c.shared && sharing.who(t, c);
+  return id ? `<span class="cal-who" title="${esc(`Assigned to ${personOf(id, 'you')}`)}">${smallFace(id)}</span>` : '';
+}
+// the blue frame: a colleague's new task, until I click it; then it fades (also on a row drawn anew by that click)
+const seenNow = new Map();
+const sharedCls = (t, c) => (!c.shared ? '' : sharing.isNew(t, c) ? ' sh sh-new' : performance.now() - seenNow.get(t.id) < 100 ? ' sh sh-seen' : ' sh');
+function seeTask(t, c = t && campaignOfTask(t)) {
+  if (!c?.shared || !sharing.isNew(t, c)) return;
+  sharing.seen(t, c);
+  seenNow.set(t.id, performance.now());
+  document.querySelectorAll(`:is(.task, .tk-row)[data-tid="${CSS.escape(t.id)}"]`).forEach(r => r.classList.replace('sh-new', 'sh-seen'));
+}
+// who ticked it (the monsters share the snacks fairly)
+function tickedBy(t, c = campaignOfTask(t)) {
+  if (c.shared && t.done && user) t.doneBy = user.id; else delete t.doneBy;
+}
+// a task landed in `c`: outside of a shared campaign it belongs to nobody, and only its people can have it
+function keepWho(t, c) {
+  if (!c.shared) { delete t.who; delete t.doneBy; return; }
+  if (!sharing.who(t, c)) delete t.who;
+  seeTask(t, c);
+}
+
+// ---------- the list of people: who does a task, who gets the campaign ----------
+const wpEl = document.createElement('div');
+wpEl.id = 'wp';
+wpEl.tabIndex = -1;
+wpEl.setAttribute('popover', 'manual'); // over an open dialog, never cut off by it
+let wp = null, wpFade = null; // wp: { at: () => its button now (rows are drawn anew), people, value, nobody, pick, keys, cur, items }
+const CHECK_ICON = '<svg viewBox="0 0 14 12" width="14" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1.5 6.500l3.600 3.800L12.500 1.500"/></svg>';
+function openPeople(o) {
+  closePeople(true);
+  const btn = o.at(), sheet = innerWidth <= 560;
+  if (!btn) return;
+  wp = { ...o, items: [], cur: 0 };
+  const search = o.people.length >= 8;
+  wpEl.className = `wp${sheet ? ' sheet' : ''}`;
+  wpEl.innerHTML = `${search ? '<input class="wp-find" type="text" placeholder="Find a person" aria-label="Find a person" autocomplete="off" spellcheck="false" aria-controls="wp-list">' : ''}
+    <div class="wp-list" id="wp-list" role="listbox" aria-label="People"></div>${o.note ? `<p class="wp-note">${esc(o.note)}</p>` : ''}`;
+  (btn.closest('dialog') || document.body).append(wpEl);
+  drawPeople('');
+  wp.cur = o.value ? Math.max(0, wp.items.indexOf(o.value)) : 0; // nobody yet: starts at the top, on me
+  wpEl.showPopover?.();
+  const list = wpEl.querySelector('.wp-list');
+  if (search) list.style.height = `${list.offsetHeight}px`; // searching never changes its size
+  markPerson();
+  placePeople();
+  btn.setAttribute('aria-expanded', 'true');
+  (search && !sheet ? wpEl.querySelector('.wp-find') : wpEl).focus({ preventScroll: true });
+  if (!o.keys) wpEl.animate(sheet && !reduceMotion ? [{ transform: 'translateY(100%)', offset: 0 }] : [{ opacity: 0, offset: 0 }], MOTION.enter);
+}
+function drawPeople(q) {
+  const words = q.toLowerCase().split(/\s+/).filter(Boolean);
+  const hit = id => words.every(w => `${id === user?.id ? 'me ' : ''}${coName(id)}`.toLowerCase().split(' ').some(p => p.startsWith(w)));
+  wp.items = wp.people.filter(hit);
+  if (wp.nobody && !words.length) wp.items.push(null);
+  wp.cur = 0;
+  const on = id => (id === wp.value ? CHECK_ICON : '');
+  wpEl.querySelector('.wp-list').innerHTML = wp.items.map((id, i) => `${id === null ? '<hr>' : ''}<div class="wp-i" role="option" id="wp-${i}" data-i="${i}" aria-selected="${id === wp.value}">${id === null ? '<i class="wp-no"></i>' : smallFace(id)}<span>${id === null ? 'No one yet' : esc(personOf(id, 'Me'))}</span>${on(id)}</div>`).join('')
+    || '<p class="wp-note">Nobody by that name here.</p>';
+}
+function markPerson(scroll = true) {
+  wpEl.querySelectorAll('.wp-i').forEach((el, i) => {
+    el.classList.toggle('cur', i === wp.cur);
+    if (i === wp.cur && scroll) el.scrollIntoView({ block: 'nearest' });
+  });
+  (wpEl.querySelector('.wp-find') || wpEl).setAttribute('aria-activedescendant', wp.items.length ? `wp-${wp.cur}` : '');
+}
+// under its button, or above it when there is no room; on a phone along the bottom edge
+function placePeople() {
+  if (wpEl.classList.contains('sheet')) return;
+  const btn = wp.at();
+  if (!btn) return closePeople(true);
+  const r = btn.getBoundingClientRect(), w = wpEl.offsetWidth, h = wpEl.offsetHeight;
+  const below = r.bottom + 6, top = below + h <= innerHeight - 8 ? below : r.top - 6 - h >= 8 ? r.top - 6 - h : Math.max(8, innerHeight - h - 8);
+  wpEl.style.left = `${Math.round(Math.max(8, Math.min(r.left - 8, innerWidth - w - 8)))}px`;
+  wpEl.style.top = `${Math.round(top)}px`;
+}
+function closePeople(now = false) {
+  wpFade?.cancel();
+  wpFade = null;
+  if (!wp) return wpEl.remove();
+  wp.at()?.setAttribute('aria-expanded', 'false');
+  const sheet = wpEl.classList.contains('sheet') && !reduceMotion;
+  wp = null;
+  if (now) return wpEl.remove();
+  wpFade = wpEl.animate(sheet ? [{ transform: 'translateY(100%)' }] : [{ opacity: 0 }], { ...MOTION.leave, fill: 'forwards' });
+  wpFade.finished.then(() => closePeople(true), () => {});
+}
+function pickPerson(i) {
+  const { pick, at, keys, items } = wp;
+  if (i >= items.length) return;
+  closePeople(keys);
+  pick(items[i], keys);
+  at()?.focus({ preventScroll: true, focusVisible: keys });
+}
+wpEl.addEventListener('pointerdown', e => { if (!e.target.matches('.wp-find')) e.preventDefault(); });
+wpEl.addEventListener('click', e => {
+  e.stopPropagation();
+  const el = e.target.closest('.wp-i');
+  if (!wp || !el) return;
+  wp.keys = false;
+  pickPerson(+el.dataset.i);
+});
+wpEl.addEventListener('pointermove', e => {
+  const el = e.target.closest('.wp-i');
+  if (wp && el && +el.dataset.i !== wp.cur) { wp.cur = +el.dataset.i; markPerson(false); }
+});
+wpEl.addEventListener('input', e => { if (wp && e.target.matches('.wp-find')) { drawPeople(e.target.value); markPerson(); } });
+window.addEventListener('pointerdown', e => {
+  if (!wp || wpEl.contains(e.target) || wp.at()?.contains(e.target)) return;
+  closePeople();
+  if (e.target.matches?.('dialog')) e.stopPropagation(); // on the dialog's backdrop: only the list closes
+}, true);
+window.addEventListener('keydown', e => {
+  if (!wp || e.isComposing || e.metaKey || e.ctrlKey || e.altKey) return;
+  if (e.key === 'Tab') { const b = wp.at(); closePeople(true); return b?.focus({ preventScroll: true }); }
+  const n = wp.items.length, typing = e.target.matches?.('.wp-find');
+  const to = { ArrowDown: (wp.cur + 1) % n, ArrowUp: (wp.cur + n - 1) % n, ...(typing ? {} : { Home: 0, End: n - 1 }) }[e.key];
+  if (to === undefined && e.key !== 'Enter' && e.key !== 'Escape' && (typing || e.key !== ' ')) return;
+  e.preventDefault();
+  e.stopPropagation();
+  if (e.key === 'Escape') { const b = wp.at(); closePeople(true); return b?.focus({ preventScroll: true }); }
+  if (!n) return;
+  if (to === undefined) { wp.keys = true; return pickPerson(wp.cur); }
+  wp.cur = to;
+  markPerson();
+}, true);
+window.addEventListener('scroll', e => { if (wp && !wpEl.contains(e.target)) placePeople(); }, true);
+window.addEventListener('resize', () => { if (wp) placePeople(); });
+document.addEventListener('close', e => { if (wp && e.target.contains?.(wpEl)) closePeople(true); }, true);
+
+// ---------- who does a task: the face on its row, the field in the task dialog and in the editor ----------
+const mineFirst = ids => [...ids].sort((a, b) => (b === user?.id) - (a === user?.id));
+function whoPicker(c, value, at, keys, pick) {
+  const people = mineFirst(sharing.people(c));
+  openPeople({ at, people, value, keys, pick, nobody: true,
+    note: people.length > 1 ? 'Only people it is shared with' : `Only you for now. Whoever joins ${teamOf(c)} shows up here.` });
+}
+function assign(tid, id, keys) {
+  const t = taskByTid(tid), c = t && campaignOfTask(t);
+  if (!c?.shared || sharing.who(t, c) === id) return;
+  if (id) t.who = id; else delete t.who;
+  commit();
+  if (t === edTask) fillWho('ed', t, c);
+  if (!keys) document.querySelectorAll(`:is(.task, .tk-row)[data-tid="${CSS.escape(tid)}"] .who .face`).forEach(f => f.animate([{ opacity: 0, offset: 0 }], MOTION.enter));
+}
+// box: 'td' (task dialog) or 'ed' (the Tasks tab's editor); fold: the same task went to another campaign before her eyes
+function fillWho(box, t, c, fold = false) {
+  const row = document.getElementById(`${box}-who-row`), btn = document.getElementById(`${box}-who`);
+  btn.dataset.tid = t.id;
+  if (fold) foldTo(row, !!c.shared); else row.hidden = !c.shared;
+  if (!c.shared) return;
+  const id = sharing.who(t, c);
+  btn.innerHTML = `${id ? smallFace(id) : '<i class="wp-no"></i>'}<span>${id ? esc(personOf(id, 'Me')) : 'No one yet'}</span>`;
+}
+// a click on a row counts as having seen the task; a click on its face opens the list instead of the task
+window.addEventListener('click', e => {
+  const row = performance.now() - dragEndedAt > 400 && e.target.closest?.(':is(.task, .tk-row, .cal-chip, .cal-card)[data-tid]');
+  if (row) seeTask(taskByTid(row.dataset.tid));
+  const btn = e.target.closest?.('button.who, .who-field');
+  if (!btn) return;
+  e.preventDefault();
+  e.stopPropagation();
+  if (wp && wp.at() === btn) return closePeople();
+  const keys = !e.detail;
+  if (btn.id === 'td-who') {
+    const c = listById(tdDraft.cid);
+    return c?.shared && whoPicker(c, sharing.who(tdDraft, c), () => btn, keys, id => { if (id) tdDraft.who = id; else delete tdDraft.who; fillWho('td', tdDraft, c); });
+  }
+  const tid = btn.id === 'ed-who' ? edTask?.id : row?.dataset.tid, t = tid && taskByTid(tid), c = t && campaignOfTask(t);
+  if (!c?.shared) return;
+  const at = btn.id ? () => btn : () => [...document.querySelectorAll(`:is(.task, .tk-row)[data-tid="${CSS.escape(tid)}"] button.who`)].find(b => b.offsetParent);
+  whoPicker(c, sharing.who(t, c), at, keys, id => assign(tid, id, keys));
+}, true);
+
+// ---------- the line in the campaign dialog, and the share dialog ----------
+const shDlg = document.getElementById('share-dlg'), $sh = id => document.getElementById(`sh-${id}`);
+let sh = null; // the open share dialog: { cid, team, busy }
+function syncShareLine() {
+  const c = editingId && campaigns.find(x => x.id === editingId), ready = shareReady();
+  $sh('line').hidden = !c || !(c.shared || ready);
+  if (!c) return;
+  document.getElementById('del').hidden = !!c.shared && !sharing.canManage(c);
+  $sh('line-faces').innerHTML = facesHTML(c);
+  $sh('line-text').textContent = c.shared ? `Shared with ${teamOf(c)}` : 'Only you';
+  $sh('open').textContent = !c.shared ? 'Share…' : sharing.canManage(c) ? 'Manage…' : 'Who has access';
+  $sh('open').hidden = !ready;
+}
+$sh('open').addEventListener('click', () => {
+  sh = { cid: editingId, team: null, busy: false };
+  $sh('msg').textContent = '';
+  renderShare();
+  openDlg(shDlg);
+});
+const personRow = (id, small, me) => `<div class="co-row" data-key="${id}">${co ? faceHTML(id) : ''}<span class="co-who"><span>${esc(coName(id))}${me ? ' <small>(you)</small>' : ''}</span>${small ? `<small>${small}</small>` : ''}</span></div>`;
+function renderShare() {
+  const c = campaigns.find(x => x.id === sh.cid);
+  if (!c || !co) return shut(shDlg);
+  const on = !!c.shared, main = co.me.main_team, uid = user.id;
+  const teams = on ? [] : [...sharing.teams()].sort((a, b) => (b.id === main) - (a.id === main));
+  const team = teams.find(t => t.id === sh.team) || teams[0], manage = on && sharing.canManage(c), owner = on ? c.shared.owner : uid;
+  sh.team = team?.id;
+  $sh('title').textContent = `Share “${c.name}”`;
+  $sh('note').textContent = on ? `Everyone in ${teamOf(c)} can edit it and add tasks. People who join the team later see it too.`
+    : team ? 'Everyone in the team can edit it and add tasks. People who join the team later see it too.'
+    : 'A campaign is shared with a team, and you’re not in one yet. Create a team, or ask a colleague to add you to theirs.';
+  $sh('teams').hidden = !teams.length;
+  $sh('teams').innerHTML = teams.map(t => `<label class="chip"><input type="radio" name="sh-team" value="${t.id}"${t === team ? ' checked' : ''}><span>${esc(t.name)} · ${t.people.length} ${t.people.length === 1 ? 'person' : 'people'}</span></label>`).join('');
+  // who has access: the owner first, then me, then by name
+  const byName = (a, b) => coName(a).localeCompare(coName(b));
+  const ids = on ? sharing.people(c) : team ? [uid, ...team.people.filter(x => x !== uid).sort(byName)] : [];
+  $sh('who').hidden = !ids.length;
+  $sh('people').innerHTML = ids.map(id => personRow(id, id !== owner ? '' : id === uid ? 'Owner: can also delete it or hand it over' : 'Owner', id === uid)).join('');
+  // the tallest team decides the height, so going through the teams never moves the dialog
+  $sh('people').style.minHeight = teams.length > 1 ? `min(${Math.max(...teams.map(t => t.people.length)) * 44 + 6}px, 40vh)` : '';
+  $sh('stop').hidden = !manage;
+  $sh('over').hidden = !manage || !ids.some(id => id !== owner);
+  $sh('cancel').hidden = on;
+  $sh('go').textContent = on ? 'Done' : team ? 'Share' : 'Open teams';
+}
+// runs one change on the server; the dialog waits, and says what went wrong
+async function shareDo(btn, word, fn) {
+  const s = sh, was = btn.textContent, buttons = [...shDlg.querySelectorAll('.actions button, #sh-teams input')];
+  s.busy = true;
+  $sh('msg').textContent = '';
+  btn.textContent = word;
+  buttons.forEach(b => { b.disabled = true; });
+  let bad = '';
+  try { await fn(); } catch (e) { bad = e.message || 'That didn’t work. Try again.'; }
+  s.busy = false;
+  btn.textContent = was;
+  buttons.forEach(b => { b.disabled = false; });
+  if (!bad) { if (dlg.open) syncShareLine(); return true; }
+  if (sh === s) $sh('msg').textContent = bad;
+  else ask({ title: 'Sharing didn’t work', text: bad, ok: 'OK', danger: false }); // (the dialog was closed meanwhile)
+  return false;
+}
+const shareNow = () => campaigns.find(c => c.id === sh?.cid);
+async function doShare() {
+  const c = shareNow(), team = sh.team, list = sharing.unmatched(c.segments, c.destinations);
+  if (list.length && !await matchNames(list, [...c.segments, ...c.destinations], 'Share')) return;
+  if (!shareNow()) return;
+  const ok = await shareDo($sh('go'), 'Sharing…', () => {
+    const now = shareNow();
+    if (now.example) { delete now.example; now.tasks.forEach(t => delete t.example); save(); syncExBanner(); } // "Clear examples" must never take a shared one
+    return sharing.share(now, team);
+  });
+  if (ok) shut(shDlg);
+}
+$sh('teams').addEventListener('change', e => {
+  sh.team = e.target.value;
+  renderShare();
+  shDlg.querySelector(`[name=sh-team][value="${CSS.escape(sh.team)}"]`)?.focus({ focusVisible: 'keys' in document.documentElement.dataset });
+  if (!reduceMotion) $sh('people').animate([{ opacity: .25, offset: 0 }], MOTION.enter);
+});
+$sh('go').addEventListener('click', () => {
+  if (shareNow()?.shared) return shut(shDlg);
+  if (sh.team) return doShare();
+  coTab = 'teams';
+  openCompany(); // over this dialog; it reads the teams again when that one closes
+});
+$sh('cancel').addEventListener('click', () => shut(shDlg));
+$sh('stop').addEventListener('click', async () => {
+  const c = shareNow(), owner = c.shared.owner, mine = owner === user.id || !owner, others = sharing.people(c).filter(id => id !== (owner || user.id)).length;
+  const named = c.tasks.filter(t => !t.done && !t.archived && t.who && sharing.who(t, c) && t.who !== (owner || user.id)).length;
+  const yes = await ask({ title: `Stop sharing with ${teamOf(c)}?`, ok: 'Stop sharing',
+    text: `${others ? `${others === 1 ? 'One person' : `${others} people`} will lose “${c.name}”. ` : ''}It stays with ${mine ? 'you' : coName(owner)}, with all its tasks.${named ? ` ${named === 1 ? 'One open task is' : `${named} open tasks are`} assigned to others: ${named === 1 ? 'it' : 'they'} will have no one.` : ''}` });
+  if (!yes || !await shareDo($sh('stop'), 'Stopping…', () => sharing.unshare(shareNow()))) return;
+  shut(shDlg);
+  if (dlg.open && !campaigns.some(x => x.id === editingId)) shut(dlg); // an admin gave it back to its owner
+});
+$sh('over').addEventListener('click', e => {
+  if (wp) return closePeople();
+  const c = shareNow(), owner = c.shared.owner;
+  openPeople({ at: () => $sh('over'), people: mineFirst(sharing.people(c).filter(id => id !== owner)), value: undefined, keys: !e.detail, note: 'The new owner can delete it, stop sharing it or hand it over.', pick: async id => {
+    const me = id === user.id, name = coName(id);
+    if (!await ask({ title: me ? 'Become the owner?' : `Make ${name} the owner?`, text: `“${c.name}” will belong to ${me ? 'you' : name}. Everyone keeps their access.`, ok: 'Hand over', danger: false })) return;
+    if (await shareDo($sh('over'), 'Handing over…', () => sharing.handOver(shareNow(), id)) && shDlg.open) flipRows($sh('people'), renderShare);
+  } });
+});
+shDlg.addEventListener('close', () => { sh = null; });
+coDlg.addEventListener('close', () => { if (shDlg.open) renderShare(); });
+async function removeShared(c) {
+  const del = document.getElementById('del'), id = c.id;
+  if (!await ask({ title: `Delete “${c.name}” for everyone?`, text: `It goes away for everyone in ${teamOf(c)}, with its tasks. A copy of it stays in your Trash.`, ok: 'Delete for everyone' })) return;
+  del.disabled = true;
+  try {
+    await sharing.remove(campaigns.find(x => x.id === id));
+    colOrder = colOrder.filter(x => x !== id);
+    saveOrder();
+    if (editingId === id) shut(dlg);
+  } catch (e) { ask({ title: 'Couldn’t delete it', text: e.message, ok: 'OK', danger: false }); }
+  del.disabled = false;
+}
+// the company was read (again): names, faces and rights may have changed
+function shareRefresh() {
+  if (dlg.open) syncShareLine();
+  if (shDlg.open && !sh.busy) renderShare();
+  if (!campaigns.some(c => c.shared)) return;
+  if (tdrag || cdrag || tkDrag || calDrag) return setTimeout(shareRefresh, 500);
+  const f = document.activeElement;
+  if (f?.matches('#cboard .t-add')) f.addEventListener('blur', () => setTimeout(renderAll), { once: true }); else renderAll();
+}
+
+// ---------- before a market or a destination goes to colleagues: is it new, or one the company already has? ----------
+const mtDlg = document.getElementById('match-dlg'), $mt = id => document.getElementById(`mt-${id}`);
+let mt = null; // { list, ids: everything the campaign uses, ok }
+// verb: 'Share' | 'Save'. Resolves true once every name has its place on the company's list
+function matchNames(list, ids, verb) {
+  mt = { list, ids, ok: false };
+  const words = [['seg', 'market'], ['dest', setup.destLabel.toLowerCase()]].map(([k, w]) => [list.filter(x => x.kind === k).length, w]).filter(x => x[0]).map(([n, w]) => plural(n, w));
+  $mt('title').textContent = `One thing before you ${verb.toLowerCase()}`;
+  $mt('text').textContent = `${words.join(' and ')} ${list.length === 1 ? 'needs its' : 'need their'} place on the company list. Decide once, and everybody sees the same names.`;
+  const label = (kind, x) => (kind === 'seg' && x.code && x.code !== x.name ? `${x.name} (${x.code})` : x.name);
+  $mt('list').innerHTML = list.map(({ kind, item, like }, i) => `<div class="co-row mt-row"><span class="mt-ic" aria-hidden="true">${esc((item.name || item.code || '?')[0].toUpperCase())}</span>
+    <span class="co-who"><b>${esc(label(kind, item))}</b><small>${like ? `Looks like “${esc(label(kind, like))}”, which is on the list` : `New for ${esc(co?.company?.name || 'the company')}`}</small></span>
+    <select data-i="${i}" aria-label="${esc(`What to do with ${item.name}`)}"><option value="">Add to the list</option>${[...sharing.catalog(kind)].sort((a, b) => (b.id === like?.id) - (a.id === like?.id) || a.name.localeCompare(b.name))
+      .map(r => `<option value="${r.id}"${r.id === like?.id ? ' selected' : ''}>Use “${esc(label(kind, r))}”</option>`).join('')}</select></div>`).join('');
+  $mt('msg').textContent = '';
+  $mt('go').textContent = verb;
+  openDlg(mtDlg);
+  return new Promise(res => mtDlg.addEventListener('close', () => res(mt.ok), { once: true }));
+}
+document.getElementById('match-form').addEventListener('submit', async e => {
+  e.preventDefault();
+  const m = mt, go = $mt('go');
+  const picks = [...$mt('list').querySelectorAll('select')].map(s => { const { kind, item } = m.list[s.dataset.i]; return { kind, item, to: sharing.catalog(kind).find(r => r.id === s.value) || null }; });
+  // two names of one campaign can't become the same one
+  const taken = new Map([...SEGMENTS, ...DESTS].filter(x => x.co && m.ids.includes(x.id)).map(x => [x.co, x.name]));
+  for (const { item, to } of picks) {
+    if (!to) continue;
+    if (taken.has(to.id)) return $mt('msg').textContent = `“${item.name}” and “${taken.get(to.id)}” can’t both be “${to.name}”. Pick another one, or take one of them off the campaign.`;
+    taken.set(to.id, item.name);
+  }
+  $mt('msg').textContent = '';
+  go.disabled = true;
+  try { await sharing.match(picks); m.ok = true; } catch (err) { $mt('msg').textContent = err.message; }
+  go.disabled = false;
+  if (m.ok && mt === m) shut(mtDlg);
+});
+$mt('back').addEventListener('click', () => shut(mtDlg));
+// saving a shared campaign with something new in it: asked first, then saved
+function matchThenSave(data) {
+  if (!campaigns.find(x => x.id === editingId)?.shared) return false;
+  const list = sharing.unmatched(data.segments, data.destinations);
+  if (!list.length) return false;
+  matchNames(list, [...data.segments, ...data.destinations], 'Save').then(ok => { if (ok) form.requestSubmit(); });
+  return true;
+}
+
+// ---------- Settings: what a shared campaign uses stays, what came with one is marked NEW until she has seen it ----------
+function heldByShared(kind, x) {
+  const names = campaigns.some(c => c.shared) ? sharing.usedByShared(kind, x.id) : [];
+  if (names.length) ask({ title: `${x.name} is in use`, text: `${names.length === 1 ? 'A shared campaign uses' : 'Shared campaigns use'} it: ${names.map(n => `“${n}”`).join(', ')}. Take it off there first.`, ok: 'OK', danger: false });
+  return names.length > 0;
+}
+setDlg.addEventListener('close', () => {
+  const fresh = [...SEGMENTS, ...DESTS].filter(x => x.fresh);
+  if (!fresh.length) return;
+  fresh.forEach(x => { delete x.fresh; });
+  saveSetup();
+  buildDestFilters();
 });
 
 // start: load the cloud library (the planner works without it), pick up a session, follow sign-ins and outs
