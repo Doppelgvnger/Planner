@@ -1695,9 +1695,13 @@ h1{height:calc((var(--th) - 4)*var(--k)*1px)}
 .cal-day.today .cal-num::after{width:30px;height:30px;margin:-18px 0 0 -15px}
 .status.live::before{-webkit-mask-image:var(--full);mask-image:var(--full)}
 /* any picked colour: the tile stays light enough for ink (dark theme: visible on the page), the strip never fades out */
-.bar,.col-head,.tile,.cal-chip,.cal-card,.sub-sec-head{--calm:oklch(from var(--c-edge) clamp(.84,calc(l*.34 + .66),.955) calc(c*.4) h);--calm-2:oklch(from var(--c-edge) clamp(.74,calc(l*.58 + .42),.92) calc(c*.62) h);--mark:oklch(from var(--c-edge) min(l,.82) c h)}
-:root[data-theme="dark"] :is(.bar,.col-head,.tile,.cal-chip,.cal-card,.sub-sec-head){--calm:oklch(from var(--c-edge) clamp(.32,calc(l*.36 + .13),.44) calc(c*.42) h);--calm-2:oklch(from var(--c-edge) clamp(.4,calc(l*.52 + .1),.5) calc(c*.55) h);--mark:oklch(from var(--c-edge) max(l,.55) c h)}
+.bar,.col-head,.tile,.cal-chip,.cal-card,.sub-sec-head,.past-card,.dp{--calm:oklch(from var(--c-edge) clamp(.84,calc(l*.34 + .66),.955) calc(c*.4) h);--calm-2:oklch(from var(--c-edge) clamp(.74,calc(l*.58 + .42),.92) calc(c*.62) h);--mark:oklch(from var(--c-edge) min(l,.82) c h)}
+:root[data-theme="dark"] :is(.bar,.col-head,.tile,.cal-chip,.cal-card,.sub-sec-head,.past-card,.dp){--calm:oklch(from var(--c-edge) clamp(.32,calc(l*.36 + .13),.44) calc(c*.42) h);--calm-2:oklch(from var(--c-edge) clamp(.4,calc(l*.52 + .1),.5) calc(c*.55) h);--mark:oklch(from var(--c-edge) max(l,.55) c h)}
 .bar::before,.cal-chip::before,.cal-card::before,.col-head::before,.tile::before{background:var(--mark)}
+/* past campaigns keep their colour, like the parked tiles */
+.past-card{position:relative;background:var(--calm);border-radius:4px;box-shadow:none}
+.past-card::before{content:'';position:absolute;left:-3px;top:-1px;bottom:-1px;width:10px;background:var(--mark);-webkit-mask:var(--rowv1) center/100% 100% no-repeat;mask:var(--rowv1) center/100% 100% no-repeat;pointer-events:none}
+.pc-tasks,.pc-tag{color:var(--ink-2)}.pc-bar,.pc-tag{background:color-mix(in srgb,var(--ink) 12%,transparent)}.pc-bar i{background:var(--ink-2)}
 .bar-dates{color:color-mix(in srgb,var(--ink) 80%,transparent)}
 .day.today b,.cal-day.today .cal-num,.cal-col.today .cal-col-num{isolation:isolate}.day.today b::after,.cal-day.today .cal-num::after,.cal-col.today .cal-col-num::after{z-index:-1}
 .cal-day.today .cal-num::after{width:34px;height:34px;margin:-19px 0 0 -17px}
