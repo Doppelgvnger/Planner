@@ -2131,7 +2131,9 @@ span.who{pointer-events:none}
 /* share, match */
 #share-dlg{width:min(460px,calc(100vw - 32px))}#share-dlg [hidden]{display:none!important}#match-dlg{width:min(500px,calc(100vw - 32px))}
 #share-dlg .ar-wrap,#match-form{grid-template-columns:minmax(0,1fr)}
-#share-dlg h2{min-width:0;overflow-wrap:anywhere}#share-dlg .tr-note{line-height:1.5}#match-dlg h2{padding-right:36px}
+#share-dlg h2{min-width:0;overflow-wrap:anywhere}#share-dlg .tr-note{line-height:1.5}#match-dlg h2{padding-right:36px;font:600 18px/1.35 Inter,sans-serif}
+/* the title on one line with the ×: the row of the × takes no height, so its gap is taken back */
+:is(#share-dlg,#match-dlg) .dlg-x{margin-top:-4px}#share-dlg .ar-wrap,#match-form{gap:16px}#share-dlg .ar-top,#match-dlg h2{margin-top:-16px}#match-dlg .ask-text{margin-top:-8px}
 #share-dlg .co-h{margin:0 0 4px;font-size:13px;letter-spacing:0;text-transform:none;color:var(--ink-2)}
 #sh-people{max-height:40vh;overflow-y:auto;align-content:start}#mt-list{max-height:50vh;overflow-y:auto}
 #share-dlg .chip{min-width:0;max-width:100%}#share-dlg .chip>span{display:block;overflow-wrap:anywhere}
@@ -2139,7 +2141,8 @@ span.who{pointer-events:none}
 :is(#share-dlg,#match-dlg) .co-who>:not(small){overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.co-who>span>small{display:inline}
 .mt-ic{display:grid;place-items:center;flex:none;width:30px;height:30px;border-radius:50%;background:var(--rub);font-size:13px;font-weight:600}
 .mt-row b{font-weight:600}.mt-row .co-who small{white-space:normal}
-.mt-row select{flex:none;width:158px;padding:7px 8px;border:0;border-radius:5px;background-color:var(--rub);color:var(--ink);font:500 13px/1.35 Inter,sans-serif;text-overflow:ellipsis;cursor:pointer}
+.mt-row select{flex:none;width:158px;padding:7px 30px 7px 11px;border:0;border-radius:5px;-webkit-appearance:none;appearance:none;background:var(--rub) var(--mt-arr) right 11px center/11px 8px no-repeat;color:var(--ink);font:500 13px/1.35 Inter,sans-serif;text-overflow:ellipsis;cursor:pointer}
+#match-dlg{--mt-arr:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8' fill='none' stroke='%231C1818' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M1 1.5l5 5 5-5'/%3E%3C/svg%3E")}:root[data-theme="dark"] #match-dlg{--mt-arr:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8' fill='none' stroke='%23F2F0EA' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M1 1.5l5 5 5-5'/%3E%3C/svg%3E")}
 @media(max-width:480px){#mt-list{grid-auto-rows:max-content;row-gap:6px}#match-dlg .mt-row{flex-wrap:wrap;height:auto}.mt-row .co-who{flex:1 0 calc(100% - 44px)}.mt-row select{width:calc(100% - 40px);margin:2px 0 6px 40px}#share-dlg .actions{gap:4px}#share-dlg .actions .btn{padding-inline:11px}}
 /* what came with a shared campaign */
 .sh-tag{padding:3px 5px;border-radius:4px;background:var(--ink-blue);color:var(--surface);font:700 9.5px/1 Inter,sans-serif;letter-spacing:.04em;pointer-events:none}
@@ -10204,10 +10207,13 @@ function matchNames(list, ids, verb) {
   $mt('title').textContent = `One thing before you ${verb.toLowerCase()}`;
   $mt('text').textContent = `${words.join(' and ')} ${list.length === 1 ? 'needs its' : 'need their'} place on the company list. Decide once, and everybody sees the same names.`;
   const label = (kind, x) => (kind === 'seg' && x.code && x.code !== x.name ? `${x.name} (${x.code})` : x.name);
+  const same = (kind, a, b) => label(kind, a).trim() === label(kind, b).trim();
+  // a market goes by its code in the narrow field, unless two on the list share it
+  const short = (kind, r) => (kind === 'seg' && r.code && sharing.catalog(kind).filter(x => x.code === r.code).length === 1 ? r.code : label(kind, r));
   $mt('list').innerHTML = list.map(({ kind, item, like }, i) => `<div class="co-row mt-row"><span class="mt-ic" aria-hidden="true">${esc((item.name || item.code || '?')[0].toUpperCase())}</span>
-    <span class="co-who"><b>${esc(label(kind, item))}</b><small>${like ? `Looks like “${esc(label(kind, like))}”, which is on the list` : `New for ${esc(co?.company?.name || 'the company')}`}</small></span>
+    <span class="co-who"><b>${esc(label(kind, item))}</b><small>${like ? same(kind, item, like) ? 'Already on the company list' : `Looks like “${esc(label(kind, like))}”, which is on the list` : `New for ${esc(co?.company?.name || 'the company')}`}</small></span>
     <select data-i="${i}" aria-label="${esc(`What to do with ${item.name}`)}"><option value="">Add to the list</option>${[...sharing.catalog(kind)].sort((a, b) => (b.id === like?.id) - (a.id === like?.id) || a.name.localeCompare(b.name))
-      .map(r => `<option value="${r.id}"${r.id === like?.id ? ' selected' : ''}>Use “${esc(label(kind, r))}”</option>`).join('')}</select></div>`).join('');
+      .map(r => `<option value="${r.id}"${r.id === like?.id ? ' selected' : ''}>Use “${esc(short(kind, r))}”</option>`).join('')}</select></div>`).join('');
   $mt('msg').textContent = '';
   $mt('go').textContent = verb;
   openDlg(mtDlg);
