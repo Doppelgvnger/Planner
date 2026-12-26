@@ -506,10 +506,6 @@
   }
   .mk-row.moved { background: var(--accent-soft); }
   .mk-row.focus { border-color: var(--accent); }
-  .mk-row input {
-    min-width: 0; border: 1px solid var(--line); border-radius: 8px; padding: 6px 8px;
-    background: var(--surface); font-size: 13px;
-  }
   .mk-reset { border: 0; background: none; padding: 0; color: var(--accent); font-size: 17px; cursor: pointer; }
   .bar.moved .bar-dates::before { content: '↷ '; }
 
@@ -1108,7 +1104,7 @@
     .mk-row { grid-template-columns: auto 1fr 24px; row-gap: 6px; }
     .mk-row .code { grid-column: 1; grid-row: 1; }
     .mk-row .mk-reset { grid-column: 3; grid-row: 1; }
-    .mk-row input { grid-column: 1 / -1; }
+    .mk-row date-field { grid-column: 1 / -1; }
   }
 
   /* ---------- notes tab ---------- */
@@ -1640,7 +1636,7 @@ h1::before{content:'';position:absolute;left:0;top:0;width:100%;height:calc(var(
 .tk-addto{background:none;font-weight:600}
 /* ---- dialogs ---- */
 .chip>span{position:relative;isolation:isolate}.chip input:checked+span{background:none;border-color:transparent;color:var(--on-accent)}.chip input:checked+span::before{inset:-2px -3px;background:var(--ink)}
-.mk-row input,.td-quick button,.set-quick button,.rt,.tk-ed input[type=date],.tk-ed select,dialog input[type=date]{border-color:transparent;border-radius:0;background:var(--line_) left bottom/240px 8px repeat-x}
+.td-quick button,.set-quick button,.rt,.tk-ed select{border-color:transparent;border-radius:0;background:var(--line_) left bottom/240px 8px repeat-x}
 .nt-body.rt{background:none}.rt-bar,.rt-pal{border-color:transparent;border-radius:0;background:var(--line_) left bottom/240px 8px repeat-x}
 .mk-row.moved{background:none;font-weight:700}.lg-box,.sub-card{border-color:transparent;border-radius:0;border-image:var(--frame) 12/6px/0 stretch;background:none}
 .sub-name,.ed-name,.nt-title{border-bottom-color:transparent;background:var(--line_) left bottom/240px 8px repeat-x}
@@ -1824,6 +1820,31 @@ h1{height:calc((var(--th) - 4)*var(--k)*1px)}
 .hscroll::before{content:'';position:absolute;inset:-3px -4px;background:var(--tray);-webkit-mask:var(--sbt) center/100% 100% no-repeat;mask:var(--sbt) center/100% 100% no-repeat}
 .hscroll-thumb,.hscroll-thumb:hover,.hscroll.dragging .hscroll-thumb{top:0;bottom:0;background:var(--surface);border-radius:6px}
 .hscroll-thumb::after{content:'';position:absolute;inset:-2px;background:var(--ink);-webkit-mask:var(--b-sbl) 0 var(--fy,0%)/13px 300% no-repeat,var(--b-sbm) 12px var(--fy,0%)/calc(100% - 24px) 300% no-repeat,var(--b-sbr) 100% var(--fy,0%)/13px 300% no-repeat;mask:var(--b-sbl) 0 var(--fy,0%)/13px 300% no-repeat,var(--b-sbm) 12px var(--fy,0%)/calc(100% - 24px) 300% no-repeat,var(--b-sbr) 100% var(--fy,0%)/13px 300% no-repeat;pointer-events:none}
+:root{--dp-mo:url(data:image/png;base64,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);--dp-ic:url(data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACQAAAAkBAMAAAATLoWrAAAAD1BMVEUAAAAAAAAAAAAAAAAAAABPDueNAAAABXRSTlMAWZ7W/3mDXncAAABlSURBVHjaY2AgHrA4YAi5uIBJZAkRkBALihALTiEgcIAahAxIFnIWUEQWghjP4OIIZYDd6YBsNczpaEIUOQJNCIvxpAqpQIUcMFWRLOSCW8gRUwgKHMCRRIK3WYDxjyaE7iiyAQB4PTwT/Z92XAAAAABJRU5ErkJggg==);--b-dp:url(data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAADABAMAAABG93g1AAAAD1BMVEUAAAAAAAAAAAAAAAAAAABPDueNAAAABXRSTlMAWZ7W/3mDXncAAAGnSURBVHja7ZhRbsMgDIadlgPkIQeIuh2gDz2Ak/r+Z5q0VWuTAh8xRcuk8upPhIDx/2ORPQ2zM8R/xxCLB3scCFj2C1EirIGJAFMCDAHNrnE9RSy+mCIKXLMrWH4jHn/4BgGdARFSgJUC5gf0RUCoAKQ9oLsBhooZxuYbpYWA+AGhrKabZXR58fYq3X8EqAYpVDkTKHNYSc9QzW1zvV8TCrJkvYAwJaQt5ILvcdtnQXugmXgw2OT7Mc2nk8tgrDT1KRuO64Tr0T9Qyj79Ml2cS+Tq9dX+YUv9iFegGQ3GfY7qYh2aq38GuJYB9cKajk+0hP/hQM4E9H9vtEoz7uD3D+MN+CR7cMxnZHqZWu0f8IlC9mBRxQ4t/INSrVUyEJPHQAwgKotJEgL3sx/SfUxvn5AaXb678J0QfWH/IXoOG/sPMzYoMN8cKevwD5l0jaT9xeUfTMpLkLf/wM+oCdsLY3v/MBdqMwGB5L/CP5QCO+8/GP2FvWgfKg5zbt+gKO8/DM7+Q71/oCeKbvIPgv7B0cmNi3JOEoJtUwT1yFJ5/2HIP6D3N74Aex2xAD/oHCsAAAAASUVORK5CYII=);--o-dp:url(data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAADABAMAAABG93g1AAAAD1BMVEUAAAAAAAAAAAAAAAAAAABPDueNAAAABXRSTlMAWZ7W/3mDXncAAAF1SURBVHja7ZhfTsMwDIez4QP0YQdAogfYAwcwzPc/E0VFaEldf4Gk0kCx9jR/ip0/dn5pSo9kZlfwW4iIrYaA2RRE+LKXKRrg0zQtvwhwktkCSoDt5+gRnj8L4gK3MIM8hu+/i0HAyYA47wFGIxjkUAFovA538xBciTTjdiTlU7PYEwFFuKCOXglYV+d44Bb6zzSCNAOL/50AbQJOBHSZRFuONRFCYIYIYjEgcCDF4gHIn8ifsCKswy7E/mUWadjQD0M/tOsHodsfAfs9oJ0AaQDS8YA+DHBpGOH58IXSSsA5D2+5fih9m8vbbWDZ7e61t6z0xLnH8r+2QxT6QdyWUwAa6odCl231gzg63GtzgT743pDZb6SbDdG43/v3RoVmjwJkqTYoqGG99MNql1ge7GyG0HmhZ6A4HaKzPBB4rQ79MPTD0A9/Qz/UAvQ9y6iyjIoXq1ep/hGgHqTQ5fCZhJ30Ct3cftzvS0JJYkzwbrX/pR8+AK5x5tVsMT0lAAAAAElFTkSuQmCC);}
+/* a date: the field, and the calendar it opens (.dp) */
+date-field{display:flex;align-items:center;justify-content:space-between;gap:8px;box-sizing:border-box;min-width:0;padding:9px 12px;color:var(--ink);font-size:14px;font-weight:400;line-height:20px;white-space:nowrap;cursor:pointer;-webkit-user-select:none;user-select:none;background:var(--line_) left bottom/240px 8px repeat-x}
+date-field::after{content:'';flex:none;width:18px;height:18px;background:var(--ink-3);-webkit-mask:var(--dp-ic) center/100% 100% no-repeat;mask:var(--dp-ic) center/100% 100% no-repeat}
+date-field.none{color:var(--ink-3)}date-field[aria-expanded="true"]::after{background:var(--ink)}
+@media(hover:hover){date-field:hover::after{background:var(--ink)}}
+date-field:focus{outline:2px solid var(--ink-3)}
+.mk-row date-field{padding:6px 8px;font-size:13px}.mk-row.moved date-field{font-weight:700}.td-due date-field,.tk-bulk date-field{min-width:150px}
+.dp{position:fixed;inset:auto;margin:0;z-index:60;box-sizing:border-box;width:280px;padding:14px;border:1px solid transparent;border-image:var(--frame) 12/6px/0 stretch;background:var(--surface);background-clip:padding-box;color:var(--ink);box-shadow:0 16px 40px rgba(var(--sh),.2);overflow:hidden;font:500 13px/1 Inter,sans-serif;-webkit-user-select:none;user-select:none;touch-action:manipulation}
+:root[data-theme="dark"] .dp{box-shadow:0 16px 40px rgba(0,0,0,.6)}
+.dp button{position:relative;isolation:isolate;padding:0;border:0;background:none;color:inherit;font:inherit;cursor:pointer}
+.dp-head{display:flex;align-items:center;gap:8px;height:34px;margin-bottom:6px}.dp-head b{flex:1;font-size:15px;font-weight:700;letter-spacing:-.01em}
+.dp-pic{width:34px;height:34px;background:var(--pc);-webkit-mask:var(--dp-mo) calc(var(--mo)*-34px) 0/408px 34px no-repeat;mask:var(--dp-mo) calc(var(--mo)*-34px) 0/408px 34px no-repeat}
+.dp-nav{width:32px;height:32px}.dp-nav::before{content:'';position:absolute;left:10px;top:8px;width:12px;height:16px;background:var(--ink);-webkit-mask:var(--ch) 0 var(--fy,0%)/100% 300% no-repeat;mask:var(--ch) 0 var(--fy,0%)/100% 300% no-repeat}
+.dp-grid{display:grid;grid-template-columns:repeat(7,36px);justify-content:center;font-variant-numeric:tabular-nums}.dp-grid i{height:24px;line-height:24px;text-align:center;font-style:normal;font-size:11px;color:var(--ink-3)}
+.dp .dp-d{height:34px}.dp-d.out{color:var(--ink-3);font-weight:400}
+.dp-d::before{content:'';position:absolute;z-index:-2;inset:4px 0;background:transparent}.dp-d.in::before{background:var(--calm)}.dp-d.out.in{color:var(--ink-2)}.dp-d.a::before{left:50%}.dp-d.z::before{right:50%}.dp-d.a.z::before{background:none}
+.dp-d::after{content:'';position:absolute;z-index:-1;left:2px;top:1px;width:32px;height:32px;background:var(--ink);-webkit-mask:var(--dm,none) 0 var(--fy,0%)/100% 300% no-repeat;mask:var(--dm,none) 0 var(--fy,0%)/100% 300% no-repeat;visibility:hidden}
+.dp-d.end::after,.dp-d.cur::after{--dm:var(--b-rt);visibility:visible}.dp-d.cur:not(.end)::after{background:var(--ink-3)}
+@media(hover:hover){.dp-d:hover::after{--dm:var(--b-rt);visibility:visible}}
+.dp-grid .dp-d.on{color:var(--surface);font-weight:700}.dp-grid .dp-d.on::after{--dm:var(--b-dp);background:var(--ink);visibility:visible}
+.dp-grid .dp-d.o-dp::after{--dm:var(--o-dp);animation:o-dp .18s step-end both}@keyframes o-dp{0%{--fy:0%}33.33%{--fy:50%}66.67%{--fy:100%}to{--fy:100%}}
+.dp-d.now b{position:relative;font-weight:700}.dp-d.now b::after{content:'';position:absolute;left:50%;bottom:-7px;width:18px;height:7px;margin-left:-9px;background:var(--red);-webkit-mask:var(--b-us) 0 0/100% 300% no-repeat;mask:var(--b-us) 0 0/100% 300% no-repeat}.dp-d b{font-weight:inherit}
+.dp-foot{display:flex;align-items:center;justify-content:space-between;height:28px;margin:8px 4px -4px;color:var(--ink-2)}.dp-foot button{height:28px;color:var(--ink-blue)}
+@media(hover:hover){.dp-foot button:hover{text-decoration:underline}}
 /* C4 the star walks, the letters stand still */
 .brand.o-walk .brand-logo b{--fy:0%}.brand.o-walk .brand-logo b+b{-webkit-mask:var(--o-walk) 0 100%/100% 800% no-repeat;mask:var(--o-walk) 0 100%/100% 800% no-repeat;animation:o-walk .6s step-end}
 @keyframes o-walk{0.00%{-webkit-mask-position:0 0.000%;mask-position:0 0.000%}12.50%{-webkit-mask-position:0 14.286%;mask-position:0 14.286%}25.00%{-webkit-mask-position:0 28.571%;mask-position:0 28.571%}37.50%{-webkit-mask-position:0 42.857%;mask-position:0 42.857%}50.00%{-webkit-mask-position:0 57.143%;mask-position:0 57.143%}62.50%{-webkit-mask-position:0 71.429%;mask-position:0 71.429%}75.00%{-webkit-mask-position:0 85.714%;mask-position:0 85.714%}87.50%{-webkit-mask-position:0 100.000%;mask-position:0 100.000%}to{-webkit-mask-position:0 100.000%;mask-position:0 100.000%}}
@@ -1835,7 +1856,7 @@ h1{height:calc((var(--th) - 4)*var(--k)*1px)}
 .t-urgent.on.o-bang,.tk-urg.o-bang{--bh:26px;-webkit-mask:var(--o-bd) 50% calc(50% - var(--bh))/22px 78px no-repeat;mask:var(--o-bd) 50% calc(50% - var(--bh))/22px 78px no-repeat;animation:o-bang .12s step-end}.tk-urg.o-bang{--bh:21px;-webkit-mask-size:18px 63px;mask-size:18px 63px}
 @keyframes o-bang{0.00%{-webkit-mask-position:50% calc(50% + var(--bh));mask-position:50% calc(50% + var(--bh))}33.33%{-webkit-mask-position:50% 50%;mask-position:50% 50%}66.67%{-webkit-mask-position:50% calc(50% - var(--bh));mask-position:50% calc(50% - var(--bh))}to{-webkit-mask-position:50% calc(50% - var(--bh));mask-position:50% calc(50% - var(--bh))}}
 /* all strips are loaded before they are needed: a picture that is still on its way would show as a hole */
-.o-pre{position:fixed;left:0;top:0;width:1px;height:1px;visibility:hidden;pointer-events:none;background:var(--o-tk1),var(--o-tk2),var(--o-st1),var(--o-st2),var(--o-h1),var(--o-h2),var(--o-h3),var(--o-sd),var(--o-fd),var(--o-bd),var(--o-walk),var(--b-zel),var(--b-zem),var(--b-zer),var(--o-zdl),var(--o-zdm),var(--o-zdr)}
+.o-pre{position:fixed;left:0;top:0;width:1px;height:1px;visibility:hidden;pointer-events:none;background:var(--o-tk1),var(--o-tk2),var(--o-st1),var(--o-st2),var(--o-h1),var(--o-h2),var(--o-h3),var(--o-sd),var(--o-fd),var(--o-bd),var(--o-walk),var(--b-zel),var(--b-zem),var(--b-zer),var(--o-zdl),var(--o-zdm),var(--o-zdr),var(--dp-mo),var(--b-dp),var(--o-dp)}
 
 /* ===== the street behind the logo ===== */
 :root{--hm-calendar:url(art/hm-calendar-6ddf227b.png);--hm-calendar-l:url(art/hm-calendar-l-0ec310d8.png);--hm-campaigns:url(art/hm-campaigns-cb79b719.png);--hm-campaigns-l:url(art/hm-campaigns-l-2df3d969.png);--hm-timeline:url(art/hm-timeline-f0928971.png);--hm-timeline-l:url(art/hm-timeline-l-5c1f87b4.png);--hm-tasks:url(art/hm-tasks-f9cd54f0.png);--hm-tasks-l:url(art/hm-tasks-l-4db9a6dc.png);--hm-notes:url(art/hm-notes-cf6866b3.png);--hm-notes-l:url(art/hm-notes-l-8601fba7.png);--hm-on0:url(art/hm-on0-e78e5998.png);--hm-off0:url(art/hm-off0-a4faa520.png);--hm-on1:url(art/hm-on1-cb6ef564.png);--hm-off1:url(art/hm-off1-42333a29.png);--hm-on2:url(art/hm-on2-7e51d9af.png);--hm-off2:url(art/hm-off2-fce571b4.png);--hm-open:url(art/hm-open-78ffdc51.png);--hm-tree:url(art/hm-tree-c8c8b1b1.png);--hm-ground:url(art/hm-ground-caddb5cf.png);--hm-star:url(art/hm-star-ff8a8f15.png);--hm-s-calendar:url(art/hm-s-calendar-b41a58e0.png);--hm-s-campaigns:url(art/hm-s-campaigns-e2fe7717.png);--hm-s-timeline:url(art/hm-s-timeline-a682c014.png);--hm-s-tasks:url(art/hm-s-tasks-c594381d.png);--hm-s-notes:url(art/hm-s-notes-74f53b52.png);--hm-d-0:url(art/hm-d-0-2cf7eef9.png);--hm-d-1:url(art/hm-d-1-91b059d2.png);--hm-d-2:url(art/hm-d-2-6d44061d.png);--hm-d-3:url(art/hm-d-3-47f1a9ee.png);--hm-d-4:url(art/hm-d-4-7760ba4d.png);--hm-d-5:url(art/hm-d-5-0407ea2c.png);--hm-d-6:url(art/hm-d-6-569cdc44.png);--hm-back:url(art/hm-back-a4102b29.png);}:root[data-theme="dark"]{--hm-calendar-l:url(art/hm-calendar-l-b9ac8445.png);--hm-campaigns-l:url(art/hm-campaigns-l-e0282579.png);--hm-timeline-l:url(art/hm-timeline-l-6db3c8a6.png);--hm-tasks-l:url(art/hm-tasks-l-bf71abb2.png);--hm-notes-l:url(art/hm-notes-l-a0f0da10.png);}
@@ -2306,7 +2327,7 @@ svg.cr-under{opacity:0}
       <label class="field">Campaign <select id="ed-campaign"></select></label>
       <div class="field">Due
         <div class="td-due">
-          <input type="date" id="ed-due">
+          <date-field id="ed-due"></date-field>
           <div class="td-quick" id="ed-quick">
             <button type="button" data-days="0">Today</button>
             <button type="button" data-days="1">Tomorrow</button>
@@ -2346,7 +2367,7 @@ svg.cr-under{opacity:0}
     <span class="tk-bulk-n" id="tb-n"></span>
     <button type="button" class="btn" data-bulk="done">Done</button>
     <button type="button" class="btn" data-bulk="urgent" id="tb-urgent">Urgent</button>
-    <label>Due <input type="date" id="tb-due"></label>
+    <label>Due <date-field id="tb-due"></date-field></label>
     <select id="tb-move" aria-label="Move to"></select>
     <button type="button" class="btn danger" data-bulk="delete">Delete</button>
     <button type="button" class="ed-x" data-bulk="clear" title="Clear selection" aria-label="Clear selection">×</button>
@@ -2365,7 +2386,7 @@ svg.cr-under{opacity:0}
     <label class="field">Campaign <select id="td-campaign"></select></label>
     <div class="field">Due
       <div class="td-due">
-        <input type="date" id="td-due">
+        <date-field id="td-due"></date-field>
         <div class="td-quick">
           <button type="button" data-days="0">Today</button>
           <button type="button" data-days="1">Tomorrow</button>
@@ -2712,8 +2733,8 @@ svg.cr-under{opacity:0}
       <div class="chips" id="dest-chips"></div>
     </fieldset>
     <div class="two">
-      <label class="field">Starts <input type="date" name="start"></label>
-      <label class="field">Ends <input type="date" name="end"></label>
+      <label class="field">Starts <date-field name="start"></date-field></label>
+      <label class="field">Ends <date-field name="end"></date-field></label>
     </div>
     <div class="markets" id="markets" hidden>
       <button type="button" class="link"></button>
@@ -2727,8 +2748,8 @@ svg.cr-under{opacity:0}
           <div class="chips" id="lg-chips"></div>
         </fieldset>
         <div class="two">
-          <label class="field">Lead gen starts <input type="date" id="lg-start"></label>
-          <label class="field">Lead gen ends <input type="date" id="lg-end"></label>
+          <label class="field">Lead gen starts <date-field id="lg-start"></date-field></label>
+          <label class="field">Lead gen ends <date-field id="lg-end"></date-field></label>
         </div>
         <div class="markets" id="lg-markets" hidden>
           <button type="button" class="link"></button>
@@ -3958,6 +3979,183 @@ document.getElementById('cw-ok').addEventListener('click', () => {
 });
 document.getElementById('cw-cancel').addEventListener('click', () => foldTo(cw, false));
 
+// ---------- a date: our own field and calendar instead of the browser's (every browser draws another one) ----------
+// <date-field> behaves like <input type="date">: .value is YYYY-MM-DD or '', it is part of its form, picking fires 'change'.
+class DateField extends HTMLElement {
+  static formAssociated = true;
+  #in = this.attachInternals?.(); #v;
+  connectedCallback() {
+    if (this.#v === undefined) this.value = this.getAttribute('value');
+    this.tabIndex = 0;
+    for (const [k, v] of [['role', 'combobox'], ['aria-haspopup', 'dialog'], ['aria-expanded', 'false']]) this.setAttribute(k, v);
+  }
+  get value() { return this.#v ?? this.getAttribute('value') ?? ''; }
+  set value(v) {
+    this.#v = v || '';
+    this.#in?.setFormValue?.(this.#v);
+    this.textContent = this.#v ? fromISO(this.#v).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : 'Pick a date';
+    this.classList.toggle('none', !this.#v);
+  }
+}
+customElements.define('date-field', DateField);
+
+const DP_COLORS = ['#85aae8', '#e194a3', '#e7a3cc', '#85aae8', '#dd8e66', '#d9a21b', '#dd8e66', '#dd5a3e', '#a7a52d', '#dd8e66', '#b07a55', '#8a8a1f']; // of the month drawings
+const dpEl = document.createElement('div');
+dpEl.id = 'dp';
+dpEl.setAttribute('role', 'dialog');
+dpEl.setAttribute('aria-label', 'Choose a date');
+dpEl.setAttribute('popover', 'manual'); // over an open dialog, never cut off by it
+let dpFade = null; // the calendar fading away (it holds the calendar unseen until it is cancelled)
+let dp = null; // { f: the field, pair: [starts, ends] | null, month: its 1st, cur: day under the keyboard, keys, timer }
+const dpPair = f => { const box = f.closest('.mk-row, .two'), p = box ? [...box.querySelectorAll('date-field')] : []; return p.length === 2 ? p : null; };
+const monthOf = d => new Date(d.getFullYear(), d.getMonth(), 1);
+
+function openDp(f, keys = false) {
+  closeDp(true);
+  const pair = dpPair(f), at = f.value || pair?.find(x => x.value)?.value || toISO(today);
+  dp = { f, pair, month: monthOf(fromISO(at)), cur: at, keys, timer: 0 };
+  // dates of a campaign: the days between them wear its colour
+  const color = f.closest('#dlg') && form.querySelector('[name=color]:checked')?.value, p = color ? paint(color) : { cls: '', style: '' };
+  dpEl.className = `dp ${p.cls}`;
+  dpEl.style.cssText = p.style;
+  (f.closest('dialog') || document.body).append(dpEl);
+  drawDp();
+  dpEl.showPopover?.();
+  placeDp();
+  f.setAttribute('aria-expanded', 'true');
+  f.focus({ preventScroll: true });
+  if (!keys) dpEl.animate([{ opacity: 0, offset: 0 }], MOTION.enter);
+}
+function closeDp(now = false) {
+  dpFade?.cancel();
+  dpFade = null;
+  if (!dp) return dpEl.remove();
+  clearTimeout(dp.timer);
+  dp.f.setAttribute('aria-expanded', 'false');
+  const { keys } = dp;
+  dp = null;
+  if (now || keys) return dpEl.remove();
+  dpFade = dpEl.animate([{ opacity: 0 }], { ...MOTION.leave, fill: 'forwards' });
+  dpFade.finished.then(() => closeDp(true), () => {});
+}
+// under its field, or above it when there is no room
+function placeDp() {
+  const r = dp.f.getBoundingClientRect(), w = dpEl.offsetWidth, h = dpEl.offsetHeight;
+  const below = r.bottom + 6, top = below + h <= innerHeight - 8 ? below : r.top - 6 - h >= 8 ? r.top - 6 - h : Math.max(8, innerHeight - h - 8);
+  dpEl.style.left = `${Math.round(Math.max(8, Math.min(r.left, innerWidth - w - 8)))}px`;
+  dpEl.style.top = `${Math.round(top)}px`;
+}
+function drawDp() {
+  const { month, cur, keys } = dp, m = month.getMonth(), first = mondayOf(month), now = toISO(today);
+  dpEl.innerHTML = `<div class="dp-head"><span class="dp-pic" style="--mo:${m};--pc:${DP_COLORS[m]}"></span><b aria-live="polite">${month.toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}</b>
+      <button type="button" class="dp-nav" data-go="-1" tabindex="-1" aria-label="Previous month" style="--ch:var(--b-cl)"></button><button type="button" class="dp-nav" data-go="1" tabindex="-1" aria-label="Next month" style="--ch:var(--b-cr)"></button></div>
+    <div class="dp-grid">${['M', 'T', 'W', 'T', 'F', 'S', 'S'].map(x => `<i>${x}</i>`).join('')}${Array.from({ length: 42 }, (_, i) => {
+      const d = addDays(first, i), iso = toISO(d); // always six weeks: the calendar never changes its height
+      return `<button type="button" tabindex="-1" id="dp-${iso}" data-date="${iso}" aria-label="${d.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })}" class="dp-d${d.getMonth() === m ? '' : ' out'}${iso === now ? ' now' : ''}${keys && iso === cur ? ' cur' : ''}"><b>${d.getDate()}</b></button>`;
+    }).join('')}</div>
+    <div class="dp-foot"><button type="button" data-date="${now}" tabindex="-1">Today</button><span></span></div>`;
+  dp.f.setAttribute('aria-activedescendant', `dp-${cur}`);
+  markDp();
+}
+// the chosen day and the days between the two dates; `over` = the day under the pointer, shown as if it were picked
+function markDp(over = '') {
+  const { f, pair } = dp, i = pair ? pair.indexOf(f) : 0, v = f.value;
+  const ends = pair ? pair.map((x, k) => (k === i && over) || x.value) : [], [a, z] = ends, span = a && z && a <= z;
+  for (const b of dpEl.querySelectorAll('.dp-d')) {
+    const d = b.dataset.date, set = (c, on) => b.classList.toggle(c, !!on);
+    set('on', d === v);
+    set('end', pair && d === pair[1 - i].value);
+    set('in', span && d >= a && d <= z);
+    set('a', span && d === a);
+    set('z', span && d === z);
+  }
+  dpEl.querySelector('.dp-foot span').textContent = pair ? (i ? 'Ends' : 'Starts') + (span ? ` · ${plural(diffDays(fromISO(a), fromISO(z)) + 1, 'day')}` : '') : '';
+}
+function pickDp(iso) {
+  let { f, pair } = dp;
+  clearTimeout(dp.timer);
+  const i = pair?.indexOf(f), row = f.closest('.mk-row'), list = row?.parentNode;
+  f.value = iso;
+  f.dispatchEvent(new Event('change', { bubbles: true }));
+  if (!dp) return;
+  if (row) { // the market rows were drawn again
+    pair = dpPair(list.querySelector(`[data-seg="${row.dataset.seg}"] date-field`));
+    f = pair[i];
+    Object.assign(dp, { f, pair });
+    f.setAttribute('aria-expanded', 'true');
+    f.focus({ preventScroll: true });
+  }
+  dp.cur = iso;
+  // the other date is missing or now on the wrong side: it is asked for next, in the same calendar
+  if (pair && (!pair[1 - i].value || pair[0].value > pair[1].value)) {
+    f.setAttribute('aria-expanded', 'false');
+    dp.f = pair[1 - i];
+    dp.f.setAttribute('aria-expanded', 'true');
+    dp.f.focus({ preventScroll: true });
+    if (monthOf(fromISO(iso)) - dp.month) dp.month = monthOf(fromISO(iso));
+    drawDp();
+    return placeDp();
+  }
+  if (dp.keys || reduceMotion) return closeDp(true);
+  if (monthOf(fromISO(iso)) - dp.month && !dpEl.querySelector(`.dp-d[data-date="${iso}"]`)) { dp.month = monthOf(fromISO(iso)); drawDp(); }
+  if (!f.value) return closeDp(); // (the bulk bar takes the date and empties its field)
+  markDp();
+  dpEl.querySelector('.dp-d.on')?.classList.add('o-dp'); // coloured in, then the calendar goes
+  dp.timer = setTimeout(closeDp, 260);
+}
+function goDp(months) {
+  const m = new Date(dp.month.getFullYear(), dp.month.getMonth() + months, 1), last = new Date(m.getFullYear(), m.getMonth() + 1, 0).getDate();
+  dp.month = m;
+  dp.cur = toISO(new Date(m.getFullYear(), m.getMonth(), Math.min(fromISO(dp.cur).getDate(), last)));
+  drawDp();
+}
+dpEl.addEventListener('pointerdown', e => e.preventDefault()); // the field keeps the focus
+dpEl.addEventListener('mousedown', e => e.preventDefault());
+dpEl.addEventListener('click', e => {
+  e.stopPropagation();
+  const b = e.target.closest('button');
+  if (!dp || !b) return;
+  dp.keys = false;
+  if (b.dataset.go) goDp(+b.dataset.go); else pickDp(b.dataset.date);
+});
+dpEl.addEventListener('pointerover', e => { if (dp && dp.pair && !dp.timer && e.pointerType !== 'touch') markDp(e.target.closest('.dp-d')?.dataset.date); });
+dpEl.addEventListener('pointerleave', () => { if (dp) markDp(); });
+document.addEventListener('click', e => {
+  const f = e.target.closest?.('date-field');
+  if (!f) return;
+  e.preventDefault(); // or Firefox has the label around it click it once more
+  dp?.f === f ? closeDp() : openDp(f);
+});
+// a press elsewhere closes the calendar; on the dialog's backdrop it closes only the calendar
+window.addEventListener('pointerdown', e => {
+  if (!dp || dpEl.contains(e.target) || e.target.closest?.('date-field') === dp.f) return;
+  closeDp();
+  if (e.target.matches?.('dialog')) e.stopPropagation();
+}, true);
+window.addEventListener('keydown', e => {
+  if (e.isComposing || e.metaKey || e.ctrlKey || e.altKey) return;
+  const f = e.target.closest?.('date-field');
+  if (!dp) {
+    if (f && ['Enter', ' ', 'ArrowDown'].includes(e.key)) { e.preventDefault(); e.stopPropagation(); openDp(f, true); }
+    return;
+  }
+  if (e.key === 'Tab') return closeDp(true);
+  const step = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -7, ArrowDown: 7 }[e.key];
+  if (!step && !['Enter', ' ', 'Escape', 'PageUp', 'PageDown'].includes(e.key)) return;
+  e.preventDefault();
+  e.stopPropagation();
+  if (e.key === 'Escape') return closeDp(true);
+  dp.keys = true;
+  if (e.key === 'Enter' || e.key === ' ') return pickDp(dp.cur);
+  if (e.key.startsWith('Page')) return goDp(e.key === 'PageUp' ? -1 : 1);
+  dp.cur = toISO(addDays(fromISO(dp.cur), step));
+  dp.month = monthOf(fromISO(dp.cur));
+  drawDp();
+}, true);
+window.addEventListener('scroll', e => { if (dp && e.target !== dpEl) dp.f.isConnected ? placeDp() : closeDp(true); }, true);
+window.addEventListener('resize', () => { if (dp) placeDp(); });
+document.addEventListener('close', e => { if (dp && e.target.contains?.(dp.f)) closeDp(true); }, true);
+
 // ---------- per-market dates, used for the campaign and for its lead gen ----------
 // `draft` holds only markets whose dates differ from the main dates; the rest follow the main dates.
 function marketEditor(box, getSegs, getMain) {
@@ -3977,8 +4175,8 @@ function marketEditor(box, getSegs, getMain) {
       const d = ed.draft[s.id] || main;
       return `<div class="mk-row${ed.draft[s.id] ? ' moved' : ''}${s.id === ed.focus ? ' focus' : ''}" data-seg="${s.id}" title="${s.name}">
         <span class="code">${s.code}</span>
-        <input type="date" value="${d.start}" aria-label="${s.name} start">
-        <input type="date" value="${d.end}" aria-label="${s.name} end">
+        <date-field value="${d.start}" aria-label="${s.name} start"></date-field>
+        <date-field value="${d.end}" aria-label="${s.name} end"></date-field>
         <button type="button" class="mk-reset" title="Back to the main dates"${ed.draft[s.id] ? '' : ' style="visibility:hidden"'}>↺</button>
       </div>`;
     }).join('');
@@ -3988,7 +4186,7 @@ function marketEditor(box, getSegs, getMain) {
   toggle.addEventListener('click', () => { foldTo(list, list.hidden); ed.render(); });
   list.addEventListener('change', e => {
     const row = e.target.closest('.mk-row');
-    const [start, end] = [...row.querySelectorAll('input')].map(i => i.value);
+    const [start, end] = [...row.querySelectorAll('date-field')].map(i => i.value);
     ed.draft[row.dataset.seg] = { start, end };
     box.dispatchEvent(new Event('markets-changed'));
     ed.render();
@@ -4062,8 +4260,8 @@ function renderSubCampaigns() {
       `<label class="chip"><input type="checkbox" class="sub-seg" value="${x.id}"${s.excluded.has(x.id) ? '' : ' checked'}><span>${x.name}</span></label>`).join('')
       || '<span class="empty">Pick the campaign segments first.</span>'}</div>
     <div class="two">
-      <label class="field">Starts <input type="date" class="sub-start" value="${s.start}"></label>
-      <label class="field">Ends <input type="date" class="sub-end" value="${s.end}"></label>
+      <label class="field">Starts <date-field class="sub-start" value="${s.start}"></date-field></label>
+      <label class="field">Ends <date-field class="sub-end" value="${s.end}"></date-field></label>
     </div>
     <div class="markets" hidden><button type="button" class="link"></button><div class="mk-list" hidden></div></div>
   </div>`).join('');
@@ -9511,7 +9709,7 @@ if(currentView==='home')showView('home');
 <script>
 (() => { // the line boil. One control at a time: the one under the mouse, or, after Tab and arrows, the one in focus
 const root=document.documentElement,still=matchMedia('(prefers-reduced-motion:reduce)');
-const H=`.btn,.tab,.zoom button,.link,.td-quick button,.set-quick button,.up-item,.tk-nav,.toggle,.tk-merge,.chip,.swatch:not(.add),.dlg-x,.ed-x,.tour-q,.brand,.hm-row button,.hscroll-thumb`,FY=['0%','50%','100%'];let over=null,el=null,n=0,t=0,x,y;
+const H=`.btn,.tab,.zoom button,.link,.td-quick button,.set-quick button,.up-item,.tk-nav,.toggle,.tk-merge,.chip,.swatch:not(.add),.dlg-x,.ed-x,.tour-q,.brand,.hm-row button,.hscroll-thumb,.dp button`,FY=['0%','50%','100%'];let over=null,el=null,n=0,t=0,x,y;
 const live=()=>{ // who should boil now
   if(document.hidden||still.matches)return null;
   if(over&&!over.isConnected)over=document.querySelector(':hover:is('+H+')'); // the list was drawn again under a resting pointer
