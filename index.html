@@ -3351,13 +3351,14 @@ const normTask = t => ({
 // campaigns saved by older versions: no destinations means both (so no filter hides them); tasks get filled in
 const normCampaign = c => ({ destinations: DESTS.map(d => d.id), subs: [], ...c, tasks: (c.tasks || []).map(normTask) });
 function load() {
+  const shared = loadShared();
   try {
     const raw = localStorage.getItem(STORE);
     if (raw) {
-      return JSON.parse(raw).map(normCampaign);
+      return [...JSON.parse(raw).map(c => normCampaign(c.cat ? backHome(c) : c)), ...shared];
     }
   } catch (e) {}
-  return []; // first visit starts empty
+  return shared; // first visit starts empty
 }
 // every write goes through store(): a write the browser refuses (storage full, blocked, private mode) shows a
 // warning instead of failing silently; the next write that works hides it again
@@ -3379,14 +3380,122 @@ function setSaveWarn(on) {
 }
 let afterSave = null; // set by the pet: finished tasks turn into snacks
 function save() {
-  store(STORE, JSON.stringify(campaigns)) && store(GENERAL_STORE, JSON.stringify(general.tasks));
+  // all the lists or none: a task that moves from one to another must not end up in neither
+  const next = listTexts(), was = next.map(([k]) => localStorage.getItem(k));
+  if (!next.every(([k, v]) => store(k, v))) next.forEach(([k], i) => { try { if (was[i] !== null) localStorage.setItem(k, was[i]); } catch (e) {} });
+  else saveView();
   afterSave?.();
 }
 
+// ---------- shared campaigns: data ----------
+// A campaign shared with a team sits in `campaigns` like any other, plus c.shared = { team, owner, at }; its tasks know who
+// added them (by), when (at) and their place (pos). It's kept apart from the own ones (SHARED_STORE), with the market and
+// destination ids of the company's catalog; in memory they are always this planner's own ids (an item of the setup knows its
+// catalog twin by `co`). What each person sees their own way (parked, folded, which tasks are new to them) is SHARED_VIEW.
+const SHARED_STORE = 'planner.shared.v1', SHARED_VIEW = 'planner.sharedview.v1';
+let shView = {}; // { campaign id: { since, seen: [task ids], parked, compact, subs: { id: { parked, compact } } } }
+let meId = null; // whose planner this is (the account), also while signed out
+try { meId = JSON.parse(localStorage.getItem('planner.cloud.v1'))?.owner || null; } catch (e) {}
+let sharedNow = () => new Date().toISOString(); // (the account's clock, once there is one)
+let whoIs = t => t.who || null; // who a task is assigned to (the account knows who has left)
+const twinOf = new Map(); // 'seg us' → its catalog id, for a campaign still using an item that has just left the setup
+// ids of this planner ↔ ids of the catalog; one without a twin stays as it is
+function idMap(segments, dests) {
+  const lists = { seg: segments, dest: dests };
+  for (const kind in lists) for (const x of lists[kind]) if (x.co) twinOf.set(`${kind} ${x.id}`, x.co);
+  return {
+    toCat: kind => id => lists[kind].find(x => x.id === id)?.co || twinOf.get(`${kind} ${id}`) || id,
+    toLocal: kind => id => lists[kind].find(x => x.co === id)?.id || id,
+  };
+}
+// a copy of a campaign (or a task) with other market and destination ids
+function swapIds(c, to) {
+  const seg = to('seg'), all = (l, f) => [...new Set(l.map(f))], out = { ...c };
+  if (c.segments) out.segments = all(c.segments, seg);
+  if (c.destinations) out.destinations = all(c.destinations, to('dest'));
+  if (c.overrides) out.overrides = Object.fromEntries(Object.entries(c.overrides).map(([k, v]) => [seg(k), v]));
+  if (c.leadgen) out.leadgen = swapIds(c.leadgen, to);
+  if (c.subs) out.subs = c.subs.map(x => swapIds(x, to));
+  if (c.tasks) out.tasks = c.tasks.map(x => swapIds(x, to));
+  return out;
+}
+const ownTask = ({ by, at, pos, who, doneBy, ...t }) => t; // a task without what only a shared one has
+const ownCampaign = ({ shared, cat, ...c }) => ({ ...c, tasks: c.tasks.map(ownTask) });
+const newIds = c => ({ ...c, id: uid(), tasks: c.tasks.map(t => ({ ...t, id: uid() })) });
+function viewed(c) {
+  const v = shView[c.id] || {}, put = (x, { parked, compact } = {}) => ({ ...x, ...(parked && { parked }), ...(compact && { compact }) });
+  return { ...put(c, v), subs: (c.subs || []).map(x => put(x, v.subs?.[x.id])) };
+}
+function loadShared() {
+  try {
+    shView = JSON.parse(localStorage.getItem(SHARED_VIEW)) || {};
+    const { toLocal } = idMap(SEGMENTS, DESTS);
+    return (JSON.parse(localStorage.getItem(SHARED_STORE)) || []).map(c => normCampaign(viewed(swapIds(c, toLocal))));
+  } catch (e) { return []; }
+}
+// a campaign that has just stopped being shared (`cat`): back to this planner's own ids
+function backHome(c) {
+  const out = ownCampaign(viewed(swapIds(c, idMap(SEGMENTS, DESTS).toLocal)));
+  let lost = false; // (an id the setup doesn't have yet: try again later)
+  swapIds(out, kind => id => { lost ||= !(kind === 'seg' ? SEGMENTS : DESTS).some(x => x.id === id); return id; });
+  return lost ? { ...out, cat: true } : out;
+}
+// tasks are ordered by `pos`, with gaps, so that adding or moving one changes one row and not all of them
+function setPlaces(tasks) {
+  const before = (a, b) => a.pos < b.pos || (a.pos === b.pos && a.id < b.id), has = tasks.filter(t => Number.isInteger(t.pos));
+  if (has.length === tasks.length && tasks.every((t, i) => !i || before(tasks[i - 1], t))) return;
+  // the longest run that is in order already stays
+  const len = [], prev = [];
+  has.forEach((t, i) => {
+    len[i] = 1; prev[i] = -1;
+    for (let j = 0; j < i; j++) if (len[j] >= len[i] && before(has[j], t)) { len[i] = len[j] + 1; prev[i] = j; }
+  });
+  const keep = new Set();
+  for (let i = len.indexOf(Math.max(0, ...len)); i >= 0; i = prev[i]) keep.add(has[i]);
+  const GAP = 1024;
+  let p = null;
+  for (let i = 0; i < tasks.length;) {
+    if (keep.has(tasks[i])) { p = tasks[i++].pos; continue; }
+    let j = i;
+    while (j < tasks.length && !keep.has(tasks[j])) j++;
+    const q = tasks[j]?.pos ?? null, n = j - i, step = p !== null && q !== null ? (q - p) / (n + 1) : GAP, from = p ?? (q !== null ? q - GAP * (n + 1) : -GAP);
+    if (step < 1 || Math.abs(from) > 2e9) return tasks.forEach((t, k) => { t.pos = k * GAP; }); // (no room left between two)
+    for (let k = 1; i < j; i++, k++) tasks[i].pos = Math.floor(from + step * k);
+  }
+}
+const bare = ({ parked, compact, ...x }) => x;
+function sharedText() {
+  const { toCat } = idMap(SEGMENTS, DESTS);
+  return JSON.stringify(campaigns.filter(c => c.shared).map(c => { setPlaces(c.tasks); return { ...bare(swapIds(c, toCat)), subs: c.subs.map(x => bare(swapIds(x, toCat))) }; }));
+}
+// what save() writes: the own campaigns, General, and the shared ones if there are any
+function listTexts() {
+  for (const c of [general, ...campaigns]) if (!c.shared && c.tasks.some(t => 'by' in t || 'at' in t || 'pos' in t || 'who' in t || 'doneBy' in t))
+    for (const t of c.tasks) for (const k of ['by', 'at', 'pos', 'who', 'doneBy']) delete t[k]; // (it has just come out of a shared one)
+  const out = [[STORE, JSON.stringify(campaigns.filter(c => !c.shared))], [GENERAL_STORE, JSON.stringify(general.tasks)]];
+  if (campaigns.some(c => c.shared) || localStorage.getItem(SHARED_STORE) !== null) out.push([SHARED_STORE, sharedText()]);
+  return out;
+}
+// my own way of seeing the shared campaigns, from what's in memory. live: the ids that still exist (campaigns, tasks), the rest is forgotten
+function saveView(live) {
+  const next = { ...shView };
+  if (live) for (const id in next) if (!live.campaigns.has(id)) delete next[id];
+  for (const c of campaigns) if (c.shared) {
+    const v = next[c.id] || { since: sharedNow(), seen: [] }, flags = x => ({ ...(x.parked && { parked: x.parked }), ...(x.compact && { compact: true }) });
+    const subs = Object.fromEntries(c.subs.filter(x => x.parked || x.compact).map(x => [x.id, flags(x)]));
+    next[c.id] = { since: v.since, seen: live ? v.seen.filter(id => live.tasks.has(id)) : v.seen, ...flags(c), ...(Object.keys(subs).length && { subs }) };
+  }
+  shView = next;
+  const v = JSON.stringify(next), was = localStorage.getItem(SHARED_VIEW);
+  if (v !== (was ?? '{}')) store(SHARED_VIEW, v);
+}
+// the monster eats what I finished: in a shared campaign that's what is assigned to me, or to nobody and ticked by me
+const mySnack = (t, c) => !c.shared || (whoIs(t, c) ? whoIs(t, c) === meId : t.doneBy === meId);
+
+const GENERAL_STORE = 'planner.general.v1';
 let campaigns = load();
 // General: tasks that belong to no campaign. Shaped like a campaign (every market, no subs) so the task helpers work on it,
 // but it never appears among the campaigns themselves.
-const GENERAL_STORE = 'planner.general.v1';
 const general = {
   id: 'general', name: 'General', color: 'general', segments: SEGMENTS.map(s => s.id), destinations: DESTS.map(d => d.id), subs: [],
   tasks: loadGeneral(),
@@ -4433,6 +4542,7 @@ form.addEventListener('submit', e => {
     if (badSub) return err.textContent = badSub;
     data.subs.push(sub);
   }
+  if (goneShared.has(editingId) && !campaigns.some(x => x.id === editingId)) return err.textContent = 'This campaign isn’t shared with you any more.';
   if (editingId && !campaigns.some(x => x.id === editingId)) campaigns.push({ id: editingId, tasks: [] }); // deleted in another tab meanwhile
   if (editingId) {
     const c = Object.assign(campaigns.find(x => x.id === editingId), data);
@@ -5325,7 +5435,7 @@ tdForm.addEventListener('submit', e => {
   const t = tdTask || {};
   const prev = { due: t.due, urgent: t.urgent, done: t.done, sub: t.sub || '' };
   if (fields.done && !t.done) fields.doneAt = Date.now();
-  const src = tdTask ? campaignOfTask(tdTask) : null, dst = listById(cid);
+  const src = tdTask ? campaignOfTask(tdTask) : null, dst = listById(cid) || general; // (its campaign is gone meanwhile)
   shut(tdDlg);
   withFlip(() => {
     Object.assign(t, fields);
@@ -5844,7 +5954,7 @@ function renderTrash() {
 }
 
 function restoreCampaign(i) {
-  const { c, pos } = trash.splice(i, 1)[0];
+  const { c: x, pos } = trash.splice(i, 1)[0], c = campaigns.some(y => y.id === x.id) ? newIds(ownCampaign(x)) : ownCampaign(x);
   campaigns.push(c);
   if (colOrder.length) {
     if (pos >= 0) colOrder.splice(Math.min(pos, colOrder.length), 0, c.id);
@@ -5857,7 +5967,9 @@ function restoreTask(i) {
   const item = trash[i];
   if (!lists().some(c => c.id === item.cid)) restoreCampaign(trashedCampaignIdx(item.cid));
   trash.splice(trash.indexOf(item), 1);
-  placeTask(listById(item.cid), item.t);
+  const { by, at, pos, ...t } = item.t;
+  if (lists().some(c => c.tasks.some(x => x.id === t.id))) t.id = uid(); // (a colleague's change brought it back already)
+  placeTask(listById(item.cid), t);
   save();
 }
 
@@ -5932,12 +6044,20 @@ bkFile.addEventListener('change', async () => {
     ok: 'Replace',
   });
   if (!ok) return;
-  campaigns = b.campaigns.map(normCampaign);
-  general.tasks = (b.general || []).map(normTask); // backups from before General have none
+  // what is shared right now stays as it is: the backup's copy of it is left out; one that isn't shared (any more) comes in as a copy of my own
+  const live = campaigns.filter(c => c.shared), liveIds = new Set(live.flatMap(c => [c.id, ...c.tasks.map(t => t.id)])), order = new Map();
+  const free = t => (liveIds.has(t.id) ? { ...t, id: uid() } : t);
+  campaigns = b.campaigns.filter(c => !liveIds.has(c.id)).map(normCampaign).map(c => {
+    if (!c.shared) return { ...c, tasks: c.tasks.map(free) };
+    const x = newIds(ownCampaign(c));
+    order.set(c.id, x.id);
+    return x;
+  });
+  general.tasks = (b.general || []).map(normTask).map(free); // backups from before General have none
   notes = (b.notes || []).map(normNote); // nor notes
   saveNotes();
   trash = (b.trash || []).map(normTrashItem);
-  colOrder = Array.isArray(b.colOrder) ? b.colOrder : [];
+  colOrder = Array.isArray(b.colOrder) ? b.colOrder.map(id => order.get(id) || id) : [];
   dense = !!b.dense;
   if (b.setup) { // (older backups have none: the current markets stay)
     SEGMENTS.splice(0, SEGMENTS.length, ...b.setup.segments);
@@ -5945,7 +6065,9 @@ bkFile.addEventListener('change', async () => {
     Object.assign(setup, { destLabel: b.setup.destLabel || 'Destination', pet: b.setup.pet !== false });
     saveSetup();
     applySetup(true);
+    adoptCatalog();
   }
+  campaigns.push(...loadShared()); // (with the ids of the setup as it is now)
   // the monster comes along (an older backup, from before the last new eggs, keeps the one hatched since); its tasks already done don't turn into snacks again
   if (b.pet && 'mon' in b.pet && (b.pet.gen === GEN || !pet.born)) pet = normPet(b.pet);
   pet.seen = [...new Set([...pet.seen, ...doneIds()])];
@@ -6062,7 +6184,7 @@ function applySetup(now) {
 }
 // take a market / destination off every campaign (a campaign left with no destination gets all of them, as before)
 function stripFromCampaigns(kind, id) {
-  for (const c of [...campaigns, ...trash.filter(x => !x.type).map(x => x.c)]) {
+  for (const c of [...campaigns.filter(x => !x.shared), ...trash.filter(x => !x.type).map(x => x.c)]) {
     if (kind === 'seg') {
       c.segments = c.segments.filter(x => x !== id);
       if (c.overrides) delete c.overrides[id];
@@ -7804,7 +7926,7 @@ function eggSVG({ t = 0, q = 0, crack = 0, open = 0 } = {}) {
 }
 const svgEl = html => { const t = document.createElement('template'); t.innerHTML = html; return t.content.firstElementChild; };
 
-const doneIds = () => lists().flatMap(c => c.tasks.filter(t => t.done).map(t => t.id));
+const doneIds = () => lists().flatMap(c => c.tasks.filter(t => t.done && mySnack(t, c)).map(t => t.id));
 // GEN: raise it and everybody's monster is an egg once more, to hatch a new one. The hats, the furniture it owns, the snacks and the tubriks
 // stay, the room is set up as at the start (what the levels had brought moves to `gifts`), `old` remembers who lived there. Nothing is written until the pet changes,
 // so a computer that was off can't put an egg over the monster already hatched on another one
@@ -8154,10 +8276,10 @@ function petSync() {
     if (fresh.length) { pet.seen = [...seen, ...fresh].slice(-3000); savePet(); }
     return;
   }
-  const live = new Map(lists().flatMap(c => c.tasks.map(t => [t.id, t])));
+  const live = new Map(lists().flatMap(c => c.tasks.map(t => [t.id, t]))), mine = new Set(doneIds());
   const seen = new Set(pet.seen), fresh = [];
   for (const t of live.values()) {
-    if (!t.done || seen.has(t.id)) continue;
+    if (!mine.has(t.id) || seen.has(t.id)) continue;
     seen.add(t.id);
     fresh.push({ id: t.id, text: t.text, food: t.urgent ? 'cake' : foodOf(t.id), urgent: !!t.urgent, at: Date.now() });
   }
@@ -8878,9 +9000,9 @@ afterSave = petSync;
 // Without an account nothing changes: the planner lives in this browser, as before.
 const SB_URL = 'https://oskdkiofhkqzgzlshngg.supabase.co', SB_KEY = 'sb_publishable_3T9HyJlfH7mPdS6RbXPu_Q_DSODQWP2';
 const CLOUD_STORE = 'planner.cloud.v1'; // { owner: the account this browser's planner belongs to, dirty: keys not sent yet }
-const CLOUD_DOCS = ['planner.setup.v1', 'planner.notes.v1', 'planner.pet.v1', 'planner.trash.v1', 'planner.colorder.v1', 'planner.dense.v1',
+const CLOUD_DOCS = ['planner.setup.v1', SHARED_VIEW, 'planner.notes.v1', 'planner.pet.v1', 'planner.trash.v1', 'planner.colorder.v1', 'planner.dense.v1',
   'planner.past.v1', 'planner.rtcolors.v1', 'planner.calendar.v1', 'planner.tasksview.v1', 'planner.theme.v1'];
-const CLOUD_KEYS = ['planner.timeline.v1', 'planner.general.v1', ...CLOUD_DOCS];
+const CLOUD_KEYS = [...CLOUD_DOCS, 'planner.timeline.v1', 'planner.general.v1', SHARED_STORE]; // (the setup first: the lists use its ids)
 // what the keys with unsent changes held when this browser last agreed with the account: { key: text }. It tells
 // "added over there" from "deleted here" (and the other way round) when the two are put together
 const BASE_STORE = 'planner.base.v1';
@@ -8889,10 +9011,17 @@ const readCloudMeta = () => { try { cloud = { owner: null, dirty: [], ...JSON.pa
 readCloudMeta();
 const saveCloudMeta = () => { try { localStorage.setItem(CLOUD_STORE, JSON.stringify(cloud)); } catch (e) {} };
 let sb = null, user = null, cloudState = 'off', netBusy = false, pushTimer = 0, pullTimer = 0, cloudChannel = null;
-const cloudRows = { campaigns: new Map(), tasks: new Map(), docs: new Map() }; // the account's rows, as last heard
-const buried = { campaigns: new Map(), tasks: new Map(), docs: new Map() }; // deleted rows: id → the last version of them we knew
+// my own tables, and the ones a team shares (read here, changed only through the server's functions)
+const OWN = ['campaigns', 'tasks', 'docs'], SHARED = ['shared_campaigns', 'shared_tasks'];
+const rowMaps = () => Object.fromEntries([...OWN, ...SHARED].map(tbl => [tbl, new Map()]));
+const cloudRows = rowMaps(); // the account's rows, as last heard
+const buried = rowMaps(); // deleted rows: id → the last version of them we knew
+const heardGone = new Set(); // shared rows whose delete came over the live connection ("table id")
 const late = []; // changes that came in while we were sending or fetching
 let seenAt = ''; // the newest updated_at heard
+let sharedOn = false, sharedChannel = null, coSig = null; // the shared tables are there; the live connection to them; my company and teams, as last read
+let allFresh = false; // everything was just fetched: what isn't there is gone
+const goneShared = new Set(); // shared campaigns I don't see any more
 const cloudList = () => ({ campaigns: [...cloudRows.campaigns.values()], tasks: [...cloudRows.tasks.values()], docs: [...cloudRows.docs.values()] });
 const parsed = v => { try { return JSON.parse(v); } catch (e) { return null; } };
 const readJSON = k => parsed(localStorage.getItem(k));
@@ -8901,8 +9030,8 @@ const saveBase = () => { try { if (Object.keys(base).length) localStorage.setIte
 
 // every save of the planner's data (store) lands here
 // (also while signed out: the copy still belongs to that account, and its changes go up at the next sign-in)
-// campaigns and General go together: a task moves from one to the other
-const LISTS = [STORE, GENERAL_STORE];
+// campaigns, General and the shared campaigns go together: a task moves from one to the other
+const LISTS = [STORE, GENERAL_STORE, SHARED_STORE];
 afterStore = (key, was) => {
   if (!readCloudMeta().owner || !CLOUD_KEYS.includes(key)) return;
   const fresh = (LISTS.includes(key) ? LISTS : [key]).filter(k => !cloud.dirty.includes(k));
@@ -8930,10 +9059,17 @@ function localRows(read = k => localStorage.getItem(k)) {
   });
   (parsed(read(GENERAL_STORE)) || []).forEach((y, j) => t.set(y.id, { campaign_id: 'general', pos: j, data: y }));
   for (const k of CLOUD_DOCS) { const v = read(k); if (v != null) d.set(k, { value: v }); }
-  return { campaigns: c, tasks: t, docs: d };
+  const sc = new Map(), st = new Map();
+  for (const { tasks, shared, ...rest } of parsed(read(SHARED_STORE)) || []) {
+    sc.set(rest.id, { ...shared, data: rest });
+    for (const { by, at, pos, ...y } of tasks || []) st.set(y.id, { campaign_id: rest.id, pos: pos ?? 0, data: y, by, at });
+  }
+  return { campaigns: c, tasks: t, docs: d, shared_campaigns: sc, shared_tasks: st };
 }
 const rowKey = tbl => (tbl === 'docs' ? 'key' : 'id');
-const strip = (tbl, r) => (tbl === 'campaigns' ? { pos: r.pos, data: r.data } : tbl === 'tasks' ? { campaign_id: r.campaign_id, pos: r.pos, data: r.data } : { value: r.value });
+const strip = (tbl, r) => (tbl === 'campaigns' ? { pos: r.pos, data: r.data } : tbl === 'tasks' ? { campaign_id: r.campaign_id, pos: r.pos, data: r.data }
+  : tbl === 'shared_campaigns' ? { team: r.team_id, owner: r.owner, at: r.created_at, data: r.data }
+  : tbl === 'shared_tasks' ? { campaign_id: r.campaign_id, pos: r.pos, data: r.data, by: r.created_by, at: r.created_at } : { value: r.value });
 // cloud rows → the text each local key holds
 function cloudToLocal(rows) {
   const byCamp = new Map();
@@ -8945,6 +9081,11 @@ function cloudToLocal(rows) {
     [STORE]: JSON.stringify([...rows.campaigns].sort((a, b) => a.pos - b.pos).map(r => ({ ...r.data, tasks: byCamp.get(r.id) || [] }))),
     [GENERAL_STORE]: JSON.stringify(byCamp.get('general') || []),
   };
+  if (rows.shared_campaigns?.length || localStorage.getItem(SHARED_STORE) !== null) {
+    const byShared = new Map(rows.shared_campaigns.map(r => [r.id, []]));
+    for (const r of [...rows.shared_tasks].sort((a, b) => a.pos - b.pos || (a.id < b.id ? -1 : 1))) byShared.get(r.campaign_id)?.push({ ...r.data, by: r.by ?? null, at: r.at, pos: r.pos });
+    out[SHARED_STORE] = JSON.stringify([...rows.shared_campaigns].sort((a, b) => (a.at < b.at ? -1 : 1)).map(({ id, team, owner, at, data }) => ({ ...data, shared: { team, owner, at }, tasks: byShared.get(id) })));
+  }
   for (const r of rows.docs) if (r.value != null) out[r.key] = r.value;
   return out;
 }
@@ -8952,7 +9093,8 @@ function cloudToLocal(rows) {
 async function fetchRows(tbl, uid, since) {
   const all = [];
   for (let n = 0; ; n += 1000) {
-    let q = sb.from(tbl).select('*').eq('user_id', uid);
+    let q = sb.from(tbl).select('*');
+    if (uid) q = q.eq('user_id', uid); // (the shared tables hand out what I may see)
     if (since) q = q.gte('updated_at', since);
     const { data, error } = await q.order(rowKey(tbl)).range(n, n + 999);
     if (error) throw error;
@@ -8962,10 +9104,13 @@ async function fetchRows(tbl, uid, since) {
 }
 const stamp = r => (r?.updated_at || '').replace(' ', 'T');
 // a row as the account has it now (unless we know a newer one: our own saves echo back late)
-function absorb(tbl, r) {
-  const id = r[rowKey(tbl)], known = stamp(cloudRows[tbl].get(id)) || buried[tbl].get(id), at = stamp(r);
+function absorb(tbl, r, inserted) {
+  const id = r[rowKey(tbl)], live = stamp(cloudRows[tbl].get(id)), known = live || buried[tbl].get(id), at = stamp(r);
   if (at > seenAt) seenAt = at;
-  if (known && at && at <= known) return;
+  // (a shared task moving out of somebody's sight is deleted and added again in one go: that very version comes back)
+  const back = inserted && !live && at === known && heardGone.has(`${tbl} ${id}`);
+  if (known && at && at <= known && !back) return;
+  heardGone.delete(`${tbl} ${id}`);
   buried[tbl].delete(id);
   cloudRows[tbl].set(id, r);
 }
@@ -8976,15 +9121,26 @@ function bury(tbl, id) {
 }
 async function pullAll() {
   netBusy = true;
-  try {
-    const uid = user.id, got = await Promise.all(['campaigns', 'tasks', 'docs'].map(tbl => fetchRows(tbl, uid)));
-    ['campaigns', 'tasks', 'docs'].forEach((tbl, i) => {
-      cloudRows[tbl].clear();
-      buried[tbl].clear();
-      for (const r of got[i]) absorb(tbl, r);
-    });
-  } finally { netDone(); }
+  try { await fetchAll(); } finally { netDone(); }
   return cloudList();
+}
+async function fetchAll() {
+  const uid = user.id, known = new Set([...localRows().campaigns.keys(), ...localRows().shared_campaigns.keys(), ...cloudRows.campaigns.keys(), ...cloudRows.shared_campaigns.keys()]);
+  let got;
+  for (let again = false; ; again = true) {
+    const [own, shared] = await Promise.all([Promise.all(OWN.map(tbl => fetchRows(tbl, uid))), fetchShared()]);
+    if (user?.id !== uid) throw Error('signed out');
+    got = [...own, ...shared];
+    for (const r of [...got[0], ...got[3]]) known.delete(r.id);
+    if (!known.size || again) break; // (a campaign in neither place may have been moving from one to the other just now: look again)
+  }
+  heardGone.clear();
+  [...OWN, ...SHARED].forEach((tbl, i) => {
+    cloudRows[tbl].clear();
+    buried[tbl].clear();
+    for (const r of got[i]) absorb(tbl, r);
+  });
+  allFresh = true;
 }
 // the changes that waited meanwhile
 function netDone() {
@@ -9026,14 +9182,88 @@ function mergeLists(b, m, t) {
   return out.map(y => y[1]);
 }
 const sameRow = (a, b) => a.campaign_id === b.campaign_id && same(a.data, b.data); // (its place in the list doesn't count)
-function mergeRows(b, m, t) {
-  const out = new Map();
-  for (const id of new Set([...t.keys(), ...m.keys()])) {
-    const was = b.get(id), mine = m.get(id), theirs = t.get(id);
-    if (mine && theirs) out.set(id, merge3(was, mine, theirs));
-    else if (!was || !sameRow(was, mine || theirs)) out.set(id, mine || theirs);
+// Own and shared rows are merged side by side (unite), since campaigns and tasks move between them, and then parted again.
+// A row the account has in both places under one id is two different things (a colleague's copy of a planner, a change that
+// brought a task back): the own one gets another id, so neither covers the other.
+const TWIN = '-own';
+// the account's rows, without the copies a campaign leaves behind for a moment while it's being shared or unshared
+function accountRows() {
+  const r = Object.fromEntries([...OWN, ...SHARED].map(tbl => [tbl, new Map([...cloudRows[tbl]].map(([id, x]) => [id, strip(tbl, x)]))]));
+  for (const [id, c] of r.campaigns) {
+    const s = r.shared_campaigns.get(id);
+    if (!s) continue;
+    if (c.data.cat) { // just unshared: the own one counts
+      r.shared_campaigns.delete(id);
+      for (const [tid, t] of r.shared_tasks) if (t.campaign_id === id) r.shared_tasks.delete(tid);
+    } else if (s.owner === user.id) { // shared by me: the shared one counts
+      r.campaigns.delete(id);
+      for (const [tid, t] of r.tasks) if (t.campaign_id === id && r.shared_tasks.has(tid)) r.tasks.delete(tid);
+    }
+  }
+  return r;
+}
+function twins(r, mine, was) {
+  const c = new Set(), t = new Set();
+  for (const id of r.shared_campaigns.keys())
+    if (r.campaigns.has(id) || (mine?.campaigns.has(id) && !was.campaigns.has(id) && !was.shared_campaigns.has(id))) c.add(id);
+  for (const [id, x] of r.shared_tasks) {
+    const own = mine?.tasks.has(id) && !mine.shared_tasks.has(id), leaving = own && was.shared_tasks.has(id); // (I'm moving it out of there)
+    if (!leaving && (r.tasks.has(id) || (own && (!was.tasks.has(id) || x.by !== user.id)))) t.add(id);
+  }
+  return { c, t };
+}
+// cat: the row is written in the catalog's ids; sh: it comes from the shared tables
+function unite(r, tw) {
+  const c = new Map(), t = new Map(), as = (id, set) => (set.has(id) ? id + TWIN : id), named = (id, data) => (data.id === id ? data : { ...data, id });
+  for (const [id, x] of r.campaigns) { const k = as(id, tw.c); c.set(k, { pos: x.pos, data: named(k, x.data), cat: !!x.data.cat }); }
+  for (const [id, { data, ...shared }] of r.shared_campaigns) c.set(id, { shared, data, cat: true });
+  for (const [id, x] of r.tasks) { const k = as(id, tw.t), home = as(x.campaign_id, tw.c); t.set(k, { campaign_id: home, pos: x.pos, data: named(k, x.data), cat: !!c.get(home)?.cat && !c.get(home).shared }); }
+  for (const [id, x] of r.shared_tasks) t.set(id, { ...x, cat: true, sh: true });
+  return { campaigns: c, tasks: t };
+}
+function part(u, ids) {
+  const out = { campaigns: new Map(), tasks: new Map(), shared_campaigns: new Map(), shared_tasks: new Map() };
+  const data = (x, cat) => (x.cat === cat ? x.data : swapIds(x.data, cat ? ids.toCat : ids.toLocal));
+  for (const [id, x] of u.campaigns) if (x.shared) out.shared_campaigns.set(id, { ...x.shared, data: data(x, true) }); else out.campaigns.set(id, { pos: x.pos ?? 0, data: data(x, !!x.data.cat) });
+  for (const [id, x] of u.tasks) {
+    const home = u.campaigns.get(x.campaign_id), row = { campaign_id: x.campaign_id, pos: x.pos };
+    if (home ? home.shared : x.sh && x.campaign_id !== 'general') out.shared_tasks.set(id, { ...row, data: data(x, true), by: x.by, at: x.at }); // (no home: its campaign is on the way)
+    else out.tasks.set(id, { ...row, data: data(x, !!home?.data.cat) });
   }
   return out;
+}
+// lostTasks collects what I added or changed in a shared campaign I don't see any more
+function mergeAll(b, m, t, ids, lostTasks) {
+  const camps = new Map(), tasks = new Map(), lost = new Set(), away = new Set();
+  const three = (tbl, id) => { // (all in the same ids, or a market would look like two)
+    const v = [b, m, t].map(u => u[tbl].get(id)), mixed = v.some(x => x?.cat) && v.some(x => x && !x.cat);
+    return mixed ? v.map(x => (!x || x.cat ? x : { ...x, cat: true, data: swapIds(x.data, ids.toCat) })) : v;
+  };
+  for (const id of new Set([...t.campaigns.keys(), ...m.campaigns.keys()])) {
+    const [was, mine, theirs] = three('campaigns', id);
+    // a shared campaign is never deleted or brought back from here, whatever happened to this browser's copy
+    if (theirs && !mine && (theirs.shared || was?.shared)) { camps.set(id, theirs); if (was) away.add(id); }
+    else if (!theirs && mine.shared) lost.add(id);
+    else if (mine && theirs) camps.set(id, { ...merge3(was, mine, theirs), shared: theirs.shared });
+    else if (!was || !sameRow(was, mine || theirs)) camps.set(id, mine || theirs);
+  }
+  for (const id of new Set([...t.tasks.keys(), ...m.tasks.keys()])) {
+    const [was, mine, theirs] = three('tasks', id);
+    let x = mine || theirs;
+    if (mine && theirs) x = { ...merge3(was, mine, theirs), by: theirs.by, at: theirs.at };
+    else if (was && sameRow(was, x) && !(theirs && away.has(was.campaign_id))) continue;
+    const home = x.campaign_id;
+    if (lost.has(home)) {
+      if (theirs && theirs.campaign_id !== home) x = { ...x, campaign_id: theirs.campaign_id, pos: theirs.pos }; // (it was on its way in: it stays where it was)
+      else { if (mine && (!was || !sameRow(was, mine))) lostTasks.push([mine, m.campaigns.get(home).data]); continue; }
+    } else if (home !== 'general' && !camps.has(home)) {
+      // a task whose campaign was deleted on the other side: a new or changed one brings its campaign back
+      const c = m.campaigns.get(home) || t.campaigns.get(home);
+      if (c && !c.shared) { if (was && sameRow(was, x)) continue; camps.set(home, c); } // (none: its campaign is still on the way)
+    }
+    tasks.set(id, x);
+  }
+  return { campaigns: camps, tasks };
 }
 function mergeText(b, m, t) {
   if (m === t || t == null || b === t) return m;
@@ -9052,36 +9282,39 @@ function takeIn() {
   if (saveTimer) { clearTimeout(saveTimer); saveTimer = null; save(); }
   readCloudMeta();
   base = readJSON(BASE_STORE) || {};
-  const theirs = { campaigns: new Map(), tasks: new Map(), docs: new Map() };
-  for (const tbl of Object.keys(theirs)) for (const [id, r] of cloudRows[tbl]) theirs[tbl].set(id, strip(tbl, r));
-  const rows = { ...theirs, docs: new Map(theirs.docs) };
+  const acc = accountRows(), docs = new Map(acc.docs), lost = [];
+  let mine = null, was = null;
   if (cloud.dirty.some(k => LISTS.includes(k))) {
-    const mine = localRows(), was = localRows(k => base[k]);
-    rows.campaigns = mergeRows(was.campaigns, mine.campaigns, theirs.campaigns);
-    rows.tasks = mergeRows(was.tasks, mine.tasks, theirs.tasks);
-    // a task whose campaign was deleted on the other side: a new or changed one brings its campaign back
-    for (const [id, t] of rows.tasks) {
-      if (t.campaign_id === 'general' || rows.campaigns.has(t.campaign_id)) continue;
-      const c = mine.campaigns.get(t.campaign_id) || theirs.campaigns.get(t.campaign_id);
-      if (!c) continue; // (its campaign is still on the way)
-      const old = was.tasks.get(id);
-      if (old && sameRow(old, t)) rows.tasks.delete(id); else rows.campaigns.set(t.campaign_id, c);
-    }
+    for (const k of LISTS) if (!cloud.dirty.includes(k)) { base[k] = localStorage.getItem(k); cloud.dirty.push(k); } // (an older version of the page knew fewer lists)
+    mine = localRows();
+    was = localRows(k => base[k]);
   }
   for (const k of cloud.dirty) if (!LISTS.includes(k)) {
-    const v = mergeText(base[k], localStorage.getItem(k), theirs.docs.get(k)?.value);
-    if (v == null) rows.docs.delete(k); else rows.docs.set(k, { value: v });
+    const v = mergeText(base[k], localStorage.getItem(k), acc.docs.get(k)?.value);
+    if (v == null) docs.delete(k); else docs.set(k, { value: v });
   }
-  const list = tbl => [...rows[tbl]].map(([id, r]) => ({ [rowKey(tbl)]: id, ...r }));
-  const text = cloudToLocal({ campaigns: list('campaigns'), tasks: list('tasks'), docs: list('docs') });
-  const changed = applyCloud(text);
+  const su = parsed(docs.get(SETUP_STORE)?.value), ids = idMap(su?.segments || SEGMENTS, su?.dests || DESTS);
+  const tw = twins(acc, mine, was), theirs = unite(acc, tw);
+  const rows = { ...part(mine ? mergeAll(unite(was, tw), unite(mine, tw), theirs, ids, lost) : theirs, ids), docs };
+  const changed = applyCloud(rowsText(rows));
+  saveCloudMeta();
   rebase();
-  for (const key of changed) dispatchEvent(new StorageEvent('storage', { key, newValue: localStorage.getItem(key) }));
+  const tell = key => dispatchEvent(new StorageEvent('storage', { key, newValue: localStorage.getItem(key) }));
+  if (changed.includes(SETUP_STORE)) tell(SETUP_STORE);
+  if (adoptCatalog() && !changed.some(k => LISTS.includes(k))) changed.push(SHARED_STORE);
+  for (const key of changed) if (key !== SETUP_STORE) tell(key);
+  afterTaking(lost, ids);
   return rows;
+}
+const rowsText = rows => cloudToLocal(Object.fromEntries(Object.entries(rows).map(([tbl, m]) => [tbl, [...m].map(([id, r]) => ({ [rowKey(tbl)]: id, ...r }))])));
+// the account's rows as the texts this browser would hold
+function accountText() {
+  const acc = accountRows();
+  return rowsText({ ...part(unite(acc, twins(acc)), idMap(SEGMENTS, DESTS)), docs: acc.docs });
 }
 // this browser has taken in all of the account's rows: that's what the next changes are measured against
 function rebase() {
-  const now = cloudToLocal(cloudList());
+  const now = accountText();
   base = Object.fromEntries(cloud.dirty.map(k => [k, now[k] ?? null]));
   saveBase();
 }
@@ -9094,27 +9327,41 @@ async function push() {
   if (!cloud.dirty.length) return setCloud('saved'); // (another tab sent it)
   if (midDrag()) return schedulePush(500);
   const uid = user.id;
-  let taken = false;
+  let taken = false, again = false, held = false; // again: something has to be merged and sent once more; held: refused by the account
   netBusy = true;
   try {
     // changes the live connection hasn't brought yet (just woken up, just back online); 10 s back, for saves that crossed
     const since = seenAt && new Date(new Date(seenAt) - 10000).toISOString();
-    const got = await Promise.all(['campaigns', 'tasks', 'docs'].map(tbl => fetchRows(tbl, uid, since)));
+    const tables = sharedOn ? [...OWN, ...SHARED] : OWN;
+    const got = await Promise.all(tables.map(tbl => fetchRows(tbl, OWN.includes(tbl) && uid, since)));
     if (user?.id !== uid || midDrag()) return;
-    ['campaigns', 'tasks', 'docs'].forEach((tbl, i) => got[i].forEach(r => absorb(tbl, r)));
+    tables.forEach((tbl, i) => got[i].forEach(r => absorb(tbl, r)));
+    if (inBoth()) { await fetchAll(); if (user?.id !== uid || midDrag()) return; } // (what moved on another computer was deleted at its old place, which this doesn't tell)
     const rows = takeIn(), sent = [...cloud.dirty], snap = sent.map(k => localStorage.getItem(k)), cur = localRows();
+    const mineOf = tbl => (!sent.some(k => LISTS.includes(k) === (tbl !== 'docs')) ? null : [...cur[tbl]].filter(([id]) => tbl !== 'docs' || sent.includes(id)));
     taken = true;
-    for (const tbl of ['campaigns', 'tasks', 'docs']) {
-      if (!sent.some(k => LISTS.includes(k) === (tbl !== 'docs'))) continue;
-      const mine = [...cur[tbl]].filter(([id]) => tbl !== 'docs' || sent.includes(id));
-      const up = mine.filter(([id, r]) => { const c = cloudRows[tbl].get(id); return !c || !same(strip(tbl, c), r); });
-      const gone = [...cloudRows[tbl].keys()].filter(id => !cur[tbl].has(id) && !rows[tbl].has(id));
+    // first everything new or changed, then the deletes: a task moving between the own and the shared ones is never in neither
+    for (const tbl of OWN) {
+      const up = (mineOf(tbl) || []).filter(([id, r]) => { const c = cloudRows[tbl].get(id); return !c || !same(strip(tbl, c), r); });
       for (let i = 0; i < up.length; i += 500) {
         const part = up.slice(i, i + 500).map(([id, r]) => ({ user_id: uid, [rowKey(tbl)]: id, ...r }));
         const { data, error } = await sb.from(tbl).upsert(part, { onConflict: `user_id,${rowKey(tbl)}` }).select(`${rowKey(tbl)},updated_at`);
         if (error) throw error;
+        const moved = await movedAway(tbl, part); // (shared from another computer this very moment: not mine to write any more)
+        if (moved.size) again = true;
         const at = new Map((data || []).map(r => [r[rowKey(tbl)], r.updated_at]));
-        for (const r of part) { buried[tbl].delete(r[rowKey(tbl)]); cloudRows[tbl].set(r[rowKey(tbl)], { ...r, updated_at: at.get(r[rowKey(tbl)]) }); }
+        for (const r of part) if (!moved.has(r[rowKey(tbl)])) { buried[tbl].delete(r[rowKey(tbl)]); cloudRows[tbl].set(r[rowKey(tbl)], { ...r, updated_at: at.get(r[rowKey(tbl)]) }); }
+      }
+    }
+    const saveLists = sharedOn && sent.some(k => LISTS.includes(k)), after = saveLists ? await sendShared(cur) : {};
+    for (const tbl of OWN) {
+      if (!mineOf(tbl)) continue;
+      let gone = [...cloudRows[tbl].keys()].filter(id => !cur[tbl].has(id) && !rows[tbl].has(id));
+      // one that went to a shared campaign is deleted here only when the account says that it's there
+      const shared = gone.filter(id => cur[`shared_${tbl}`]?.has(id));
+      if (shared.length) {
+        const there = await sharedIds(`shared_${tbl}`, 'id', shared), missing = new Set(shared.filter(id => !there.has(id)));
+        if (missing.size) { gone = gone.filter(id => !missing.has(id)); again = true; }
       }
       for (let i = 0; i < gone.length; i += 100) {
         const part = gone.slice(i, i + 100), { error } = await sb.from(tbl).delete().eq('user_id', uid).in(rowKey(tbl), part);
@@ -9122,21 +9369,28 @@ async function push() {
         for (const id of part) bury(tbl, id);
       }
     }
+    if (saveLists) await dropShared(cur, rows, after);
+    held = after.held;
+    if (after.denied || again) resyncSoon(0); // (ask for everything afresh)
+    again ||= after.again;
     // sent, unless it was saved again meanwhile
     const fresh = sent.filter((k, i) => localStorage.getItem(k) !== snap[i]);
-    if (fresh.some(k => LISTS.includes(k))) fresh.push(...LISTS);
+    if (again || held || fresh.some(k => LISTS.includes(k))) fresh.push(...LISTS);
+    if (saveLists) stampNew();
     readCloudMeta();
     cloud.dirty = cloud.dirty.filter(k => !sent.includes(k) || fresh.includes(k));
     rebase();
     saveCloudMeta();
-    if (user) setCloud(cloud.dirty.length ? 'saving' : 'saved');
+    held &&= !again;
+    if (user) setCloud(held ? 'error' : cloud.dirty.length ? 'saving' : 'saved');
   } catch (e) {
+    held = false;
     if (taken) { readCloudMeta(); rebase(); } // (what did get through counts)
     if (user) setCloud(navigator.onLine ? 'error' : 'offline');
   } finally {
     netDone();
     readCloudMeta();
-    if (cloud.dirty.length) { if (cloudState === 'saving') schedulePush(300); else { clearTimeout(pushTimer); pushTimer = setTimeout(push, 15000); } } // (try again shortly)
+    if (cloud.dirty.length && !held) { if (cloudState === 'saving') schedulePush(300); else { clearTimeout(pushTimer); pushTimer = setTimeout(push, 15000); } } // (try again shortly)
   }
 }
 addEventListener('offline', () => { if (user) setCloud('offline'); });
@@ -9162,22 +9416,25 @@ function applyCloud(next, replace) {
 let applyTimer = 0;
 function onRemote(table, payload) {
   if (netBusy) return late.push([table, payload]);
-  const k = rowKey(table);
+  const k = rowKey(table), shared = SHARED.includes(table);
   if (payload.eventType === 'DELETE') {
     const id = payload.old?.[k];
     if (payload.old?.user_id && payload.old.user_id !== user?.id) return; // (deletes of other accounts are heard too)
     if (id == null) return resyncSoon(); // (a delete without its row id: fetch everything once)
+    if (shared && !cloudRows[table].has(id)) return; // (one of somebody else's)
     if (new Date(stamp(cloudRows[table].get(id)) || 0) > new Date(payload.commit_timestamp || Date.now())) return resyncSoon(); // (put back since? ask)
     bury(table, id);
-  } else if (payload.new?.[k] != null && (table === 'docs' ? 'value' : 'data') in payload.new) absorb(table, payload.new);
+    if (shared) heardGone.add(`${table} ${id}`);
+  } else if (payload.new?.[k] != null && (table === 'docs' ? 'value' : 'data') in payload.new) absorb(table, payload.new, payload.eventType === 'INSERT');
   else return resyncSoon(); // (too big to travel with the message)
   clearTimeout(applyTimer);
   applyTimer = setTimeout(applyRemote, 150); // a batch of rows (a whole campaign moving) lands as one redraw
 }
-function applyRemote() {
+function applyRemote(fresh) {
   clearTimeout(applyTimer);
-  if (!user) return;
-  if (netBusy || midDrag()) { applyTimer = setTimeout(applyRemote, 300); return; }
+  if (!user || readCloudMeta().owner !== user.id) return; // (this browser's planner isn't this account's (yet))
+  if (netBusy || midDrag()) { applyTimer = setTimeout(applyRemote, 300, fresh); return; }
+  if (fresh !== true && inBoth()) return resyncSoon(0); // (on its way from the own ones to the shared ones or back)
   takeIn();
   if (cloud.dirty.length) schedulePush(300);
 }
@@ -9188,7 +9445,8 @@ function resyncSoon(ms = 400) {
     if (!user || !navigator.onLine) return; // (coming back online asks again)
     if (netBusy) return resyncSoon();
     try { await pullAll(); } catch (e) { return resyncSoon(15000); }
-    applyRemote();
+    listenShared();
+    applyRemote(true);
     if (user && !readCloudMeta().dirty.length) setCloud('saved');
   }, ms);
 }
@@ -9202,12 +9460,14 @@ function listen() {
     if (joined) resyncSoon(); // (back after a drop)
     joined = true;
   });
+  listenShared();
 }
 addEventListener('online', () => { if (user) resyncSoon(0); });
 
 // signed in: this browser's planner and the account's come together
 async function startCloud(u) {
   user = u;
+  coSig = null;
   syncAcct();
   loadProfile();
   loadCompany(true);
@@ -9216,35 +9476,33 @@ async function startCloud(u) {
   try { rows = await pullAll(); } catch (e) { setCloud('offline'); setTimeout(() => user && startCloud(user), 20000); return; }
   if (readCloudMeta().owner === user.id) {
     // the same account as before: the cloud's changes come in, this browser's unsent ones go up
+    meId = user.id;
     listen();
-    applyRemote();
+    applyRemote(true);
     if (cloud.dirty.length) schedulePush(0); else setCloud('saved');
     return;
   }
   const local = localHasPlanner(), empty = cloudEmpty(rows);
   if (!local) {
     // nothing here yet: the account's planner comes down (a new account starts with the setup steps)
-    cloud = { owner: user.id, dirty: [] };
-    rebase();
-    saveCloudMeta();
+    newOwner([]);
     if (empty) {
       cloud.dirty = CLOUD_KEYS.filter(k => localStorage.getItem(k) !== null);
       rebase();
       saveCloudMeta();
       listen();
+      applyRemote(true); // (what a team shares with me)
       schedulePush(0);
       if (!localStorage.getItem(SETUP_STORE) && !onbDlg.open) onbStart(); // a new account: the setup steps
       return;
     }
-    applyCloud(cloudToLocal(rows), true);
+    applyCloud(accountText(), true);
     return location.reload();
   }
   if (empty) {
     const up = await ask({ title: 'Upload this planner to your account?', text: "This browser has a planner. Upload it, and it opens on any computer you sign in on. If you don't, you're signed out and it stays only here.", ok: 'Upload', danger: false });
     if (!up) return signOut(true);
-    cloud = { owner: user.id, dirty: [...CLOUD_KEYS] };
-    rebase();
-    saveCloudMeta();
+    newOwner([...CLOUD_KEYS]);
     listen();
     return schedulePush(0);
   }
@@ -9252,22 +9510,18 @@ async function startCloud(u) {
   const pick = await ask({ title: 'Which planner do you want to keep?', text: 'Your account and this browser each have a planner. The one you don’t keep is downloaded as a backup file first, so nothing is lost.', ok: 'My account’s', alt: 'This browser’s', danger: false });
   if (!pick) return signOut(true);
   if (pick === 'alt') {
-    downloadJSON({ app: 'planner', version: 1, exportedAt: new Date().toISOString(), ...backupFromRows(rows) }, 'planner-account-backup');
-    cloud = { owner: user.id, dirty: [...CLOUD_KEYS] };
-    rebase();
-    saveCloudMeta();
+    downloadJSON({ app: 'planner', version: 1, exportedAt: new Date().toISOString(), ...backupFromRows() }, 'planner-account-backup');
+    newOwner([...CLOUD_KEYS]);
     listen();
     return schedulePush(0);
   }
   document.getElementById('bk-export').click(); // this browser's planner, as a file
-  cloud = { owner: user.id, dirty: [] };
-  rebase();
-  saveCloudMeta();
-  applyCloud(cloudToLocal(rows), true);
+  newOwner([]);
+  applyCloud(accountText(), true);
   setTimeout(() => location.reload(), 600);
 }
-function backupFromRows(rows) {
-  const l = cloudToLocal(rows), j = k => { try { return JSON.parse(l[k]); } catch (e) { return undefined; } };
+function backupFromRows() {
+  const l = accountText(), j = k => { try { return JSON.parse(l[k]); } catch (e) { return undefined; } };
   return { campaigns: j(STORE) || [], general: j(GENERAL_STORE) || [], notes: j('planner.notes.v1') || [], trash: j('planner.trash.v1') || [], colOrder: j('planner.colorder.v1') || [], pet: j('planner.pet.v1'), setup: j(SETUP_STORE) };
 }
 function downloadJSON(obj, name) {
@@ -9285,6 +9539,8 @@ async function signOut(quiet) {
     const r = await ask({ title: 'Sign out?', text: `${unsent ? 'Some changes haven’t reached your account yet (you’re offline). ' : ''}Keep a copy of the planner on this computer, or remove it (handy on a shared computer).`, ok: 'Sign out', alt: 'Sign out and remove', danger: false });
     if (!r) return;
     if (r === 'alt') {
+      await flush().catch(() => {}); // (what was changed a moment ago)
+      if (!unsent && readCloudMeta().dirty.length && !await ask({ title: 'Remove it anyway?', text: 'Some changes couldn’t be sent to your account. They would be lost.', ok: 'Remove' })) return;
       await sb.auth.signOut();
       for (const k of [...CLOUD_KEYS, CLOUD_STORE, BASE_STORE, PROFILE_CACHE]) try { localStorage.removeItem(k); } catch (e) {}
       return location.reload();
@@ -9292,6 +9548,8 @@ async function signOut(quiet) {
   }
   cloudChannel?.unsubscribe();
   cloudChannel = null;
+  sharedChannel?.unsubscribe();
+  sharedChannel = null;
   user = null;
   profile = null;
   co = null;
@@ -9572,6 +9830,7 @@ async function loadCompany(first) {
   }
   syncAcct();
   renderCompany();
+  coLoaded();
   if (first) { coListen(); coInvites(); }
 }
 // changes by colleagues (someone joins, is let in, teams change) arrive live; the company is read again
@@ -9755,6 +10014,335 @@ coDlg.addEventListener('click', async e => {
   }
 });
 
+// ---------- shared campaigns: data (sync, and what the screens use) ----------
+// The rows come and go with the account's own (cloudRows, takeIn, push). What changes here is sent with save_shared, which
+// refuses a row that somebody changed meanwhile; their version is then merged in like a live change, and sent again.
+const uuids = /^[0-9a-f]{8}-[0-9a-f-]{27}$/;
+const listOf = kind => (kind === 'seg' ? SEGMENTS : DESTS);
+let catalogRows = [], catalogAsked = new Set();
+// the shared tables' rows: [campaigns, tasks]. A database that doesn't have them yet: no sharing, nothing else changes
+async function fetchShared() {
+  const uid = user.id, had = new Set([...SEGMENTS, ...DESTS].map(x => x.co));
+  let got;
+  try { got = await Promise.all([...SHARED, 'catalog'].map(tbl => fetchRows(tbl))); }
+  catch (e) {
+    if (!(['PGRST205', '42P01'].includes(e?.code) || /could not find the table|relation .* does not exist/i.test(e?.message)) || (readJSON(SHARED_STORE) || []).length) throw e;
+    sharedOn = false;
+    return [[], []];
+  }
+  if (user?.id !== uid) throw Error('signed out');
+  sharedOn = true;
+  catalogRows = got[2];
+  catalogAsked.clear();
+  // items that know a twin of another company (I changed companies, or this planner was another account's) forget it
+  const off = readCloudMeta().owner !== uid || !co?.me || !catalogRows.length ? [] : [...SEGMENTS, ...DESTS].filter(x => x.co && had.has(x.co) && !catalogRows.some(r => r.id === x.co));
+  for (const x of off) { twinOf.delete(`seg ${x.id}`); twinOf.delete(`dest ${x.id}`); delete x.co; delete x.fresh; }
+  if (off.length) saveSetup();
+  return got;
+}
+// colleagues' changes arrive live, on a connection of their own (on a database without these tables it would take the other one down)
+function listenShared() {
+  if (!sharedOn || sharedChannel || !user) return;
+  const ch = sharedChannel = sb.channel(`shared-${user.id}`);
+  for (const table of SHARED) ch.on('postgres_changes', { event: '*', schema: 'public', table }, p => onRemote(table, p));
+  ch.on('postgres_changes', { event: '*', schema: 'public', table: 'catalog' }, p => { if (p.new?.id) catalogRows = [...catalogRows.filter(r => r.id !== p.new.id), p.new]; });
+  let joined = false;
+  ch.subscribe(status => {
+    if (status !== 'SUBSCRIBED') return;
+    if (joined) { resyncSoon(); if (user) loadCompany(); }
+    joined = true;
+  });
+}
+sharedNow = () => seenAt || new Date().toISOString();
+whoIs = (t, c) => (co ? sharing.who(t, c) : t.who || null);
+// the company was read again: when my teams changed, so may have the campaigns I see (no row tells that)
+let coLook = '';
+function coLoaded() {
+  const mine = !co?.me ? '' : JSON.stringify([co.me.company_id, co.me.role === 'pending', co.tm.filter(x => x.user_id === user.id).map(x => x.team_id).sort()]);
+  if (coSig !== null && coSig !== mine) resyncSoon(0);
+  coSig = mine;
+  const look = JSON.stringify([co?.members, co?.teams, co?.tm, co && [...co.profiles]]);
+  if (look !== coLook && campaigns.some(c => c.shared) && !midDrag() && !document.activeElement?.matches('#cboard .t-add')) renderAll(); // (names and faces)
+  coLook = look;
+}
+// every market and destination a shared campaign uses has a place in my setup: one of mine with the same code or name, or a new one.
+// (a new one takes the catalog's id, so that two computers adding it add the same one). True when the setup changed
+function adoptCatalog() {
+  const used = { seg: new Set(), dest: new Set() }, note = kind => id => { used[kind].add(id); return id; }, plain = v => (v || '').trim().toLowerCase();
+  for (const c of [...(readJSON(SHARED_STORE) || []), ...(readJSON(STORE) || []).filter(x => x.cat)]) swapIds(c, note);
+  let n = 0, ask = false;
+  for (const kind of ['seg', 'dest']) for (const id of used[kind]) {
+    const list = listOf(kind), key = kind === 'seg' ? 'code' : 'name';
+    if (list.some(x => x.co === id)) continue;
+    const row = catalogRows.find(r => r.id === id && r.kind === kind);
+    if (!row) { if (uuids.test(id) && !catalogAsked.has(id)) { catalogAsked.add(id); ask = true; } continue; }
+    const mine = list.find(x => x.id === id) || list.find(x => !x.co && plain(x[key]) === plain(row[key]));
+    if (mine) mine.co = id;
+    else {
+      list.push({ id, co: id, fresh: true, name: row.name || row.code, ...(kind === 'seg' ? { code: row.code, flag: row.flag || '' } : { color: row.color || freeColor(DESTS) }) });
+      if (kind === 'dest') destFilter.add(id);
+    }
+    n++;
+  }
+  if (n) { saveSetup(); applySetup(true); }
+  if (ask && user && sharedOn) fetchRows('catalog').then(rows => { catalogRows = rows; if (user && adoptCatalog()) syncFromOtherTab(); }, () => catalogAsked.clear()); // (added a moment ago)
+  return n > 0;
+}
+// the end of takeIn: what I had added to a campaign I don't see any more goes to my Trash, and my own view of the shared ones is kept up
+function afterTaking(lost, ids) {
+  for (const id of cloudRows.shared_campaigns.keys()) goneShared.delete(id);
+  for (const [x, c] of lost) {
+    goneShared.add(c.id);
+    const { sub, ...t } = ownTask(swapIds(x.data, ids.toLocal));
+    trash.unshift({ type: 'task', t, cid: 'general', cname: c.name, color: c.color, at: Date.now() }); // (Restore puts it into General)
+  }
+  if (lost.length) saveTrash();
+  for (const id in shView) if (!campaigns.some(c => c.id === id)) goneShared.add(id);
+  saveView(allFresh && sharedOn ? { campaigns: cloudRows.shared_campaigns, tasks: cloudRows.shared_tasks } : null);
+  allFresh = false;
+  // a campaign that isn't shared any more is back in this planner's ids: that's how it is kept from now on
+  if ((readJSON(STORE) || []).some(c => c.cat && !campaigns.find(x => x.id === c.id)?.cat)) save();
+}
+const inBoth = () => SHARED.some((tbl, i) => [...cloudRows[tbl].keys()].some(id => cloudRows[OWN[i]].has(id)));
+// which of these ids the shared tables have
+async function sharedIds(tbl, col, ids) {
+  const out = new Set();
+  for (let i = 0; i < ids.length; i += 100) {
+    const { data, error } = await sb.from(tbl).select(col).in(col, ids.slice(i, i + 100));
+    if (error) throw error;
+    for (const r of data) out.add(r[col]);
+  }
+  return out;
+}
+// own rows just written that turn out to be shared: another computer of mine did that since we last asked. They go
+// again (this browser still has them as unsent), and are merged into the shared ones at the next round
+async function movedAway(tbl, part) {
+  if (!sharedOn || tbl === 'docs' || !co?.me) return new Set();
+  const camps = [...new Set(part.map(r => (tbl === 'tasks' ? r.campaign_id : r.id)))].filter(id => id !== 'general' && !cloudRows.shared_campaigns.has(id));
+  const inCamps = camps.length ? await sharedIds('shared_campaigns', 'id', camps) : new Set();
+  const ids = tbl === 'tasks' ? part.map(r => r.id).filter(id => !cloudRows.shared_tasks.has(id)) : [];
+  const alone = ids.length ? await sharedIds('shared_tasks', 'id', ids) : new Set();
+  const moved = part.filter(r => inCamps.has(tbl === 'tasks' ? r.campaign_id : r.id) || alone.has(r.id)).map(r => r.id);
+  for (let i = 0; i < moved.length; i += 100) {
+    const { error } = await sb.from(tbl).delete().eq('user_id', user.id).in('id', moved.slice(i, i + 100));
+    if (error) throw error;
+  }
+  return new Set(moved);
+}
+const refused = new Map(); // rows the account wouldn't take, as they were: not sent again until they change
+async function saveShared(out, body) {
+  const { data, error } = await sb.rpc('save_shared', { camps: [], tasks: [], gone: [], ...body });
+  if (error) throw error;
+  const sent = new Map([...(body.camps || []), ...(body.tasks || [])].map(r => [r.id, r]));
+  [data.camps, data.tasks].forEach((rows, i) => { for (const r of rows) {
+    buried[SHARED[i]].delete(r.id);
+    cloudRows[SHARED[i]].set(r.id, r);
+    refused.delete(r.id);
+    if (!same(r.data, sent.get(r.id)?.data)) out.differs = true; // (somebody assigned who isn't there any more)
+  } });
+  for (const id of data.gone) { refused.delete(id); bury('shared_tasks', id); }
+  for (const r of data.stale.camps) late.push([SHARED[0], { eventType: 'UPDATE', new: r }]);
+  for (const r of [...data.stale.tasks, ...data.stale.gone]) late.push([SHARED[1], { eventType: 'UPDATE', new: r }]);
+  if (data.stale.camps.length || data.stale.tasks.length || data.stale.gone.length) out.again = true;
+  for (const id of data.denied) { refused.set(id, sent.has(id) ? wanted(sent.get(id)) : ''); out.denied = out.again = true; }
+}
+const wanted = r => sortedJSON(JSON.stringify([r.campaign_id, r.pos, r.data]));
+async function sendShared(cur) {
+  const out = {}, put = { camps: [], tasks: [] };
+  const add = (to, r) => { if (refused.get(r.id) === wanted(r)) out.held = true; else put[to].push(r); };
+  for (const [id, r] of cur.shared_campaigns) {
+    const c = cloudRows.shared_campaigns.get(id);
+    if (c && !same(c.data, r.data)) add('camps', { id, at: c.updated_at, data: r.data });
+  }
+  for (const [id, { campaign_id, pos, data }] of cur.shared_tasks) {
+    const c = cloudRows.shared_tasks.get(id);
+    if (cloudRows.shared_campaigns.has(campaign_id) && !(c && c.campaign_id === campaign_id && c.pos === pos && same(c.data, data))) add('tasks', { id, campaign_id, pos, at: c?.updated_at ?? null, data });
+  }
+  for (const to in put) for (let i = 0; i < put[to].length; i += 300) await saveShared(out, { [to]: put[to].slice(i, i + 300) });
+  if (out.differs) applyTimer = setTimeout(applyRemote, 150);
+  return out;
+}
+// tasks deleted here (or moved out): never those of a campaign that is missing here as a whole
+async function dropShared(cur, rows, out) {
+  const gone = [];
+  for (const [id, r] of cloudRows.shared_tasks) {
+    if (cur.shared_tasks.has(id) || rows.shared_tasks.has(id) || !cur.shared_campaigns.has(r.campaign_id) || (cur.tasks.has(id) && !cloudRows.tasks.has(id))) continue;
+    if (refused.get(id) === '') out.held = true; else gone.push({ id, at: r.updated_at });
+  }
+  for (let i = 0; i < gone.length; i += 300) await saveShared(out, { gone: gone.slice(i, i + 300) });
+}
+// tasks just sent learn who added them and when, quietly (without a redraw in the middle of a move)
+function stampNew() {
+  const list = readJSON(SHARED_STORE) || [], news = list.flatMap(c => c.tasks).filter(t => !t.at && cloudRows.shared_tasks.has(t.id));
+  if (!news.length) return;
+  for (const t of news) {
+    const r = cloudRows.shared_tasks.get(t.id), live = taskByTid(t.id), what = { by: r.created_by, at: r.created_at };
+    Object.assign(t, what);
+    if (live && campaignOfTask(live).shared) Object.assign(live, what);
+  }
+  try { localStorage.setItem(SHARED_STORE, JSON.stringify(list)); } catch (e) {}
+}
+// this browser's planner belongs to the signed-in account from now on. What another account's team shared doesn't come along
+// (changes of it that were never sent are saved to a file)
+function newOwner(dirty) {
+  if (readCloudMeta().owner !== user.id) {
+    if (cloud.owner && cloud.dirty.includes(SHARED_STORE)) {
+      const now = localRows().shared_tasks, was = localRows(k => base[k]).shared_tasks;
+      if ([...now].some(([id, t]) => !was.has(id) || !sameRow(was.get(id), t))) downloadJSON({ app: 'planner', version: 1, exportedAt: new Date().toISOString(), campaigns: loadShared() }, 'planner-shared-backup');
+    }
+    for (const k of [SHARED_STORE, SHARED_VIEW]) try { localStorage.removeItem(k); } catch (e) {}
+    campaigns = campaigns.filter(c => !c.shared);
+    shView = {};
+  }
+  cloud = { owner: meId = user.id, dirty };
+  rebase();
+  saveCloudMeta();
+}
+const pause = ms => new Promise(r => setTimeout(r, ms));
+const OFFLINE = 'You’re offline. Try again once you’re back online.';
+// everything unsent goes up now (and the engine is free afterwards); throws when that doesn't work
+async function flush() {
+  if (ntTimer || saveTimer) { clearTimeout(saveTimer); clearTimeout(ntTimer); saveTimer = null; if (ntTimer) saveNotes(); ntTimer = null; save(); }
+  for (let bad = 0; bad < 4;) {
+    if (!user || !navigator.onLine) throw Error(OFFLINE);
+    if (netBusy) { await pause(60); continue; }
+    if (!readCloudMeta().dirty.length) return;
+    await push();
+    if (cloudState !== 'saved') { bad += cloudState === 'saving' ? .1 : 1; await pause(100); }
+  }
+  throw Error('Couldn’t send your latest changes. Try again in a moment.');
+}
+// one of the server's functions, with everything of mine sent before and everything fetched after
+async function sharedCall(fn, args) {
+  await flush();
+  netBusy = true;
+  let error = null, fetched = false;
+  try { ({ error } = await sb.rpc(fn, args())); } catch (e) { error = e; }
+  if (!error?.shown) try { await fetchAll(); fetched = true; } catch (e) { resyncSoon(3000); } // (also after an error: the answer may have got lost on the way)
+  netDone();
+  if (fetched) applyRemote(true);
+  if (error) throw Error(error.shown ? error.message : rpcErr(error));
+}
+const oops = text => Object.assign(Error(text), { shown: true });
+const lower = v => (v || '').trim().toLowerCase(), letters = v => lower(v).replace(/[^\p{L}\p{N}]/gu, '');
+// nearly the same word: one letter off, or one starts with the other (US, USA)
+function near(a, b) {
+  a = letters(a); b = letters(b);
+  if (!a || !b) return false;
+  if (a === b) return true;
+  if (Math.min(a.length, b.length) < 2 || Math.abs(a.length - b.length) > 1) return Math.min(a.length, b.length) > 3 && (a.startsWith(b) || b.startsWith(a));
+  if (a.startsWith(b) || b.startsWith(a)) return true;
+  if (Math.min(a.length, b.length) < 4) return false;
+  let i = 0, j = 0;
+  while (a[i] === b[i] && i < a.length) i++;
+  while (a.at(-1 - j) === b.at(-1 - j) && j < Math.min(a.length, b.length) - i) j++;
+  return Math.max(a.length, b.length) - i - j <= 1;
+}
+const sharing = {
+  ready: () => !!(user && sharedOn && co?.me && co.me.role !== 'pending' && cloud.owner === user.id),
+  teams: () => (!sharing.ready() ? [] : co.teams.map(t => ({ id: t.id, name: t.name, people: co.tm.filter(x => x.team_id === t.id && co.members.some(m => m.user_id === x.user_id && m.role !== 'pending')).map(x => x.user_id) })).filter(t => t.people.includes(user.id))),
+  people(c) {
+    if (!c.shared) return [];
+    const me = meId, owner = c.shared.owner, team = co ? co.tm.filter(x => x.team_id === c.shared.team && co.members.some(m => m.user_id === x.user_id && m.role !== 'pending')).map(x => x.user_id) : [me];
+    const rank = id => (id === owner ? 0 : id === me ? 1 : 2);
+    return [...new Set([owner, ...team].filter(Boolean))].sort((a, b) => rank(a) - rank(b) || (co ? coName(a).localeCompare(coName(b)) : 0));
+  },
+  isOwner: c => !!c.shared && c.shared.owner === meId,
+  canManage: c => sharing.isOwner(c) || !!(c.shared && co?.me?.role === 'admin' && co.tm.some(x => x.team_id === c.shared.team && x.user_id === meId)),
+  who: (t, c) => (t.who && sharing.people(c).includes(t.who) ? t.who : null),
+  isNew(t, c) {
+    const v = c.shared && shView[c.id];
+    return !!(v && t.by && t.by !== meId && t.at > v.since && !v.seen.includes(t.id));
+  },
+  seen(t, c) {
+    if (!sharing.isNew(t, c)) return;
+    shView[c.id] = { ...shView[c.id], seen: [...shView[c.id].seen, t.id] };
+    saveView();
+  },
+  catalog: kind => catalogRows.filter(r => r.kind === kind),
+  unmatched(segIds, destIds) {
+    return [['seg', segIds], ['dest', destIds]].flatMap(([kind, ids]) => listOf(kind).filter(x => (ids || []).includes(x.id) && !catalogRows.some(r => r.id === x.co)).map(item => {
+      // (one that another item of mine stands for already is no candidate, unless that one just came with a shared campaign)
+      const rows = sharing.catalog(kind).filter(r => !listOf(kind).some(x => x.co === r.id && x.id !== r.id)), key = kind === 'seg' ? 'code' : 'name';
+      const like = rows.find(r => lower(r[key]) === lower(item[key])) || rows.find(r => letters(r.name) && letters(r.name) === letters(item.name)) || rows.find(r => near(r[key], item[key])) || rows.find(r => near(r.name, item.name));
+      return { kind, item, like: like || null };
+    }));
+  },
+  async match(list) {
+    const twin = [];
+    for (const { kind, item, to } of list) {
+      let row = to;
+      if (!row) {
+        const { data, error } = await sb.rpc('add_catalog', { kind, code: (item.code || '').slice(0, 40), name: (item.name || '').slice(0, 60), flag: item.flag || '', color: item.color || '' });
+        if (error) throw Error(rpcErr(error));
+        row = Array.isArray(data) ? data[0] : data;
+        catalogRows = [...catalogRows.filter(r => r.id !== row.id), row];
+      }
+      twin.push([kind, item.id, row.id]);
+    }
+    for (const [kind, id, to] of twin) {
+      const l = listOf(kind), x = l.find(y => y.id === id);
+      if (!x) continue;
+      x.co = to;
+      // the one that had come with a shared campaign gives way to mine, unless my own things use it already
+      const extra = l.findIndex(y => y.id === to && y !== x), used = new Set();
+      swapIds({ subs: [...campaigns.filter(c => !c.shared), { tasks: general.tasks }, ...trash.map(y => y.c || y.t || {})] }, k => v => { if (k === kind) used.add(v); return v; });
+      if (extra > -1 && !used.has(to)) l.splice(extra, 1);
+    }
+    saveSetup();
+    applySetup(true);
+    if (campaigns.some(c => c.shared)) syncFromOtherTab();
+  },
+  async share(c, team) {
+    const id = c.id, find = () => campaigns.find(x => x.id === id);
+    if (!sharing.ready()) throw Error(navigator.onLine ? 'Join a company first.' : OFFLINE);
+    if (!navigator.onLine) throw Error(OFFLINE);
+    await flush();
+    try { await pullAll(); } catch (e) { throw Error(navigator.onLine ? 'Couldn’t reach your account. Try again in a moment.' : OFFLINE); } // (what my other computers changed a moment ago goes along)
+    applyRemote(true);
+    const mine = find(); // (parked and folded stay as they are, for me; it goes ahead, so that my other computers know in time)
+    if (mine) {
+      const flags = x => ({ ...(x.parked && { parked: x.parked }), ...(x.compact && { compact: true }) });
+      shView = { ...shView, [id]: { since: sharedNow(), seen: [], ...flags(mine), subs: Object.fromEntries(mine.subs.filter(x => x.parked || x.compact).map(x => [x.id, flags(x)])) } };
+      store(SHARED_VIEW, JSON.stringify(shView));
+    }
+    await sharedCall('share_campaign', () => {
+      const own = find();
+      if (!own || own.shared) throw oops(own ? 'This campaign is already shared.' : 'This campaign isn’t there any more.');
+      if (sharing.unmatched(own.segments, own.destinations).length) throw oops('Some of its markets aren’t in the company’s list yet.');
+      const { tasks, subs, example, cat, ...rest } = bare(swapIds(ownCampaign(own), idMap(SEGMENTS, DESTS).toCat));
+      if (tasks.length > 2000) throw oops('This campaign has too many tasks to share.');
+      return { cid: id, team, data: { ...rest, subs: subs.map(bare) }, tasks: tasks.map(({ example: ex, ...t }, i) => ({ id: t.id, pos: i * 1024, data: t })) };
+    });
+    save(); // (a task only the account knew may still have this planner's ids)
+  },
+  unshare: c => sharedCall('unshare_campaign', () => ({ cid: c.id })),
+  handOver: (c, who) => sharedCall('hand_over', () => ({ cid: c.id, who })),
+  async remove(c) {
+    const id = c.id, now = campaigns.find(x => x.id === id) || c, item = { c: structuredClone(ownCampaign(now)), at: Date.now(), pos: colOrder.indexOf(id) };
+    if (!navigator.onLine) throw Error(OFFLINE);
+    // the copy first: it must not be in neither place
+    trash.unshift(item);
+    saveTrash();
+    try {
+      await sharedCall('delete_shared', () => ({ cid: id }));
+    } catch (e) {
+      if (campaigns.some(x => x.id === id)) { trash = trash.filter(x => !(trashKind(x) === 'campaign' && x.c.id === id && x.at === item.at)); saveTrash(); }
+      throw e;
+    }
+    colOrder = colOrder.filter(x => x !== id);
+    saveOrder();
+    renderAll();
+  },
+  usedByShared(kind, id) {
+    return campaigns.filter(c => {
+      let hit = false;
+      if (c.shared) swapIds(c, k => v => { hit ||= k === kind && v === id; return v; });
+      return hit;
+    }).map(c => c.name);
+  },
+};
+
 // start: load the cloud library (the planner works without it), pick up a session, follow sign-ins and outs
 const hasSession = () => { try { return Object.keys(localStorage).some(k => /^sb-.*-auth-token$/.test(k)); } catch (e) { return false; } };
 function cloudInit() {
@@ -9808,11 +10396,13 @@ addEventListener('storage', e => {
     if (currentView === 'notes') renderNotes(); return; }
   if (e.key === SETUP_STORE) {
     try {
-      const n = JSON.parse(e.newValue);
+      const n = JSON.parse(e.newValue), had = new Set(DESTS.map(d => d.id)), twins = () => JSON.stringify([...SEGMENTS, ...DESTS].map(x => [x.id, x.co])), was = twins();
       SEGMENTS.splice(0, SEGMENTS.length, ...n.segments);
       DESTS.splice(0, DESTS.length, ...n.dests);
       Object.assign(setup, { destLabel: n.destLabel, pet: n.pet });
+      for (const d of DESTS) if (!had.has(d.id)) destFilter.add(d.id); // (a new one isn't filtered out)
       applySetup(true);
+      if (was !== twins() && localStorage.getItem(SHARED_STORE)) syncFromOtherTab(); // (the shared campaigns, with the new ids)
     } catch (err) {}
     return;
   }
@@ -9823,7 +10413,7 @@ addEventListener('storage', e => {
     else { pet = loadPet() || pet; petDecay(); petRefresh(); }
     if (e.key) return;
   }
-  if (e.key === null || [STORE, GENERAL_STORE, TRASH_STORE, ORDER_STORE].includes(e.key)) syncFromOtherTab();
+  if (e.key === null || [STORE, GENERAL_STORE, SHARED_STORE, SHARED_VIEW, TRASH_STORE, ORDER_STORE].includes(e.key)) syncFromOtherTab();
 });
 
 // a tab left open overnight moves on to the new day: statuses, the Today line, due chips, This week
