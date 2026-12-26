@@ -3363,9 +3363,10 @@ function load() {
 // warning instead of failing silently; the next write that works hides it again
 let afterStore = null; // set by the account: a saved key goes to the cloud too
 function store(key, value) {
-  try { localStorage.setItem(key, value); } catch (e) { setSaveWarn(true); return false; }
+  let was = null;
+  try { was = localStorage.getItem(key); localStorage.setItem(key, value); } catch (e) { setSaveWarn(true); return false; }
   setSaveWarn(false);
-  afterStore?.(key);
+  afterStore?.(key, was);
   return true;
 }
 function setSaveWarn(on) {
@@ -8880,21 +8881,38 @@ const CLOUD_STORE = 'planner.cloud.v1'; // { owner: the account this browser's p
 const CLOUD_DOCS = ['planner.setup.v1', 'planner.notes.v1', 'planner.pet.v1', 'planner.trash.v1', 'planner.colorder.v1', 'planner.dense.v1',
   'planner.past.v1', 'planner.rtcolors.v1', 'planner.calendar.v1', 'planner.tasksview.v1', 'planner.theme.v1'];
 const CLOUD_KEYS = ['planner.timeline.v1', 'planner.general.v1', ...CLOUD_DOCS];
-let cloud = (() => { try { return { owner: null, dirty: [], ...JSON.parse(localStorage.getItem(CLOUD_STORE)) }; } catch (e) { return { owner: null, dirty: [] }; } })();
+// what the keys with unsent changes held when this browser last agreed with the account: { key: text }. It tells
+// "added over there" from "deleted here" (and the other way round) when the two are put together
+const BASE_STORE = 'planner.base.v1';
+let cloud;
+const readCloudMeta = () => { try { cloud = { owner: null, dirty: [], ...JSON.parse(localStorage.getItem(CLOUD_STORE)) }; } catch (e) { cloud ||= { owner: null, dirty: [] }; } return cloud; }; // (read afresh each time: another tab may have saved)
+readCloudMeta();
 const saveCloudMeta = () => { try { localStorage.setItem(CLOUD_STORE, JSON.stringify(cloud)); } catch (e) {} };
-let sb = null, user = null, cloudState = 'off', pushing = false, pushTimer = 0, pullTimer = 0, cloudChannel = null;
-const again = new Set(); // keys saved while a push was on its way
-const lastRows = { campaigns: new Map(), tasks: new Map(), docs: new Map() }; // what the cloud has (row id → JSON)
-const cloudRows = { campaigns: new Map(), tasks: new Map(), docs: new Map() }; // and the rows themselves
+let sb = null, user = null, cloudState = 'off', netBusy = false, pushTimer = 0, pullTimer = 0, cloudChannel = null;
+const cloudRows = { campaigns: new Map(), tasks: new Map(), docs: new Map() }; // the account's rows, as last heard
+const buried = { campaigns: new Map(), tasks: new Map(), docs: new Map() }; // deleted rows: id → the last version of them we knew
+const late = []; // changes that came in while we were sending or fetching
+let seenAt = ''; // the newest updated_at heard
 const cloudList = () => ({ campaigns: [...cloudRows.campaigns.values()], tasks: [...cloudRows.tasks.values()], docs: [...cloudRows.docs.values()] });
-const readJSON = k => { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } };
+const parsed = v => { try { return JSON.parse(v); } catch (e) { return null; } };
+const readJSON = k => parsed(localStorage.getItem(k));
+let base = readJSON(BASE_STORE) || {};
+const saveBase = () => { try { if (Object.keys(base).length) localStorage.setItem(BASE_STORE, JSON.stringify(base)); else localStorage.removeItem(BASE_STORE); } catch (e) {} };
 
 // every save of the planner's data (store) lands here
 // (also while signed out: the copy still belongs to that account, and its changes go up at the next sign-in)
-afterStore = key => {
-  if (!cloud.owner || !CLOUD_KEYS.includes(key)) return;
-  if (!cloud.dirty.includes(key)) { cloud.dirty.push(key); saveCloudMeta(); }
-  if (pushing) again.add(key);
+// campaigns and General go together: a task moves from one to the other
+const LISTS = [STORE, GENERAL_STORE];
+afterStore = (key, was) => {
+  if (!readCloudMeta().owner || !CLOUD_KEYS.includes(key)) return;
+  const fresh = (LISTS.includes(key) ? LISTS : [key]).filter(k => !cloud.dirty.includes(k));
+  if (fresh.length) {
+    base = readJSON(BASE_STORE) || {};
+    for (const k of fresh) base[k] = k === key ? was : localStorage.getItem(k);
+    saveBase();
+    cloud.dirty.push(...fresh);
+    saveCloudMeta();
+  }
   if (user && cloud.owner === user.id) schedulePush(800);
 };
 function schedulePush(ms) {
@@ -8902,16 +8920,16 @@ function schedulePush(ms) {
   if (user && cloud.dirty.length) { setCloud('saving'); pushTimer = setTimeout(push, ms); }
 }
 
-// the planner in this browser as cloud rows
-function localRows() {
+// the planner in this browser as cloud rows (or, with another reader, any set of its texts)
+function localRows(read = k => localStorage.getItem(k)) {
   const c = new Map(), t = new Map(), d = new Map();
-  (readJSON(STORE) || []).forEach((x, i) => {
+  (parsed(read(STORE)) || []).forEach((x, i) => {
     const { tasks, ...rest } = x;
     c.set(x.id, { pos: i, data: rest });
     (tasks || []).forEach((y, j) => t.set(y.id, { campaign_id: x.id, pos: j, data: y }));
   });
-  (readJSON(GENERAL_STORE) || []).forEach((y, j) => t.set(y.id, { campaign_id: 'general', pos: j, data: y }));
-  for (const k of CLOUD_DOCS) { const v = localStorage.getItem(k); if (v !== null) d.set(k, { value: v }); }
+  (parsed(read(GENERAL_STORE)) || []).forEach((y, j) => t.set(y.id, { campaign_id: 'general', pos: j, data: y }));
+  for (const k of CLOUD_DOCS) { const v = read(k); if (v != null) d.set(k, { value: v }); }
   return { campaigns: c, tasks: t, docs: d };
 }
 const rowKey = tbl => (tbl === 'docs' ? 'key' : 'id');
@@ -8927,65 +8945,210 @@ function cloudToLocal(rows) {
     [STORE]: JSON.stringify([...rows.campaigns].sort((a, b) => a.pos - b.pos).map(r => ({ ...r.data, tasks: byCamp.get(r.id) || [] }))),
     [GENERAL_STORE]: JSON.stringify(byCamp.get('general') || []),
   };
-  for (const r of rows.docs) if (r.value !== null) out[r.key] = r.value;
+  for (const r of rows.docs) if (r.value != null) out[r.key] = r.value;
   return out;
 }
-async function pullAll() {
-  const res = await Promise.all(['campaigns', 'tasks', 'docs'].map(tbl => sb.from(tbl).select('*').eq('user_id', user.id)));
-  const bad = res.find(r => r.error);
-  if (bad) throw bad.error;
-  const rows = { campaigns: res[0].data, tasks: res[1].data, docs: res[2].data };
-  for (const tbl of ['campaigns', 'tasks', 'docs']) {
-    lastRows[tbl] = new Map(rows[tbl].map(r => [r[rowKey(tbl)], JSON.stringify(strip(tbl, r))]));
-    cloudRows[tbl] = new Map(rows[tbl].map(r => [r[rowKey(tbl)], r]));
+// every row of a table (since: only those changed since then), a page at a time: the server hands out 1000 at most
+async function fetchRows(tbl, uid, since) {
+  const all = [];
+  for (let n = 0; ; n += 1000) {
+    let q = sb.from(tbl).select('*').eq('user_id', uid);
+    if (since) q = q.gte('updated_at', since);
+    const { data, error } = await q.order(rowKey(tbl)).range(n, n + 999);
+    if (error) throw error;
+    all.push(...data);
+    if (data.length < 1000) return all;
   }
-  return rows;
+}
+const stamp = r => (r?.updated_at || '').replace(' ', 'T');
+// a row as the account has it now (unless we know a newer one: our own saves echo back late)
+function absorb(tbl, r) {
+  const id = r[rowKey(tbl)], known = stamp(cloudRows[tbl].get(id)) || buried[tbl].get(id), at = stamp(r);
+  if (at > seenAt) seenAt = at;
+  if (known && at && at <= known) return;
+  buried[tbl].delete(id);
+  cloudRows[tbl].set(id, r);
+}
+function bury(tbl, id) {
+  const at = stamp(cloudRows[tbl].get(id));
+  if (at) buried[tbl].set(id, at);
+  cloudRows[tbl].delete(id);
+}
+async function pullAll() {
+  netBusy = true;
+  try {
+    const uid = user.id, got = await Promise.all(['campaigns', 'tasks', 'docs'].map(tbl => fetchRows(tbl, uid)));
+    ['campaigns', 'tasks', 'docs'].forEach((tbl, i) => {
+      cloudRows[tbl].clear();
+      buried[tbl].clear();
+      for (const r of got[i]) absorb(tbl, r);
+    });
+  } finally { netDone(); }
+  return cloudList();
+}
+// the changes that waited meanwhile
+function netDone() {
+  netBusy = false;
+  for (const x of late.splice(0)) onRemote(...x);
 }
 const cloudEmpty = rows => !rows.campaigns.length && !rows.tasks.length && !rows.docs.some(r => r.key === 'planner.notes.v1' && r.value && r.value !== '[]');
 const localHasPlanner = () => [STORE, GENERAL_STORE, 'planner.notes.v1'].some(k => (readJSON(k) || []).length);
 
-// send what changed (and remove what's gone) since the cloud last had it
-async function push() {
-  if (!user || pushing || cloud.owner !== user.id) return;
-  if (!navigator.onLine) return setCloud('offline');
-  pushing = true;
-  again.clear();
-  const dirty = new Set(cloud.dirty), cur = localRows();
-  try {
-    for (const tbl of ['campaigns', 'tasks', 'docs']) {
-      if (tbl !== 'docs' ? !dirty.has(STORE) && !dirty.has(GENERAL_STORE) : !CLOUD_DOCS.some(k => dirty.has(k))) continue;
-      const up = [], gone = [];
-      for (const [id, r] of cur[tbl]) if (lastRows[tbl].get(id) !== JSON.stringify(r)) up.push({ user_id: user.id, [rowKey(tbl)]: id, ...r });
-      for (const id of lastRows[tbl].keys()) if (!cur[tbl].has(id)) gone.push(id);
-      if (up.length) { const { error } = await sb.from(tbl).upsert(up, { onConflict: `user_id,${rowKey(tbl)}` }); if (error) throw error; }
-      if (gone.length) { const { error } = await sb.from(tbl).delete().eq('user_id', user.id).in(rowKey(tbl), gone); if (error) throw error; }
-      for (const r of up) { lastRows[tbl].set(r[rowKey(tbl)], JSON.stringify(strip(tbl, r))); cloudRows[tbl].set(r[rowKey(tbl)], r); }
-      for (const id of gone) { lastRows[tbl].delete(id); cloudRows[tbl].delete(id); }
+// ---------- putting two versions together: what both had before (b), mine (m) and theirs (t) ----------
+// Whatever only one side changed is taken from that side; where both changed the same thing, mine stays.
+// Nothing changed since is dropped because the other side deleted it: an edit beats a delete.
+const same = (a, b) => a === b || (!!a && !!b && typeof a === 'object' && typeof b === 'object' && Array.isArray(a) === Array.isArray(b)
+  && Object.keys(a).length === Object.keys(b).length && Object.keys(a).every(k => k in b && same(a[k], b[k])));
+function merge3(b, m, t) {
+  if (same(m, t) || same(b, t)) return m;
+  if (same(b, m)) return t;
+  if (Array.isArray(m) && Array.isArray(t)) return mergeLists(Array.isArray(b) ? b : [], m, t);
+  if (!m || !t || typeof m !== 'object' || typeof t !== 'object' || Array.isArray(m) || Array.isArray(t)) return m;
+  const out = {}, was = b && typeof b === 'object' ? b : {};
+  for (const k of new Set([...Object.keys(m), ...Object.keys(t)])) {
+    const v = merge3(was[k], m[k], t[k]);
+    if (v !== undefined) out[k] = v;
+  }
+  return out;
+}
+// lists go item by item, in my order; theirs come in after the neighbour they have over there
+const itemKey = x => (x && typeof x === 'object' ? x.id ?? (x.at && `${x.at} ${(x.c || x.t || x.n)?.id}`) : x); // (a trash item has no id of its own)
+function mergeLists(b, m, t) {
+  const map = l => new Map(l.map(x => [itemKey(x), x])), B = map(b), M = map(m), T = map(t);
+  if (M.size < m.length || T.size < t.length || M.has(undefined) || T.has(undefined)) return m;
+  const news = (k, x) => !B.has(k) || !same(B.get(k), x), out = [];
+  for (const [k, x] of M) if (T.has(k)) out.push([k, merge3(B.get(k), x, T.get(k))]); else if (news(k, x)) out.push([k, x]);
+  let prev;
+  for (const [k, x] of T) {
+    if (!M.has(k) && news(k, x)) out.splice(out.findIndex(y => y[0] === prev) + 1, 0, [k, x]);
+    prev = k;
+  }
+  return out.map(y => y[1]);
+}
+const sameRow = (a, b) => a.campaign_id === b.campaign_id && same(a.data, b.data); // (its place in the list doesn't count)
+function mergeRows(b, m, t) {
+  const out = new Map();
+  for (const id of new Set([...t.keys(), ...m.keys()])) {
+    const was = b.get(id), mine = m.get(id), theirs = t.get(id);
+    if (mine && theirs) out.set(id, merge3(was, mine, theirs));
+    else if (!was || !sameRow(was, mine || theirs)) out.set(id, mine || theirs);
+  }
+  return out;
+}
+function mergeText(b, m, t) {
+  if (m === t || t == null || b === t) return m;
+  if (m == null) return b == null ? t : m;
+  if (b === m) return t;
+  const M = parsed(m), T = parsed(t);
+  if (!M || !T || typeof M !== 'object' || typeof T !== 'object') return m;
+  const v = merge3(parsed(b), M, T);
+  return same(v, M) ? m : same(v, T) ? t : JSON.stringify(v);
+}
+
+// the account's rows come into this browser, together with what's unsent here. Returns the rows the account should have now
+function takeIn() {
+  // letters typed a moment ago aren't saved yet
+  if (ntTimer) { clearTimeout(ntTimer); ntTimer = null; saveNotes(); }
+  if (saveTimer) { clearTimeout(saveTimer); saveTimer = null; save(); }
+  readCloudMeta();
+  base = readJSON(BASE_STORE) || {};
+  const theirs = { campaigns: new Map(), tasks: new Map(), docs: new Map() };
+  for (const tbl of Object.keys(theirs)) for (const [id, r] of cloudRows[tbl]) theirs[tbl].set(id, strip(tbl, r));
+  const rows = { ...theirs, docs: new Map(theirs.docs) };
+  if (cloud.dirty.some(k => LISTS.includes(k))) {
+    const mine = localRows(), was = localRows(k => base[k]);
+    rows.campaigns = mergeRows(was.campaigns, mine.campaigns, theirs.campaigns);
+    rows.tasks = mergeRows(was.tasks, mine.tasks, theirs.tasks);
+    // a task whose campaign was deleted on the other side: a new or changed one brings its campaign back
+    for (const [id, t] of rows.tasks) {
+      if (t.campaign_id === 'general' || rows.campaigns.has(t.campaign_id)) continue;
+      const c = mine.campaigns.get(t.campaign_id) || theirs.campaigns.get(t.campaign_id);
+      if (!c) continue; // (its campaign is still on the way)
+      const old = was.tasks.get(id);
+      if (old && sameRow(old, t)) rows.tasks.delete(id); else rows.campaigns.set(t.campaign_id, c);
     }
-    cloud.dirty = cloud.dirty.filter(k => !dirty.has(k) || again.has(k));
+  }
+  for (const k of cloud.dirty) if (!LISTS.includes(k)) {
+    const v = mergeText(base[k], localStorage.getItem(k), theirs.docs.get(k)?.value);
+    if (v == null) rows.docs.delete(k); else rows.docs.set(k, { value: v });
+  }
+  const list = tbl => [...rows[tbl]].map(([id, r]) => ({ [rowKey(tbl)]: id, ...r }));
+  const text = cloudToLocal({ campaigns: list('campaigns'), tasks: list('tasks'), docs: list('docs') });
+  const changed = applyCloud(text);
+  rebase();
+  for (const key of changed) dispatchEvent(new StorageEvent('storage', { key, newValue: localStorage.getItem(key) }));
+  return rows;
+}
+// this browser has taken in all of the account's rows: that's what the next changes are measured against
+function rebase() {
+  const now = cloudToLocal(cloudList());
+  base = Object.fromEntries(cloud.dirty.map(k => [k, now[k] ?? null]));
+  saveBase();
+}
+const midDrag = () => tdrag || cdrag || tkDrag;
+
+// send what changed here (and remove what's gone), after taking in what changed over there
+async function push() {
+  if (!user || netBusy || readCloudMeta().owner !== user.id) return;
+  if (!navigator.onLine) return setCloud('offline');
+  if (!cloud.dirty.length) return setCloud('saved'); // (another tab sent it)
+  if (midDrag()) return schedulePush(500);
+  const uid = user.id;
+  let taken = false;
+  netBusy = true;
+  try {
+    // changes the live connection hasn't brought yet (just woken up, just back online); 10 s back, for saves that crossed
+    const since = seenAt && new Date(new Date(seenAt) - 10000).toISOString();
+    const got = await Promise.all(['campaigns', 'tasks', 'docs'].map(tbl => fetchRows(tbl, uid, since)));
+    if (user?.id !== uid || midDrag()) return;
+    ['campaigns', 'tasks', 'docs'].forEach((tbl, i) => got[i].forEach(r => absorb(tbl, r)));
+    const rows = takeIn(), sent = [...cloud.dirty], snap = sent.map(k => localStorage.getItem(k)), cur = localRows();
+    taken = true;
+    for (const tbl of ['campaigns', 'tasks', 'docs']) {
+      if (!sent.some(k => LISTS.includes(k) === (tbl !== 'docs'))) continue;
+      const mine = [...cur[tbl]].filter(([id]) => tbl !== 'docs' || sent.includes(id));
+      const up = mine.filter(([id, r]) => { const c = cloudRows[tbl].get(id); return !c || !same(strip(tbl, c), r); });
+      const gone = [...cloudRows[tbl].keys()].filter(id => !cur[tbl].has(id) && !rows[tbl].has(id));
+      for (let i = 0; i < up.length; i += 500) {
+        const part = up.slice(i, i + 500).map(([id, r]) => ({ user_id: uid, [rowKey(tbl)]: id, ...r }));
+        const { data, error } = await sb.from(tbl).upsert(part, { onConflict: `user_id,${rowKey(tbl)}` }).select(`${rowKey(tbl)},updated_at`);
+        if (error) throw error;
+        const at = new Map((data || []).map(r => [r[rowKey(tbl)], r.updated_at]));
+        for (const r of part) { buried[tbl].delete(r[rowKey(tbl)]); cloudRows[tbl].set(r[rowKey(tbl)], { ...r, updated_at: at.get(r[rowKey(tbl)]) }); }
+      }
+      for (let i = 0; i < gone.length; i += 100) {
+        const part = gone.slice(i, i + 100), { error } = await sb.from(tbl).delete().eq('user_id', uid).in(rowKey(tbl), part);
+        if (error) throw error;
+        for (const id of part) bury(tbl, id);
+      }
+    }
+    // sent, unless it was saved again meanwhile
+    const fresh = sent.filter((k, i) => localStorage.getItem(k) !== snap[i]);
+    if (fresh.some(k => LISTS.includes(k))) fresh.push(...LISTS);
+    readCloudMeta();
+    cloud.dirty = cloud.dirty.filter(k => !sent.includes(k) || fresh.includes(k));
+    rebase();
     saveCloudMeta();
-    setCloud(cloud.dirty.length ? 'saving' : 'saved');
+    if (user) setCloud(cloud.dirty.length ? 'saving' : 'saved');
   } catch (e) {
-    setCloud(navigator.onLine ? 'error' : 'offline');
-    clearTimeout(pushTimer);
-    pushTimer = setTimeout(push, 15000); // try again shortly
+    if (taken) { readCloudMeta(); rebase(); } // (what did get through counts)
+    if (user) setCloud(navigator.onLine ? 'error' : 'offline');
   } finally {
-    pushing = false;
-    if (cloud.dirty.length && cloudState === 'saving') schedulePush(300);
+    netDone();
+    readCloudMeta();
+    if (cloud.dirty.length) { if (cloudState === 'saving') schedulePush(300); else { clearTimeout(pushTimer); pushTimer = setTimeout(push, 15000); } } // (try again shortly)
   }
 }
-addEventListener('online', () => schedulePush(0));
 addEventListener('offline', () => { if (user) setCloud('offline'); });
 
 // the same data whatever order its fields are in (Postgres keeps jsonb fields sorted, not in the order we wrote them)
 const sortedJSON = s => { try { return JSON.stringify(JSON.parse(s), (k, v) => (v && typeof v === 'object' && !Array.isArray(v)
   ? Object.fromEntries(Object.keys(v).sort().map(x => [x, v[x]])) : v)); } catch (e) { return s; } };
 const sameJSON = (a, b) => sortedJSON(a) === sortedJSON(b);
-// cloud data into this browser: only keys with no unsent changes; the tab redraws as if another tab had saved
-function applyCloud(rows, replace) {
-  const next = cloudToLocal(rows), changed = [];
+// texts into this browser; returns the keys that changed
+function applyCloud(next, replace) {
+  const changed = [];
   for (const k of CLOUD_KEYS) {
-    if (!replace && cloud.dirty.includes(k)) continue;
     const v = k in next ? next[k] : null, was = localStorage.getItem(k);
     if (was === v || (v === null && !replace)) continue;
     if (v !== null && was !== null && sameJSON(was, v)) continue; // (our own save coming back: only the field order differs)
@@ -8998,31 +9161,36 @@ function applyCloud(rows, replace) {
 // touches are rebuilt from the rows on hand. (Our own saves echo back too; they change nothing.)
 let applyTimer = 0;
 function onRemote(table, payload) {
+  if (netBusy) return late.push([table, payload]);
   const k = rowKey(table);
   if (payload.eventType === 'DELETE') {
     const id = payload.old?.[k];
+    if (payload.old?.user_id && payload.old.user_id !== user?.id) return; // (deletes of other accounts are heard too)
     if (id == null) return resyncSoon(); // (a delete without its row id: fetch everything once)
-    cloudRows[table].delete(id);
-    lastRows[table].delete(id);
-  } else if (payload.new?.[k] != null) {
-    cloudRows[table].set(payload.new[k], payload.new);
-    lastRows[table].set(payload.new[k], JSON.stringify(strip(table, payload.new)));
-  } else return resyncSoon();
+    if (new Date(stamp(cloudRows[table].get(id)) || 0) > new Date(payload.commit_timestamp || Date.now())) return resyncSoon(); // (put back since? ask)
+    bury(table, id);
+  } else if (payload.new?.[k] != null && (table === 'docs' ? 'value' : 'data') in payload.new) absorb(table, payload.new);
+  else return resyncSoon(); // (too big to travel with the message)
   clearTimeout(applyTimer);
   applyTimer = setTimeout(applyRemote, 150); // a batch of rows (a whole campaign moving) lands as one redraw
 }
 function applyRemote() {
-  const changed = applyCloud(cloudList(), false);
-  for (const key of changed) dispatchEvent(new StorageEvent('storage', { key, newValue: localStorage.getItem(key) }));
+  clearTimeout(applyTimer);
+  if (!user) return;
+  if (netBusy || midDrag()) { applyTimer = setTimeout(applyRemote, 300); return; }
+  takeIn();
   if (cloud.dirty.length) schedulePush(300);
 }
 // after the live connection dropped (sleep, no network) something may have been missed: fetch everything once
-function resyncSoon() {
+function resyncSoon(ms = 400) {
   clearTimeout(pullTimer);
   pullTimer = setTimeout(async () => {
-    if (!user || pushing) return resyncSoon();
-    try { await pullAll(); applyRemote(); } catch (e) {}
-  }, 400);
+    if (!user || !navigator.onLine) return; // (coming back online asks again)
+    if (netBusy) return resyncSoon();
+    try { await pullAll(); } catch (e) { return resyncSoon(15000); }
+    applyRemote();
+    if (user && !readCloudMeta().dirty.length) setCloud('saved');
+  }, ms);
 }
 function listen() {
   cloudChannel?.unsubscribe();
@@ -9035,7 +9203,7 @@ function listen() {
     joined = true;
   });
 }
-addEventListener('online', () => { if (user) resyncSoon(); });
+addEventListener('online', () => { if (user) resyncSoon(0); });
 
 // signed in: this browser's planner and the account's come together
 async function startCloud(u) {
@@ -9046,11 +9214,10 @@ async function startCloud(u) {
   setCloud('saving');
   let rows;
   try { rows = await pullAll(); } catch (e) { setCloud('offline'); setTimeout(() => user && startCloud(user), 20000); return; }
-  if (cloud.owner === user.id) {
+  if (readCloudMeta().owner === user.id) {
     // the same account as before: the cloud's changes come in, this browser's unsent ones go up
-    const changed = applyCloud(rows, false);
     listen();
-    for (const key of changed) dispatchEvent(new StorageEvent('storage', { key, newValue: localStorage.getItem(key) }));
+    applyRemote();
     if (cloud.dirty.length) schedulePush(0); else setCloud('saved');
     return;
   }
@@ -9058,22 +9225,25 @@ async function startCloud(u) {
   if (!local) {
     // nothing here yet: the account's planner comes down (a new account starts with the setup steps)
     cloud = { owner: user.id, dirty: [] };
+    rebase();
     saveCloudMeta();
     if (empty) {
       cloud.dirty = CLOUD_KEYS.filter(k => localStorage.getItem(k) !== null);
+      rebase();
       saveCloudMeta();
       listen();
       schedulePush(0);
       if (!localStorage.getItem(SETUP_STORE) && !onbDlg.open) onbStart(); // a new account: the setup steps
       return;
     }
-    applyCloud(rows, true);
+    applyCloud(cloudToLocal(rows), true);
     return location.reload();
   }
   if (empty) {
     const up = await ask({ title: 'Upload this planner to your account?', text: "This browser has a planner. Upload it, and it opens on any computer you sign in on. If you don't, you're signed out and it stays only here.", ok: 'Upload', danger: false });
     if (!up) return signOut(true);
     cloud = { owner: user.id, dirty: [...CLOUD_KEYS] };
+    rebase();
     saveCloudMeta();
     listen();
     return schedulePush(0);
@@ -9084,14 +9254,16 @@ async function startCloud(u) {
   if (pick === 'alt') {
     downloadJSON({ app: 'planner', version: 1, exportedAt: new Date().toISOString(), ...backupFromRows(rows) }, 'planner-account-backup');
     cloud = { owner: user.id, dirty: [...CLOUD_KEYS] };
+    rebase();
     saveCloudMeta();
     listen();
     return schedulePush(0);
   }
   document.getElementById('bk-export').click(); // this browser's planner, as a file
   cloud = { owner: user.id, dirty: [] };
+  rebase();
   saveCloudMeta();
-  applyCloud(rows, true);
+  applyCloud(cloudToLocal(rows), true);
   setTimeout(() => location.reload(), 600);
 }
 function backupFromRows(rows) {
@@ -9109,12 +9281,12 @@ function downloadJSON(obj, name) {
 }
 async function signOut(quiet) {
   if (!quiet) {
-    const unsent = cloud.dirty.length && !navigator.onLine;
+    const unsent = readCloudMeta().dirty.length && !navigator.onLine;
     const r = await ask({ title: 'Sign out?', text: `${unsent ? 'Some changes haven’t reached your account yet (you’re offline). ' : ''}Keep a copy of the planner on this computer, or remove it (handy on a shared computer).`, ok: 'Sign out', alt: 'Sign out and remove', danger: false });
     if (!r) return;
     if (r === 'alt') {
       await sb.auth.signOut();
-      for (const k of [...CLOUD_KEYS, CLOUD_STORE, PROFILE_CACHE]) try { localStorage.removeItem(k); } catch (e) {}
+      for (const k of [...CLOUD_KEYS, CLOUD_STORE, BASE_STORE, PROFILE_CACHE]) try { localStorage.removeItem(k); } catch (e) {}
       return location.reload();
     }
   }
@@ -9628,7 +9800,12 @@ function syncFromOtherTab() {
   else renderAll();
 }
 addEventListener('storage', e => {
-  if (e.key === NOTES_STORE) { notes = loadNotes(); ntShown = null; if (currentView === 'notes') renderNotes(); return; }
+  if (e.key === NOTES_STORE) {
+    const was = noteNow();
+    notes = loadNotes();
+    const n = noteNow();
+    if (!was || !n || n.title !== was.title || n.body !== was.body) ntShown = null; // (the open page is refilled only when it changed: the cursor stays)
+    if (currentView === 'notes') renderNotes(); return; }
   if (e.key === SETUP_STORE) {
     try {
       const n = JSON.parse(e.newValue);
