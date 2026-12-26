@@ -421,7 +421,7 @@
   .dlg-head, .dlg-foot { position: sticky; z-index: 4; background: var(--surface); margin-inline: -24px; padding-inline: 24px; }
   .dlg-head { top: 0; display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: -24px; padding-block: 18px 12px; border-bottom: 1px solid var(--line); }
   .dlg-head #dlg-title { padding-right: 0; }
-  .dlg-head .dlg-x { position: static; margin: 0 -8px 0 0; flex: none; }
+  .dlg-head .dlg-x { position: relative; top: 0; right: 0; margin: 0 -8px 0 0; flex: none; }
   .dlg-foot { bottom: 0; display: grid; gap: 12px; margin-bottom: -24px; padding-block: 12px 18px; border-top: 1px solid var(--line); }
   /* one row of colours; more custom ones than fit scroll sideways (the padding keeps the picked one's ring unclipped) */
   .foot-row .swatches { flex-wrap: nowrap; gap: 8px; overflow-x: auto; padding: 5px; margin: -5px; scrollbar-width: none; }
