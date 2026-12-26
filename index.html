@@ -9194,7 +9194,7 @@ function cloudToLocal(rows) {
   };
   if (rows.shared_campaigns?.length || localStorage.getItem(SHARED_STORE) !== null) {
     const byShared = new Map(rows.shared_campaigns.map(r => [r.id, []]));
-    for (const r of [...rows.shared_tasks].sort((a, b) => a.pos - b.pos || (a.id < b.id ? -1 : 1))) byShared.get(r.campaign_id)?.push({ ...r.data, by: r.by ?? null, at: r.at, pos: r.pos });
+    for (const r of [...rows.shared_tasks].sort((a, b) => a.pos - b.pos || (a.id < b.id ? -1 : 1))) byShared.get(r.campaign_id)?.push({ ...r.data, ...(r.at && { by: r.by, at: r.at }), pos: r.pos });
     out[SHARED_STORE] = JSON.stringify([...rows.shared_campaigns].sort((a, b) => (a.at < b.at ? -1 : 1)).map(({ id, team, owner, at, data }) => ({ ...data, shared: { team, owner, at }, tasks: byShared.get(id) })));
   }
   for (const r of rows.docs) if (r.value != null) out[r.key] = r.value;
