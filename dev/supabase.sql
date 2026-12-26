@@ -215,11 +215,18 @@ end $$;
 create or replace function public.leave_company() returns void language plpgsql security definer set search_path = '' as $$
 declare uid uuid := auth.uid(); m public.members;
 begin
+  -- one at a time per company: two people leaving together, or leaving while a campaign is being shared
+  perform 1 from public.companies where id = (select company_id from public.members where user_id = uid) for no key update;
   select * into m from public.members where user_id = uid;
   if m.user_id is null then return; end if;
   if m.role = 'admin' and not exists (select 1 from public.members where company_id = m.company_id and role = 'admin' and user_id <> uid)
      and exists (select 1 from public.members where company_id = m.company_id and role = 'member') then
     raise exception 'You are the only admin. Make someone else an admin first.';
+  end if;
+  -- the last one out takes the company down, and its shared campaigns with it
+  if m.role <> 'pending' and not exists (select 1 from public.members where company_id = m.company_id and role <> 'pending' and user_id <> uid)
+     and exists (select 1 from public.shared_campaigns where company_id = m.company_id) then
+    raise exception 'Stop sharing its campaigns first.';
   end if;
   delete from public.team_members where user_id = uid and company_id = m.company_id;
   delete from public.members where user_id = uid;
@@ -240,6 +247,7 @@ declare cid uuid := public.my_company();
 begin
   if not public.is_company_admin() then raise exception 'Only admins can do this.'; end if;
   if who = auth.uid() then raise exception 'Use Leave company instead.'; end if;
+  perform 1 from public.companies where id = cid for no key update; -- (one at a time, like leaving)
   delete from public.team_members where user_id = who and company_id = cid;
   delete from public.members where user_id = who and company_id = cid;
 end $$;
@@ -287,6 +295,8 @@ end $$;
 create or replace function public.delete_team(team uuid) returns void language plpgsql security definer set search_path = '' as $$
 begin
   if not public.can_manage_team(team) then raise exception 'Only the team''s admins can do this.'; end if;
+  perform 1 from public.teams where id = team for update; -- (nobody shares with it meanwhile)
+  if exists (select 1 from public.shared_campaigns where team_id = team) then raise exception 'Stop sharing its campaigns first.'; end if;
   delete from public.teams where id = team;
 end $$;
 create or replace function public.add_to_team(team uuid, who uuid) returns void language plpgsql security definer set search_path = '' as $$
@@ -334,4 +344,349 @@ do $$ begin
   begin alter publication supabase_realtime add table public.teams; exception when duplicate_object then null; end;
   begin alter publication supabase_realtime add table public.members; exception when duplicate_object then null; end;
   begin alter publication supabase_realtime add table public.team_members; exception when duplicate_object then null; end;
+end $$;
+
+-- ---------- shared campaigns: a campaign shared with one team, edited by everybody in it ----------
+-- The campaign and its tasks leave the owner's own rows and live here. Who sees them: the people of the team and the owner.
+-- The owner (whoever shared it), or a company admin who is in the team, may delete it, stop sharing it or hand it over.
+-- Read-only for the app, like the company: every change goes through the functions below.
+-- Locks, always in this order: company, team, campaigns (by id). Whoever writes a campaign or its tasks holds the campaign's row,
+-- so its tasks need no locks of their own.
+
+-- the company's markets ('seg') and destinations ('dest'): shared campaigns use these ids, each person's own list points at them
+create table if not exists public.catalog (
+  id uuid primary key default gen_random_uuid(),
+  company_id uuid not null references public.companies (id) on delete cascade,
+  kind text not null check (kind in ('seg', 'dest')),
+  code text not null default '' check (length(code) <= 40),
+  name text not null default '' check (length(name) <= 60),
+  flag text not null default '' check (length(flag) <= 40),
+  color text not null default '' check (length(color) <= 40),
+  created_by uuid references auth.users (id) on delete set null,
+  created_at timestamptz not null default now(),
+  constraint catalog_named check (btrim(case kind when 'seg' then code else name end) <> '')
+);
+create unique index if not exists catalog_seg on public.catalog (company_id, lower(btrim(code))) where kind = 'seg';
+create unique index if not exists catalog_dest on public.catalog (company_id, lower(btrim(name))) where kind = 'dest';
+
+create table if not exists public.shared_campaigns (
+  id text primary key check (length(id) between 1 and 100),
+  company_id uuid not null references public.companies (id) on delete cascade,
+  -- a team with campaigns can't go; checked at the very end, so that deleting a whole company still works
+  team_id uuid not null references public.teams (id) deferrable initially deferred,
+  owner uuid references auth.users (id) on delete set null,
+  data jsonb not null,
+  created_at timestamptz not null default clock_timestamp(),
+  updated_at timestamptz not null default clock_timestamp(),
+  updated_by uuid references auth.users (id) on delete set null
+);
+create index if not exists shared_campaigns_company on public.shared_campaigns (company_id);
+create index if not exists shared_campaigns_team on public.shared_campaigns (team_id);
+create index if not exists shared_campaigns_owner on public.shared_campaigns (owner);
+
+create table if not exists public.shared_tasks (
+  id text primary key check (length(id) between 1 and 100),
+  campaign_id text not null references public.shared_campaigns (id) on delete cascade,
+  pos integer not null default 0,
+  data jsonb not null,
+  created_by uuid references auth.users (id) on delete set null,
+  created_at timestamptz not null default clock_timestamp(),
+  updated_at timestamptz not null default clock_timestamp(),
+  updated_by uuid references auth.users (id) on delete set null
+);
+create index if not exists shared_tasks_campaign on public.shared_tasks (campaign_id);
+
+-- updated_at is a row's version: it moves on with every change (the row is locked by the time this runs) and never goes back
+create or replace function public.touch_shared() returns trigger language plpgsql set search_path = '' as $$
+begin new.updated_at = greatest(clock_timestamp(), old.updated_at + interval '1 microsecond'); return new; end $$;
+drop trigger if exists touch on public.shared_campaigns;
+drop trigger if exists touch on public.shared_tasks;
+create trigger touch before update on public.shared_campaigns for each row execute function public.touch_shared();
+create trigger touch before update on public.shared_tasks for each row execute function public.touch_shared();
+
+-- the shared campaigns I see
+create or replace function public.my_shared() returns setof text language sql stable security definer set search_path = '' as $$
+  select c.id from public.shared_campaigns c
+  where c.company_id = public.my_company()
+    and (c.owner = (select auth.uid()) or c.team_id in (select team_id from public.team_members where user_id = (select auth.uid())));
+$$;
+create or replace function public.can_see_shared(cid text) returns boolean language sql stable security definer set search_path = '' as $$
+  select exists (select 1 from public.my_shared() s where s = cid);
+$$;
+-- (for the functions below, not for the app) everybody who sees a campaign, and whether I may delete it, stop sharing it or hand it over
+create or replace function public.shared_people(cid text) returns setof uuid language sql stable security definer set search_path = '' as $$
+  select m.user_id from public.shared_campaigns c join public.members m on m.company_id = c.company_id and m.role <> 'pending'
+  where c.id = cid and (m.user_id = c.owner or exists (select 1 from public.team_members t where t.team_id = c.team_id and t.user_id = m.user_id));
+$$;
+create or replace function public.can_manage_shared(cid text) returns boolean language sql stable security definer set search_path = '' as $$
+  select exists (select 1 from public.shared_campaigns c join public.members m on m.company_id = c.company_id and m.user_id = (select auth.uid())
+    where c.id = cid and m.role <> 'pending' and (c.owner = m.user_id
+      or (m.role = 'admin' and exists (select 1 from public.team_members t where t.team_id = c.team_id and t.user_id = m.user_id))));
+$$;
+
+alter table public.catalog enable row level security;
+alter table public.shared_campaigns enable row level security;
+alter table public.shared_tasks enable row level security;
+drop policy if exists "my company" on public.catalog;
+drop policy if exists "shared with me" on public.shared_campaigns;
+drop policy if exists "shared with me" on public.shared_tasks;
+create policy "my company" on public.catalog for select to authenticated using (company_id = (select public.my_company()));
+create policy "shared with me" on public.shared_campaigns for select to authenticated using (id = any (array(select public.my_shared())));
+create policy "shared with me" on public.shared_tasks for select to authenticated using (campaign_id = any (array(select public.my_shared())));
+revoke all on public.catalog, public.shared_campaigns, public.shared_tasks from anon, authenticated;
+grant select on public.catalog, public.shared_campaigns, public.shared_tasks to authenticated;
+
+-- a market or destination for the company's list; when it is there already (same code or name), that one comes back
+create or replace function public.add_catalog(kind text, code text, name text, flag text, color text) returns public.catalog
+language plpgsql security definer set search_path = '' as $$
+#variable_conflict use_column
+declare cid uuid := public.my_company(); r public.catalog;
+  k text := add_catalog.kind; c text := btrim(coalesce(add_catalog.code, '')); n text := btrim(coalesce(add_catalog.name, ''));
+begin
+  if cid is null then raise exception 'Join a company first.'; end if;
+  if k is null or k not in ('seg', 'dest') then raise exception 'It has to be a market or a destination.'; end if;
+  if k = 'seg' and c = '' then raise exception 'A market needs a code.'; end if;
+  if k = 'dest' and n = '' then raise exception 'A destination needs a name.'; end if;
+  insert into public.catalog (company_id, kind, code, name, flag, color, created_by)
+    values (cid, k, c, n, coalesce(add_catalog.flag, ''), coalesce(add_catalog.color, ''), auth.uid())
+    on conflict do nothing returning * into r;
+  if r.id is null then
+    select * into r from public.catalog x where x.company_id = cid and x.kind = k
+      and ((k = 'seg' and lower(btrim(x.code)) = lower(c)) or (k = 'dest' and lower(btrim(x.name)) = lower(n)));
+  end if;
+  return r;
+end $$;
+
+-- (for the functions below) what a row may hold: an object of a sane size; null = it can't be kept
+create or replace function public.shared_ok(d jsonb) returns boolean language sql immutable set search_path = '' as $$
+  select coalesce(jsonb_typeof(d) = 'object' and octet_length(d::text) <= 500000, false);
+$$;
+-- a campaign without what lives elsewhere (its tasks, the personal bits)
+create or replace function public.shared_camp_data(d jsonb, id text) returns jsonb language sql immutable set search_path = '' as $$
+  select (d - array['tasks', 'shared', 'cat', 'parked', 'compact']) || jsonb_build_object('id', id);
+$$;
+-- a task without what the row itself says (who added it and when); someone newly assigned ("was" = the task before) has to be one of the campaign's people
+create or replace function public.shared_task_data(d jsonb, id text, cid text, was jsonb default null) returns jsonb
+language plpgsql stable security definer set search_path = '' as $$
+begin
+  d := (d - array['by', 'at']) || jsonb_build_object('id', id);
+  if d ? 'who' and d -> 'who' is distinct from was -> 'who'
+     and not (jsonb_typeof(d -> 'who') = 'string' and exists (select 1 from public.shared_people(cid) p where p::text = d ->> 'who')) then
+    d := d || '{"who": null}';
+  end if;
+  return d;
+end $$;
+create or replace function public.shared_pos(p jsonb, otherwise integer) returns integer language sql immutable set search_path = '' as $$
+  select case when jsonb_typeof(p) = 'number' then least(greatest(round((p #>> '{}')::numeric), -2147483648), 2147483647)::integer else otherwise end;
+$$;
+-- the version a client last knew: null = none; something unreadable is a version that never matches
+create or replace function public.shared_at(p jsonb) returns timestamptz language plpgsql stable set search_path = '' as $$
+begin
+  return (p #>> '{}')::timestamptz;
+exception when others then return '-infinity';
+end $$;
+
+-- share one of my campaigns with a team I am in: it moves from my own rows to the shared ones, with its tasks [{id, pos, data}]
+create or replace function public.share_campaign(cid text, team uuid, data jsonb, tasks jsonb) returns void
+language plpgsql security definer set search_path = '' as $$
+#variable_conflict use_column
+declare uid uuid := auth.uid(); com uuid := public.my_company(); e record; n text;
+begin
+  if com is null then raise exception 'Join a company first.'; end if;
+  if cid is null or length(cid) not between 1 and 100 or cid = 'general' or not public.shared_ok(share_campaign.data)
+     or jsonb_typeof(coalesce(share_campaign.tasks, '[]')) <> 'array' then raise exception 'This campaign can''t be shared.'; end if;
+  if jsonb_array_length(coalesce(share_campaign.tasks, '[]')) > 2000 then raise exception 'This campaign has too many tasks to share.'; end if;
+  perform 1 from public.companies where id = com for no key update;
+  perform 1 from public.teams where id = share_campaign.team and company_id = com for key share;
+  if not found or public.my_company() is distinct from com
+     or not exists (select 1 from public.team_members where team_id = share_campaign.team and user_id = uid) then
+    raise exception 'You aren''t in that team.';
+  end if;
+  insert into public.shared_campaigns (id, company_id, team_id, owner, data, updated_by)
+    values (cid, com, share_campaign.team, uid, public.shared_camp_data(share_campaign.data, cid), uid) on conflict do nothing;
+  if not found then raise exception 'This campaign is already shared.'; end if;
+  -- its tasks, plus any that only my own rows know (added on another computer a moment ago)
+  for e in
+    select x.value ->> 'id' as id, public.shared_pos(x.value -> 'pos', x.ordinality::integer - 1) as pos, x.value -> 'data' as data,
+           jsonb_typeof(x.value -> 'id') = 'string' and length(x.value ->> 'id') between 1 and 100 and public.shared_ok(x.value -> 'data') as fine
+      from jsonb_array_elements(coalesce(share_campaign.tasks, '[]')) with ordinality x
+    union all
+    select t.id, t.pos, t.data, public.shared_ok(t.data) and length(t.id) between 1 and 100 from public.tasks t
+      where t.user_id = uid and t.campaign_id = cid
+        and t.id <> all (array(select x.value ->> 'id' from jsonb_array_elements(coalesce(share_campaign.tasks, '[]')) x where x.value ->> 'id' is not null))
+    order by 1
+  loop
+    if e.fine is not true then raise exception 'One of its tasks can''t be shared.'; end if;
+    insert into public.shared_tasks (id, campaign_id, pos, data, created_by, updated_by)
+      values (e.id, cid, e.pos, public.shared_task_data(e.data, e.id, cid), uid, uid) on conflict do nothing;
+    if not found then -- the id is taken by a task of another shared campaign: this one gets a new id
+      n := gen_random_uuid()::text;
+      insert into public.shared_tasks (id, campaign_id, pos, data, created_by, updated_by)
+        values (n, cid, e.pos, public.shared_task_data(e.data, n, cid), uid, uid);
+    end if;
+    delete from public.tasks where user_id = uid and id = e.id;
+  end loop;
+  delete from public.campaigns where user_id = uid and id = cid;
+end $$;
+
+-- (for the three below) the campaign, locked, if I may manage it
+create or replace function public.lock_shared(cid text) returns public.shared_campaigns language plpgsql security definer set search_path = '' as $$
+declare c public.shared_campaigns;
+begin
+  if public.can_see_shared(cid) then select * into c from public.shared_campaigns where id = cid for update; end if;
+  if c.id is null or not public.can_see_shared(cid) then raise exception 'This campaign isn''t shared with you any more.'; end if;
+  if not public.can_manage_shared(cid) then raise exception 'Only its owner or a company admin in the team can do this.'; end if;
+  return c;
+end $$;
+
+-- stop sharing: back into the owner's own rows (without an owner: into mine). "cat" tells the page that the market ids are the company's.
+-- Nothing of the owner's is ever written over: an id they already have gets a new one.
+create or replace function public.unshare_campaign(cid text) returns void language plpgsql security definer set search_path = '' as $$
+declare c public.shared_campaigns := public.lock_shared(cid); u uuid := coalesce(c.owner, auth.uid()); n text := cid;
+begin
+  if exists (select 1 from public.campaigns where user_id = u and id = cid) then n := gen_random_uuid()::text; end if;
+  insert into public.campaigns (user_id, id, pos, data)
+    values (u, n, (select coalesce(max(pos) + 1, 0) from public.campaigns where user_id = u), c.data || jsonb_build_object('id', n, 'cat', true));
+  insert into public.tasks (user_id, id, campaign_id, pos, data)
+    select u, x.nid, n, x.pos, x.data || jsonb_build_object('id', x.nid) from (
+      select t.pos, t.data, case when exists (select 1 from public.tasks p where p.user_id = u and p.id = t.id) then gen_random_uuid()::text else t.id end as nid
+      from public.shared_tasks t where t.campaign_id = cid offset 0) x;
+  delete from public.shared_campaigns where id = cid;
+end $$;
+
+create or replace function public.delete_shared(cid text) returns void language plpgsql security definer set search_path = '' as $$
+begin
+  perform public.lock_shared(cid);
+  delete from public.shared_campaigns where id = cid;
+end $$;
+
+create or replace function public.hand_over(cid text, who uuid) returns void language plpgsql security definer set search_path = '' as $$
+begin
+  perform 1 from public.companies where id = public.my_company() for no key update; -- (they can't be leaving meanwhile)
+  perform public.lock_shared(cid);
+  if who is null or who not in (select public.shared_people(cid)) then raise exception 'They aren''t in the team.'; end if;
+  update public.shared_campaigns set owner = who, updated_by = auth.uid() where id = cid and owner is distinct from who;
+end $$;
+
+-- save what I changed: camps [{id, at, data}], tasks [{id, campaign_id, pos, at, data}] (no at = a new one), gone [{id, at}] (deleted tasks).
+-- "at" = the updated_at I last knew. A row that has changed since is left alone and comes back in "stale" as it is now.
+-- What I may not touch, or can't be kept, comes back in "denied" and doesn't stop the rest.
+create or replace function public.save_shared(camps jsonb, tasks jsonb, gone jsonb) returns jsonb
+language plpgsql security definer set search_path = '' as $$
+#variable_conflict use_column
+declare
+  uid uuid := auth.uid(); mine text[]; sees text[]; e jsonb; i text; target text; at timestamptz; moved boolean;
+  c public.shared_campaigns; t public.shared_tasks;
+  ok_c jsonb[] := '{}'; ok_t jsonb[] := '{}'; ok_g text[] := '{}'; st_c jsonb[] := '{}'; st_t jsonb[] := '{}'; st_g jsonb[] := '{}'; no text[] := '{}';
+begin
+  if uid is null then raise exception 'Sign in first.'; end if;
+  camps := case when jsonb_typeof(camps) = 'null' then '[]' else coalesce(camps, '[]') end;
+  tasks := case when jsonb_typeof(tasks) = 'null' then '[]' else coalesce(tasks, '[]') end;
+  gone := case when jsonb_typeof(gone) = 'null' then '[]' else coalesce(gone, '[]') end;
+  if jsonb_typeof(camps) <> 'array' or jsonb_typeof(tasks) <> 'array' or jsonb_typeof(gone) <> 'array' then raise exception 'These changes can''t be read.'; end if;
+  if jsonb_array_length(camps) + jsonb_array_length(tasks) + jsonb_array_length(gone) > 2000 then raise exception 'Too many changes at once.'; end if;
+  if exists (select 1 from jsonb_array_elements(camps || tasks || gone) x where jsonb_typeof(x.value -> 'id') is distinct from 'string') then
+    raise exception 'These changes can''t be read.';
+  end if;
+
+  -- lock every campaign this touches: the ones changed, the ones the tasks go to, the ones the tasks are in
+  select array_agg(l.id) into mine from (
+    select s.id from public.shared_campaigns s
+    where s.id = any (array(select public.my_shared())) and s.id = any (array(
+      select x.value ->> 'id' from jsonb_array_elements(camps) x
+      union select x.value ->> 'campaign_id' from jsonb_array_elements(tasks) x
+      union select s2.campaign_id from public.shared_tasks s2 where s2.id = any (array(select x.value ->> 'id' from jsonb_array_elements(tasks || gone) x))))
+    order by s.id for no key update) l;
+  sees := array(select public.my_shared()); -- (asked again: the wait may have been long)
+  mine := array(select unnest(mine) intersect select unnest(sees));
+
+  for e in select x.value from jsonb_array_elements(camps) x loop
+    i := e ->> 'id'; at := public.shared_at(e -> 'at');
+    if not i = any (mine) or not public.shared_ok(e -> 'data') then no := array_append(no, i); continue; end if;
+    select * into c from public.shared_campaigns where id = i;
+    if c.updated_at is distinct from at then st_c := array_append(st_c, to_jsonb(c)); continue; end if;
+    update public.shared_campaigns set data = public.shared_camp_data(e -> 'data', i), updated_by = uid where id = i returning * into c;
+    ok_c := array_append(ok_c, to_jsonb(c));
+  end loop;
+
+  -- (by id: two people adding the same tasks wait for each other in one order)
+  for e in select x.value from jsonb_array_elements(tasks) with ordinality x order by x.value ->> 'id', x.ordinality loop
+    i := e ->> 'id'; target := e ->> 'campaign_id'; at := public.shared_at(e -> 'at');
+    if target is null or not target = any (mine) or length(i) not between 1 and 100 or not public.shared_ok(e -> 'data') then
+      no := array_append(no, i); continue;
+    end if;
+    select * into t from public.shared_tasks where id = i;
+    if t.id is null then -- new, or deleted meanwhile: an edit beats a delete
+      insert into public.shared_tasks (id, campaign_id, pos, data, created_by, updated_by)
+        values (i, target, public.shared_pos(e -> 'pos', 0), public.shared_task_data(e -> 'data', i, target), uid, uid)
+        on conflict do nothing returning * into t;
+      if t.id is not null then ok_t := array_append(ok_t, to_jsonb(t)); continue; end if;
+      select * into t from public.shared_tasks where id = i; -- someone added it this very moment
+    end if;
+    if t.id is null or not t.campaign_id = any (sees) then no := array_append(no, i); continue; end if;
+    if t.updated_at is distinct from at or not t.campaign_id = any (mine) then st_t := array_append(st_t, to_jsonb(t)); continue; end if;
+    e := jsonb_set(e, '{data}', public.shared_task_data(e -> 'data', i, target, case when t.campaign_id = target then t.data end));
+    moved := t.campaign_id <> target and exists (select public.shared_people(t.campaign_id) except select public.shared_people(target));
+    if moved then
+      -- it leaves the sight of some people: they only hear of a row that is deleted, so it is deleted and added again
+      delete from public.shared_tasks where id = i;
+      insert into public.shared_tasks (id, campaign_id, pos, data, created_by, created_at, updated_at, updated_by)
+        values (i, target, public.shared_pos(e -> 'pos', t.pos), e -> 'data', t.created_by, t.created_at,
+          greatest(clock_timestamp(), t.updated_at + interval '1 microsecond'), uid) returning * into t;
+    else
+      update public.shared_tasks set campaign_id = target, pos = public.shared_pos(e -> 'pos', t.pos), data = e -> 'data', updated_by = uid
+        where id = i returning * into t;
+    end if;
+    ok_t := array_append(ok_t, to_jsonb(t));
+  end loop;
+
+  for e in select x.value from jsonb_array_elements(gone) x loop
+    i := e ->> 'id'; at := public.shared_at(e -> 'at');
+    select * into t from public.shared_tasks where id = i;
+    if t.id is null or not t.campaign_id = any (sees) then ok_g := array_append(ok_g, i); continue; end if; -- (gone for me; never says that it exists)
+    if t.updated_at is distinct from at or not t.campaign_id = any (mine) then st_g := array_append(st_g, to_jsonb(t)); continue; end if;
+    delete from public.shared_tasks where id = i;
+    ok_g := array_append(ok_g, i);
+  end loop;
+
+  return jsonb_build_object('camps', to_jsonb(ok_c), 'tasks', to_jsonb(ok_t), 'gone', to_jsonb(ok_g),
+    'stale', jsonb_build_object('camps', to_jsonb(st_c), 'tasks', to_jsonb(st_t), 'gone', to_jsonb(st_g)), 'denied', to_jsonb(no));
+end $$;
+
+-- someone leaves the company (by themselves, removed, or their account is deleted): their shared campaigns go to the team's admin who has
+-- been there longest, else to anybody in the team, else to a company admin
+create or replace function public.pass_on_shared() returns trigger language plpgsql security definer set search_path = '' as $$
+begin
+  perform 1 from public.companies where id = old.company_id for no key update;
+  if not found then return null; end if; -- the company itself is going
+  perform 1 from public.shared_campaigns where company_id = old.company_id and (owner = old.user_id or owner is null) order by id for no key update;
+  update public.shared_campaigns c set owner = (
+    select m.user_id from public.members m left join public.team_members t on t.team_id = c.team_id and t.user_id = m.user_id
+    where m.company_id = c.company_id and m.role <> 'pending' and m.user_id <> old.user_id
+    order by case when t.role = 'admin' then 0 when t.role is not null then 1 when m.role = 'admin' then 2 else 3 end,
+      coalesce(t.created_at, m.created_at), m.user_id limit 1)
+    where c.company_id = old.company_id and (c.owner = old.user_id or c.owner is null);
+  return null;
+end $$;
+drop trigger if exists pass_on_shared on public.members;
+create trigger pass_on_shared after delete on public.members for each row when (old.role <> 'pending') execute function public.pass_on_shared();
+
+do $$ declare f text; begin
+  foreach f in array array['my_shared()', 'can_see_shared(text)', 'add_catalog(text, text, text, text, text)', 'share_campaign(text, uuid, jsonb, jsonb)',
+    'unshare_campaign(text)', 'delete_shared(text)', 'hand_over(text, uuid)', 'save_shared(jsonb, jsonb, jsonb)'] loop
+    execute format('revoke execute on function public.%s from public, anon', f);
+    execute format('grant execute on function public.%s to authenticated', f);
+  end loop;
+  -- (only for the functions above: Supabase gives every new function to everybody, so this has to be said)
+  foreach f in array array['shared_people(text)', 'can_manage_shared(text)', 'lock_shared(text)', 'shared_ok(jsonb)', 'shared_camp_data(jsonb, text)',
+    'shared_task_data(jsonb, text, text, jsonb)', 'shared_pos(jsonb, integer)', 'shared_at(jsonb)', 'touch_shared()', 'pass_on_shared()'] loop
+    execute format('revoke execute on function public.%s from public, anon, authenticated', f);
+  end loop;
+end $$;
+
+-- live updates: a colleague's change reaches everybody in the team
+do $$ begin
+  begin alter publication supabase_realtime add table public.catalog; exception when duplicate_object then null; end;
+  begin alter publication supabase_realtime add table public.shared_campaigns; exception when duplicate_object then null; end;
+  begin alter publication supabase_realtime add table public.shared_tasks; exception when duplicate_object then null; end;
 end $$;

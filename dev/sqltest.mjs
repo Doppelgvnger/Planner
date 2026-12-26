@@ -16,6 +16,9 @@ await db.exec(`
   grant usage on schema auth to authenticated, anon; grant execute on function auth.uid() to authenticated, anon;
   grant usage on schema public to authenticated, anon;
   create publication supabase_realtime;
+  -- like Supabase: every new table and function is open to everybody until the script says otherwise
+  alter default privileges in schema public grant all on tables to anon, authenticated;
+  alter default privileges in schema public grant execute on functions to anon, authenticated;
 `);
 await db.exec(base + extra);
 await db.exec(base + extra); // safe to run again
@@ -142,6 +145,314 @@ check('last one out: company gone', r.rows[0].n === 0, r);
 await db.exec('reset role');
 r = (await db.query(`select count(*)::int n from public.teams where company_id = $1`, [cid])).rows;
 check('its teams gone too', r[0].n === 0, r);
+
+// ---------- shared campaigns ----------
+Object.assign(U, { mia: '11111111-0000-0000-0000-000000000007', leo: '11111111-0000-0000-0000-000000000008', ann2: '11111111-0000-0000-0000-000000000009' });
+await db.exec(`insert into auth.users values ('${U.mia}', 'mia@glowco.com', now()), ('${U.leo}', 'leo@glowco.com', now()), ('${U.ann2}', 'ann2@glowco.com', now())`);
+const root = async (sql, params) => (await db.query(sql, params)).rows; // (the database's owner: sees everything)
+const J = JSON.stringify, one = r => r.rows?.[0], pick = r => Object.values(one(r) || {})[0];
+const save = async (who, camps = [], tasks = [], gone = []) => { const r = await as(who, `select public.save_shared($1, $2, $3) as r`, [J(camps), J(tasks), J(gone)]); return r.error ? r : one(r).r; };
+const share = (who, id, team, data = { id, name: id }, tasks = []) => as(who, `select public.share_campaign($1, $2, $3, $4)`, [id, team, J(data), J(tasks)]);
+const call = (who, fn, ...a) => as(who, `select public.${fn}(${a.map((_, i) => '$' + (i + 1)).join(', ')}) as r`, a);
+const sees = async who => (await as(who, `select id from public.shared_campaigns order by id`)).rows?.map(x => x.id).join();
+const task = async id => (await root(`select to_jsonb(t) as t from public.shared_tasks t where id = $1`, [id]))[0]?.t;
+const camp = async id => (await root(`select to_jsonb(t) as t from public.shared_campaigns t where id = $1`, [id]))[0]?.t;
+const shape = x => J([x.camps?.length, x.tasks?.length, x.gone?.length, x.stale?.camps.length, x.stale?.tasks.length, x.stale?.gone.length, x.denied?.length]);
+
+const glow = pick(await call('anna', 'create_company', 'Glow Co', true)); // anna: company admin, not in the team
+for (const k of ['kat', 'mia', 'leo', 'ann2']) await call(k, 'join_company', null);
+const link = (await root(`select invite_code from public.companies where id = $1`, [glow]))[0].invite_code;
+await call('bob', 'join_company', link); // bob: pending
+const T1 = pick(await call('kat', 'create_team', 'Marketing')), T2 = pick(await call('leo', 'create_team', 'Finance'));
+await call('kat', 'add_to_team', T1, U.mia);
+const zt = pick(await call('zed', 'create_team', 'Zed team'));
+
+// the tables are read-only and closed to visitors
+for (const t of ['catalog', 'shared_campaigns', 'shared_tasks']) {
+  for (const p of ['insert', 'update', 'delete', 'truncate']) {
+    r = await root(`select has_table_privilege('authenticated', 'public.${t}', '${p}') as x`);
+    check(`${t}: the app cannot ${p}`, r[0].x === false, r);
+  }
+  r = await as(null, `select * from public.${t}`);
+  check(`${t}: visitors see nothing`, /permission denied/.test(r.error), r);
+  r = await root(`select 1 from pg_publication_tables where pubname = 'supabase_realtime' and tablename = $1`, [t]);
+  check(`${t}: live updates on`, r.length === 1, r);
+}
+r = await root(`select p.proname as f, has_function_privilege('anon', p.oid, 'execute') as anon, has_function_privilege('authenticated', p.oid, 'execute') as app
+  from pg_proc p where p.pronamespace = 'public'::regnamespace and p.proname ~ 'shar|catalog|hand_over' order by 1`);
+check('visitors can call none of the new functions', r.every(x => !x.anon), r);
+check('the app can call only the ones meant for it', r.filter(x => x.app).map(x => x.f).join() ===
+  'add_catalog,can_see_shared,delete_shared,hand_over,my_shared,save_shared,share_campaign,unshare_campaign', r);
+r = await root(`select proname from pg_proc p where pronamespace = 'public'::regnamespace and prosecdef and not coalesce('search_path=""' = any (proconfig), false)`);
+check('every definer function has an empty search_path', r.length === 0, r);
+
+// catalog
+r = await as('kat', `select * from public.add_catalog('seg', ' US ', 'United States', 'x', null)`);
+const us = one(r);
+check('a market goes to the catalog', us?.code === 'US' && us.company_id === glow && us.created_by === U.kat && us.color === '', r);
+r = await as('mia', `select * from public.add_catalog('seg', 'us', 'Other name', '', '')`);
+check('the same code in other letters gives the same row', one(r)?.id === us.id && one(r).name === 'United States', r);
+const seph = one(await as('mia', `select * from public.add_catalog('dest', '', 'Sephora', null, '#000')`));
+r = await as('kat', `select * from public.add_catalog('dest', null, ' sephora', null, '#fff')`);
+check('a destination is matched by its name', one(r)?.id === seph.id && seph.color === '#000', r);
+r = await as('kat', `select * from public.add_catalog('dest', 'US', 'US', null, null)`);
+check('a market and a destination may have the same name', one(r)?.id && one(r).id !== us.id, r);
+r = await as('zed', `select * from public.add_catalog('seg', 'US', 'United States', '', '')`);
+check('another company has its own list', one(r)?.company_id && one(r).company_id !== glow, r);
+r = await as('zed', `select * from public.catalog where company_id = $1`, [glow]);
+check('an outsider does not see our catalog', r.rows.length === 0, r);
+r = await as('leo', `select * from public.catalog`);
+check('a colleague sees all of it', r.rows.length === 3, r);
+r = await as('bob', `select * from public.catalog`);
+check('pending bob sees no catalog', r.rows.length === 0, r);
+r = await as('bob', `select public.add_catalog('seg', 'FR', 'France', '', '')`);
+check('pending bob cannot add to it', /Join a company/.test(r.error), r);
+for (const [k, c, n, f] of [['seg', ' ', 'x', ''], ['dest', 'x', null, ''], [null, 'x', 'x', ''], ['zzz', 'x', 'x', ''], ['seg', 'x'.repeat(41), '', ''], ['seg', 'x', 'x'.repeat(61), ''], ['seg', 'x', '', 'x'.repeat(41)]]) {
+  r = await call('kat', 'add_catalog', k, c, n, f, '');
+  check(`catalog refuses ${k} "${String(c).slice(0, 5)}" "${String(n).slice(0, 5)}"`, !!r.error, r);
+}
+
+// sharing
+await as('kat', `insert into public.campaigns (id, pos, data) values ('c1', 0, '{"id":"c1"}'), ('own', 1, '{"id":"own"}')`);
+await as('kat', `insert into public.tasks (id, campaign_id, data) values ('t1', 'c1', '{"id":"t1"}'), ('t2', 'c1', '{"id":"t2"}'), ('late', 'c1', '{"id":"late","text":"other computer"}'), ('g1', 'general', '{"id":"g1"}')`);
+await as('mia', `insert into public.campaigns (id, data) values ('c1', '{"id":"c1","name":"mia"}')`);
+r = await share('kat', 'c1', T2);
+check('cannot share with a team I am not in', /aren't in that team/.test(r.error), r);
+r = await share('anna', 'x', T1);
+check('not even a company admin', /aren't in that team/.test(r.error), r);
+r = await share('zed', 'x', T1);
+check('an outsider cannot share into our team', /aren't in that team/.test(r.error), r);
+r = await share('kat', 'x', zt);
+check('nor we into theirs', /aren't in that team/.test(r.error), r);
+r = await share('kat', 'x', null);
+check('no team: refused', /aren't in that team/.test(r.error), r);
+r = await share('bob', 'x', T1);
+check('pending bob cannot share', /Join a company/.test(r.error), r);
+r = await share(null, 'x', T1);
+check('a visitor cannot share', /permission denied/.test(r.error), r);
+for (const [name, id, data, tasks] of [['General', 'general', {}, []], ['no id', null, {}, []], ['an empty id', '', {}, []], ['a long id', 'x'.repeat(101), {}, []], ['data that is a list', 'x', [], []],
+  ['data that is null', 'x', null, []], ['tasks that are an object', 'x', {}, {}], ['a task without id', 'x', {}, [{ data: {} }]], ['a task that is a number', 'x', {}, [5]], ['a task with text for data', 'x', {}, [{ id: 'q', data: 'a' }]],
+  ['a huge campaign', 'x', { a: 'x'.repeat(500001) }, []], ['2001 tasks', 'x', {}, Array.from({ length: 2001 }, (_, i) => ({ id: 'q' + i, data: {} }))]]) {
+  r = await share('kat', id, T1, data, tasks);
+  check(`refuses to share ${name}`, /can't be shared|too many tasks/.test(r.error), r);
+}
+check('and a refused one leaves nothing behind', (await root(`select 1 from public.shared_campaigns`)).length === 0 && (await root(`select 1 from public.shared_tasks`)).length === 0);
+r = await share('kat', 'c1', T1, { id: 'forged', name: 'Spring', tasks: [1], parked: true, compact: true, shared: { owner: U.zed }, cat: true, segments: [us.id] },
+  [{ id: 't1', pos: 4, data: { id: 'zz', text: 'one', who: U.mia, by: U.zed, at: 'x' }, created_by: U.zed }, { id: 't2', data: { text: 'two', who: U.leo } }]);
+check('katya shares her campaign', !r.error, r);
+let c = await camp('c1'), t = await task('t1');
+check('she is the owner, in her company', c.owner === U.kat && c.company_id === glow && c.team_id === T1 && c.updated_by === U.kat, c);
+check('its data has no tasks, personal bits or false id', J(Object.keys(c.data).sort()) === '["id","name","segments"]' && c.data.id === 'c1', c);
+check('tasks are hers, author not forged', t.created_by === U.kat && t.pos === 4 && J(Object.keys(t.data).sort()) === '["id","text","who"]' && t.data.id === 't1' && t.data.who === U.mia, t);
+t = await task('t2');
+check('someone outside the team is not assigned', t.data.who === null && t.pos === 1, t);
+check('a task only the cloud knew comes along', (await task('late'))?.data.text === 'other computer');
+r = await as('kat', `select id from public.campaigns union all select id from public.tasks order by 1`);
+check('her own rows of it are gone, the rest stays', r.rows.map(x => x.id).join() === 'g1,own', r);
+check('mia\'s own campaign with the same id is untouched', (await root(`select data from public.campaigns where user_id = $1`, [U.mia]))[0]?.data.name === 'mia');
+r = await share('mia', 'c1', T1);
+check('an id already shared: a clear error', /already shared/.test(r.error), r);
+r = await share('mia', 'cm', T1, {}, [{ id: 't1', data: { text: 'twin' } }, { id: 'm1', data: {} }, { id: 'm1', data: {} }]);
+r = await root(`select id, data from public.shared_tasks where campaign_id = 'cm'`);
+check('a task id taken elsewhere gets a new one', r.length === 3 && r.every(x => x.id === x.data.id) && (await task('t1')).campaign_id === 'c1', r);
+
+// who sees it
+check('the team sees it', await sees('kat') === 'c1,cm' && await sees('mia') === 'c1,cm');
+for (const k of ['anna', 'leo', 'bob', 'zed', 'gm']) {
+  const s = await sees(k), ts = await as(k, `select id from public.shared_tasks`), f = await call(k, 'can_see_shared', 'c1');
+  check(`${k} does not`, s === '' && ts.rows.length === 0 && pick(f) === false, [s, ts, f]);
+}
+check('can_see_shared: yes for mia, no for nothing', pick(await call('mia', 'can_see_shared', 'c1')) === true && pick(await call('mia', 'can_see_shared', null)) === false);
+
+// saving
+c = await camp('c1'); t = await task('t1');
+r = await save('mia', [{ id: 'c1', at: c.updated_at, data: { name: 'Spring 2', owner: U.mia, parked: true }, owner: U.mia, team_id: T2, company_id: 'x' }],
+  [{ id: 't1', campaign_id: 'c1', pos: 7, at: t.updated_at, data: { text: 'one!', who: U.kat }, created_by: U.mia, created_at: '2001-01-01' }, { id: 'n1', campaign_id: 'c1', pos: 0, at: null, data: { text: 'new', who: 'nobody' }, created_by: U.kat }]);
+check('mia edits the campaign and a task, adds one', shape(r) === '[1,2,0,0,0,0,0]', r);
+let c2 = await camp('c1'), t2 = await task('t1');
+check('the answer has the rows as they are now', J(r.camps[0]) === J(c2) && r.tasks.some(x => J(x) === J(t2)), r);
+check('owner, team and company do not change by saving', c2.owner === U.kat && c2.team_id === T1 && c2.company_id === glow && c2.updated_by === U.mia && c2.data.name === 'Spring 2' && !('parked' in c2.data), c2);
+check('nor who added a task and when', t2.created_by === U.kat && t2.created_at === t.created_at && t2.updated_by === U.mia && t2.data.who === U.kat && t2.pos === 7, t2);
+check('versions move on', c2.updated_at > c.updated_at && t2.updated_at > t.updated_at, [c, c2]);
+const n1 = await task('n1');
+check('a new task is by whoever adds it, an unknown assignee is dropped', n1.created_by === U.mia && n1.data.who === null, n1);
+
+// two people saving the same row
+r = await save('kat', [{ id: 'c1', at: c.updated_at, data: { name: 'late' } }], [{ id: 't1', campaign_id: 'c1', at: t.updated_at, data: { text: 'late' } }, { id: 'n1', campaign_id: 'c1', at: null, data: { text: 'again' } }], [{ id: 'n1', at: t.updated_at }]);
+check('an old version is not written and comes back as stale', shape(r) === '[0,0,0,1,2,1,0]' && r.stale.camps[0].data.name === 'Spring 2' && r.stale.tasks.some(x => x.data.text === 'one!'), r);
+check('nothing changed there', J(await camp('c1')) === J(c2) && J(await task('t1')) === J(t2) && J(await task('n1')) === J(n1));
+r = await save('kat', [{ id: 'c1', at: r.stale.camps[0].updated_at, data: { name: 'merged' } }]);
+check('with the new version it goes through', shape(r) === '[1,0,0,0,0,0,0]' && r.camps[0].data.name === 'merged', r);
+r = await save('kat', [{ id: 'c1', at: null, data: {} }, { id: 'c1', at: 'rubbish', data: {} }, { id: 'c1', at: { a: 1 }, data: {} }, { id: 'c1', data: {} }], [], [{ id: 'n1', at: null }, { id: 'n1' }, { id: 'n1', at: 'rubbish' }]);
+check('no version or a senseless one never writes or deletes', shape(r) === '[0,0,0,4,0,3,0]', r);
+r = await save('kat', [], [{ id: 't1', campaign_id: 'c1', at: t2.updated_at.replace('+00:00', 'Z'), data: { text: 'z', who: U.kat } }, { id: 't1', campaign_id: 'c1', at: t2.updated_at, data: { text: 'twice' } }]);
+check('the same task twice in one call: the second is stale', shape(r) === '[0,1,0,0,1,0,0]' && r.tasks[0].data.text === 'z', r);
+await root(`alter table public.shared_tasks disable trigger touch`);
+await root(`update public.shared_tasks set updated_at = '2100-01-01' where id = 'n1'`);
+await root(`alter table public.shared_tasks enable trigger touch`);
+r = await save('kat', [], [{ id: 'n1', campaign_id: 'c1', at: '2100-01-01T00:00:00Z', data: { text: 'later' } }]);
+check('a version never goes back, whatever the clock says', r.tasks?.[0]?.updated_at > '2100-01-01T00:00:00', r);
+
+// a deleted task
+t = await task('t2');
+r = await save('mia', [], [], [{ id: 't2', at: t.updated_at }, { id: 'never', at: null }]);
+check('mia deletes a task; one that is not there counts as gone', shape(r) === '[0,0,2,0,0,0,0]' && !(await task('t2')), r);
+r = await save('kat', [], [{ id: 't2', campaign_id: 'c1', at: t.updated_at, data: { text: 'edited' } }]);
+check('an edit beats a delete', shape(r) === '[0,1,0,0,0,0,0]' && r.tasks[0].created_by === U.kat, r);
+r = await save('kat', [], [{ id: 'both', campaign_id: 'c1', at: null, data: {} }], [{ id: 'both', at: null }]);
+check('added and deleted in one call: the task stays', shape(r) === '[0,1,0,0,0,1,0]', r);
+
+// what I may not touch
+await call('leo', 'add_to_team', T2, U.mia);
+await share('leo', 'c2', T2, { name: 'Finance' }, [{ id: 'f1', data: { text: 'secret', who: U.leo } }]);
+const f1 = await task('f1'), fc = await camp('c2');
+r = await save('kat', [{ id: 'c2', at: fc.updated_at, data: {} }, { id: 'nope', at: null, data: {} }],
+  [{ id: 'f1', campaign_id: 'c1', at: f1.updated_at, data: {} }, { id: 'a1', campaign_id: 'c2', at: null, data: {} }, { id: 'a2', campaign_id: 'nope', at: null, data: {} }, { id: 'a3', campaign_id: null, at: null, data: {} },
+    { id: 't1', campaign_id: 'c2', at: (await task('t1')).updated_at, data: {} }, { id: 'a4', campaign_id: 'c1', at: null, data: { text: 'fine' } }], [{ id: 'f1', at: f1.updated_at }]);
+check('a hidden campaign and one that does not exist look the same, the rest goes on', shape(r) === '[0,1,1,0,0,0,7]' && r.denied.sort().join() === 'a1,a2,a3,c2,f1,nope,t1' && r.gone[0] === 'f1', r);
+check('nothing of the hidden one is told', !J(r).includes('secret') && !J(r).includes(T2) && !J(r).includes(U.leo), r);
+check('and nothing of it changed', J(await task('f1')) === J(f1) && J(await camp('c2')) === J(fc));
+for (const k of ['anna', 'bob', 'zed', 'gm']) {
+  c = await camp('c1'); t = await task('t1');
+  r = await save(k, [{ id: 'c1', at: c.updated_at, data: { name: 'hacked' } }], [{ id: 't1', campaign_id: 'c1', at: t.updated_at, data: {} }, { id: 'h1', campaign_id: 'c1', at: null, data: {} }], [{ id: 't1', at: t.updated_at }]);
+  check(`${k} can change nothing`, shape(r) === '[0,0,1,0,0,0,3]' && J(await camp('c1')) === J(c) && J(await task('t1')) === J(t) && !(await task('h1')), r);
+  for (const [fn, ...a] of [['unshare_campaign', 'c1'], ['delete_shared', 'c1'], ['hand_over', 'c1', U.mia]]) {
+    r = await call(k, fn, ...a); const no = await call(k, fn, 'nope', ...a.slice(1));
+    check(`${k}: ${fn} answers the same as for nothing`, /isn't shared with you/.test(r.error) && r.error === no.error, [r, no]);
+  }
+}
+r = await as(null, `select public.save_shared('[]', '[]', '[]')`);
+check('visitors cannot save', /permission denied/.test(r.error), r);
+
+// odd input
+for (const [name, ...a] of [['an object for a list', {}, [], []], ['text for a list', [], 'x', []], ['a number in the list', [], [5], []], ['a null in the list', [], [], [null]], ['a row without id', [{ data: {} }], [], []], ['an id that is a number', [], [{ id: 5, campaign_id: 'c1', data: {} }], []],
+  ['2001 rows', Array.from({ length: 1001 }, () => ({ id: 'c1' })), [], Array.from({ length: 1000 }, () => ({ id: 'c1' }))]]) {
+  r = await save('kat', ...a);
+  check(`save refuses ${name}`, /can't be read|Too many/.test(r.error), r);
+}
+r = await as('kat', `select public.save_shared(null, 'null', null) as r`);
+check('nothing to save is fine', shape(one(r)?.r || {}) === '[0,0,0,0,0,0,0]', r);
+c = await camp('c1');
+r = await save('kat', [{ id: 'c1', at: c.updated_at, data: [] }, { id: 'c1', at: c.updated_at }, { id: 'c1', at: c.updated_at, data: { a: 'x'.repeat(500001) } }], [{ id: '', campaign_id: 'c1', data: {} }, { id: 'x'.repeat(101), campaign_id: 'c1', data: {} }, { id: 'o1', campaign_id: 'c1', data: 'text' }, { id: 'o2', campaign_id: { a: 1 }, data: {} }]);
+check('data that is no object, too big, ids too long or empty: denied', shape(r) === '[0,0,0,0,0,0,7]', r);
+r = await save('kat', [], [{ id: 'p1', campaign_id: 'c1', pos: 1e300, data: {} }, { id: 'p2', campaign_id: 'c1', pos: 'x', data: {} }, { id: 'p3', campaign_id: 'c1', pos: 1.6, data: { who: { a: 1 } } }]);
+check('odd places in the list do no harm', r.tasks?.map(x => x.pos).join() === '2147483647,0,2' && r.tasks[2].data.who === null, r);
+let ms = Date.now();
+r = await save('kat', [], Array.from({ length: 2000 }, (_, i) => ({ id: 'big' + i, campaign_id: 'c1', pos: i, at: null, data: { text: 'x'.repeat(500), who: U.mia } })));
+ms = Date.now() - ms;
+check(`2000 tasks at once (${ms} ms)`, r.tasks?.length === 2000 && ms < 8000, ms);
+await root(`delete from public.shared_tasks where id like 'big%'`);
+
+// the assignee
+r = await save('kat', [], [{ id: 'w', campaign_id: 'c1', at: null, data: { who: U.mia } }]);
+await call('kat', 'remove_from_team', T1, U.mia);
+r = await save('kat', [], [{ id: 'w', campaign_id: 'c1', at: r.tasks[0].updated_at, data: { text: 'x', who: U.mia } }]);
+check('someone who left stays on a task that is edited', r.tasks?.[0]?.data.who === U.mia, r);
+r = await save('kat', [], [{ id: 'w', campaign_id: 'c1', at: r.tasks[0].updated_at, data: { who: U.zed } }, { id: 'w2', campaign_id: 'c1', at: null, data: { who: U.mia } }]);
+check('but cannot be assigned anew, nor can a stranger', r.tasks?.every(x => x.data.who === null) && r.tasks.length === 2, r);
+check('mia, out of the team, sees only the campaign she owns and Finance', await sees('mia') === 'c2,cm', await sees('mia'));
+r = await save('kat', [], [{ id: 'cmw', campaign_id: 'cm', at: null, data: { who: U.mia } }]);
+check('an owner outside the team can still be assigned', r.tasks?.[0]?.data.who === U.mia, r);
+
+// a task moves between campaigns
+await call('kat', 'add_to_team', T1, U.mia);
+r = await save('mia', [], [{ id: 'mv', campaign_id: 'c1', pos: 3, at: null, data: { who: U.kat } }]);
+const mv = r.tasks[0];
+r = await save('mia', [], [{ id: 'mv', campaign_id: 'c2', at: mv.updated_at, data: { who: U.kat } }]);
+check('mia (in both teams) moves a task: same author and age, assignee not there is dropped', shape(r) === '[0,1,0,0,0,0,0]' && r.tasks[0].campaign_id === 'c2' && r.tasks[0].created_at === mv.created_at
+  && r.tasks[0].created_by === U.mia && r.tasks[0].updated_at > mv.updated_at && r.tasks[0].data.who === null && r.tasks[0].pos === 3, r);
+r = await save('kat', [], [{ id: 'mv', campaign_id: 'c1', at: mv.updated_at, data: {} }]);
+check('katya, who cannot see it there, does not get it back', shape(r) === '[0,0,0,0,0,0,1]' && (await task('mv')).campaign_id === 'c2', r);
+
+// owner and admins
+for (const [fn, ...a] of [['unshare_campaign', 'c1'], ['delete_shared', 'c1'], ['hand_over', 'c1', U.mia]]) {
+  r = await call('mia', fn, ...a);
+  check(`mia (just in the team) cannot ${fn}`, /Only its owner/.test(r.error), r);
+}
+await call('kat', 'set_team_admin', T1, U.mia, true);
+r = await call('mia', 'delete_shared', 'c1');
+check('a team admin cannot either', /Only its owner/.test(r.error), r);
+await call('kat', 'set_team_admin', T1, U.mia, false);
+for (const w of [U.leo, U.zed, U.bob, null]) { r = await call('kat', 'hand_over', 'c1', w); check('not to someone outside the audience', /aren't in the team/.test(r.error), r); }
+c = await camp('c1');
+r = await call('kat', 'hand_over', 'c1', U.mia); c2 = await camp('c1');
+check('katya hands it over to mia', !r.error && c2.owner === U.mia && c2.updated_at > c.updated_at, r);
+r = await call('kat', 'hand_over', 'c1', U.kat);
+check('and is not its owner any more', /Only its owner/.test(r.error), r);
+await call('anna', 'add_to_team', T1, U.anna);
+r = await call('anna', 'hand_over', 'c1', U.kat);
+check('a company admin in the team can', !r.error && (await camp('c1')).owner === U.kat, r);
+
+// a team with campaigns can't go
+r = await call('kat', 'delete_team', T1);
+check('a team with shared campaigns cannot be deleted', r.error === 'Stop sharing its campaigns first.', r);
+try { await root(`delete from public.teams where id = $1`, [T1]); r = 'deleted'; } catch (e) { r = e.message; }
+check('not even past the functions', /violates foreign key/.test(r), r);
+
+// stop sharing
+await as('kat', `insert into public.campaigns (id, pos, data) values ('c1', 5, '{"name":"mine"}') on conflict do nothing`);
+await as('kat', `insert into public.tasks (id, campaign_id, data) values ('t1', 'general', '{"text":"in General"}')`);
+const n = (await root(`select count(*)::int n from public.shared_tasks where campaign_id = 'c1'`))[0].n;
+r = await call('anna', 'unshare_campaign', 'c1');
+check('an admin in the team stops sharing', !r.error && !(await camp('c1')) && !(await task('t1')), r);
+r = await root(`select * from public.campaigns where user_id = $1 and data ? 'cat'`, [U.kat]);
+check('it goes back to its owner, marked, not over a campaign of the same id', r.length === 1 && r[0].id !== 'c1' && r[0].data.id === r[0].id && r[0].data.cat === true && r[0].pos === 6
+  && (await root(`select data from public.campaigns where user_id = $1 and id = 'c1'`, [U.kat]))[0].data.name === 'mine', r);
+r = await root(`select * from public.tasks where user_id = $1 and campaign_id = $2`, [U.kat, r[0].id]);
+check('with all its tasks', r.length === n && r.every(x => x.data.id === x.id), [n, r.length]);
+check('a task of hers with the same id is not written over', (await root(`select data from public.tasks where user_id = $1 and id = 't1'`, [U.kat]))[0].data.text === 'in General');
+check('the admin got nothing', (await root(`select 1 from public.campaigns where user_id = $1`, [U.anna])).length === 0);
+r = await call('mia', 'unshare_campaign', 'cm');
+r = await as('mia', `select id, data from public.campaigns order by id`);
+check('an owner stops sharing: same id again', r.rows.map(x => x.id).join() === 'c1,cm' && r.rows[1].data.cat === true, r);
+await share('kat', 'nob', T1, {}, [{ id: 'nob1', data: {} }]);
+await root(`update public.shared_campaigns set owner = null where id = 'nob'`);
+r = await call('mia', 'unshare_campaign', 'nob');
+check('without an owner, someone in the team still cannot', /Only its owner/.test(r.error), r);
+r = await call('anna', 'unshare_campaign', 'nob');
+check('an admin takes it', !r.error && (await root(`select 1 from public.campaigns where user_id = $1 and id = 'nob'`, [U.anna])).length === 1, r);
+await share('kat', 'del', T1, {}, [{ id: 'del1', data: {} }]);
+r = await call('kat', 'delete_shared', 'del');
+check('the owner deletes one, with its tasks', !r.error && !(await camp('del')) && !(await task('del1')), r);
+
+// people leave
+await call('kat', 'add_to_team', T1, U.ann2); await call('kat', 'add_to_team', T1, U.leo);
+await call('kat', 'set_team_admin', T1, U.ann2, true); await call('kat', 'set_team_admin', T1, U.leo, true);
+for (const [i, k] of ['ann2', 'mia', 'leo', 'anna'].entries()) await root(`update public.team_members set created_at = now() + $3 * interval '1 minute' where team_id = $1 and user_id = $2`, [T1, U[k], i]);
+await share('kat', 'k1', T1, {}, [{ id: 'k1t', data: { who: U.kat } }]);
+r = await call('kat', 'leave_company');
+check('the owner leaves: it goes to the team admin who is there longest', !r.error && (await camp('k1')).owner === U.ann2, [r, (await camp('k1')).owner]);
+check('katya sees nothing any more, her tasks keep her', await sees('kat') === '' && (await task('k1t')).data.who === U.kat && (await task('k1t')).created_by === U.kat);
+r = await save('kat', [], [{ id: 'k1t', campaign_id: 'k1', at: (await task('k1t')).updated_at, data: {} }, { id: 'back', campaign_id: 'k1', at: null, data: {} }]);
+check('and changes nothing', shape(r) === '[0,0,0,0,0,0,2]', r);
+await call('anna', 'set_team_admin', T1, U.leo, false);
+r = await call('anna', 'remove_member', U.ann2);
+check('the new owner is removed, no team admin left: whoever is in the team longest', !r.error && (await camp('k1')).owner === U.mia, await camp('k1'));
+for (const k of ['anna', 'leo', 'mia']) await call('anna', 'remove_from_team', T1, U[k]);
+check('an owner out of the team still has it, an admin outside the team does not see it', await sees('mia') === 'c2,k1' && await sees('anna') === '', [await sees('mia'), await sees('anna')]);
+r = await call('anna', 'remove_member', U.mia);
+check('nobody in the team: it goes to a company admin', !r.error && (await camp('k1')).owner === U.anna && await sees('anna') === 'k1', r);
+await root(`delete from auth.users where id = $1`, [U.leo]);
+check('an account is deleted: its campaign is passed on, its tasks stay', (await camp('c2')).owner === U.anna && (await task('f1')).created_by === null, await camp('c2'));
+r = await call('anna', 'approve_member', U.bob);
+r = await call('anna', 'set_admin', U.bob, true); r = await call('anna', 'leave_company');
+check('an admin leaves, the other admin takes over', !r.error && await sees('bob') === 'c2,k1', r);
+r = await call('bob', 'leave_company');
+check('the last one cannot leave while campaigns are shared', r.error === 'Stop sharing its campaigns first.' && await sees('bob') === 'c2,k1', r);
+await call('bob', 'unshare_campaign', 'k1');
+r = await call('bob', 'delete_team', T1);
+check('a team without campaigns can be deleted', !r.error, r);
+await call('gm', 'join_company', link);
+r = await call('gm', 'leave_company');
+check('somebody pending can still take back their request', !r.error && (await root(`select 1 from public.members where user_id = $1`, [U.gm])).length === 0, r);
+await root(`delete from public.companies where id = $1`, [glow]);
+check('a deleted company takes its catalog and campaigns with it', (await root(`select 1 from public.catalog where company_id = $1`, [glow])).length === 0 && !(await camp('c2')) && !(await task('f1')));
+await share('zed', 'z1', zt, {}, []);
+await call('zed', 'delete_shared', 'z1');
+r = await call('zed', 'leave_company');
+check('the last one leaves once nothing is shared', !r.error && (await root(`select 1 from public.companies`)).length === 0, r);
+await db.exec(base);
+check('the script runs again over all this', true);
 
 console.log(fails ? `\n${fails} FAILED` : '\nall passed');
 process.exit(fails ? 1 : 0);
