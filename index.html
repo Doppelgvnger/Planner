@@ -4512,7 +4512,7 @@ function orderedTasks(c, sec = null) {
   const live = c.tasks.filter(t => !t.archived && (sec === null || secOf(c, t) === sec));
   return { open: live.filter(t => !t.done), done: live.filter(t => t.done).sort((a, b) => a.doneAt - b.doneAt) };
 }
-// a task added on the Tasks tab: on top of its section's open tasks
+// a task added on the Tasks tab or with "+ Add task" on the board: on top of its section's open tasks
 function placeTop(c, t) {
   const rest = c.tasks.filter(x => x !== t), first = rest.find(x => !x.done && !x.archived && secOf(c, x) === secOf(c, t));
   rest.splice(first ? rest.indexOf(first) : rest.length, 0, t);
@@ -4568,8 +4568,8 @@ const subSpan = (c, sub) => timing(c).subs.find(x => x.sub === sub)?.sp;
 function taskListHTML(c, sec) {
   const { open, done } = orderedTasks(c, sec);
   return `<ul class="tasks"${sec ? ` data-sub="${sec}"` : ''}>
-      ${open.map(taskHTML).join('')}
       <li class="add-row"><button class="t-add-btn">+ Add task</button></li>
+      ${open.map(taskHTML).join('')}
       ${done.length ? `<li class="done-sep"></li>${done.map(taskHTML).join('')}` : ''}
     </ul>`;
 }
@@ -4844,7 +4844,7 @@ function openQuickAdd(cid, sub) {
   const row = list?.querySelector('.add-row');
   if (!row) return (quickAt = null);
   row.innerHTML = `<input class="t-add" data-cid="${cid}" data-sub="${sub}" placeholder="Task name, then Enter" autocomplete="off" aria-label="New task">`;
-  // no scroll jump if the field moved down out of view: it scrolls there smoothly
+  // no scroll jump if the field is out of view: it scrolls there smoothly
   row.firstChild.focus({ preventScroll: true });
   row.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: reduceMotion ? 'auto' : 'smooth' });
 }
@@ -4858,7 +4858,7 @@ function quickAddTask(input, keepOpen) {
   if (!text || !c) return renderBoard();
   const t = normTask({ text });
   if (sub) t.sub = sub;
-  placeTask(c, t);
+  placeTop(c, t); // right under the field
   withFlip(commit);
 }
 cboard.addEventListener('keydown', e => {
@@ -4915,7 +4915,7 @@ window.addEventListener('pointermove', e => {
   } else {
     before = [...list.querySelectorAll('.task:not(.done):not(.placeholder)')]
       .find(el => { const r = el.getBoundingClientRect(); return e.clientY < r.top + r.height / 2; })
-      || list.querySelector('.add-row');
+      || list.querySelector('.done-sep');
   }
   if (row.parentNode !== list || row.nextElementSibling !== before) withFlip(() => list.insertBefore(row, before), true);
 });
