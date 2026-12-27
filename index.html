@@ -3485,7 +3485,7 @@ function save() {
 // destination ids of the company's catalog; in memory they are always this planner's own ids (an item of the setup knows its
 // catalog twin by `co`). What each person sees their own way (parked, folded, which tasks are new to them) is SHARED_VIEW.
 const SHARED_STORE = 'planner.shared.v1', SHARED_VIEW = 'planner.sharedview.v1';
-let shView = {}; // { campaign id: { since, seen: [task ids], parked, compact, subs: { id: { parked, compact } } } }
+let shView = {}; // { campaign id: { since, seen: [task ids], parked, compact, subs: { id: { parked, compact } }, was } } (was: see takeLate)
 let meId = null; // whose planner this is (the account), also while signed out
 try { meId = JSON.parse(localStorage.getItem('planner.cloud.v1'))?.owner || null; } catch (e) {}
 let sharedNow = () => new Date().toISOString(); // (the account's clock, once there is one)
@@ -3513,12 +3513,42 @@ function swapIds(c, to) {
 }
 const ownTask = ({ by, at, pos, who, doneBy, ...t }) => t; // a task without what only a shared one has
 const ownCampaign = ({ shared, cat, ...c }) => ({ ...c, tasks: c.tasks.map(ownTask) });
+// What a colleague or an old planner sends may hold anything, and one bad row would break the page of the whole team (the database
+// refuses them too: shared_fits). Good data comes out as it went in.
+const goodId = v => typeof v === 'string' && /^[\w:.-]{1,100}$/.test(v), isDay = v => typeof v === 'string' && /^\d{4,6}-\d\d-\d\d$/.test(v), isObj = v => !!v && typeof v === 'object' && !Array.isArray(v);
+const asText = v => (typeof v === 'string' ? v : typeof v === 'number' ? String(v) : ''), asList = v => (Array.isArray(v) ? v : []), asIds = v => asList(v).filter(goodId);
+function soundDates(x, or) {
+  const out = { ...x, segments: asIds(x.segments), start: isDay(x.start) ? x.start : isDay(x.end) ? x.end : or.start, end: isDay(x.end) ? x.end : isDay(x.start) ? x.start : or.end };
+  if (x.overrides != null) out.overrides = Object.fromEntries(Object.entries(isObj(x.overrides) ? x.overrides : {}).filter(([k, v]) => goodId(k) && isDay(v?.start) && isDay(v?.end)));
+  return out;
+}
+function soundCampaign(c) {
+  const out = { ...soundDates(c, { start: '2026-01-01', end: '2026-01-01' }), name: asText(c.name), color: /^([a-z]{1,20}|#[0-9a-fA-F]{6})$/.test(asText(c.color)) ? c.color : 'sky' };
+  if ('destinations' in c) out.destinations = asIds(c.destinations);
+  if ('leadgen' in c) out.leadgen = isObj(c.leadgen) && Array.isArray(c.leadgen.segments) ? soundDates(c.leadgen, out) : null;
+  if ('subs' in c) out.subs = asList(c.subs).filter(isObj).map((x, i) => ({ ...soundDates(x, out), id: goodId(x.id) ? x.id : `sub${i}`, name: asText(x.name) }));
+  return out;
+}
+function soundTask(t) {
+  const out = { ...t }, fix = (k, ok, or) => { if (k in t && !ok(t[k])) { if (or === undefined) delete out[k]; else out[k] = or; } };
+  for (const k of ['text', 'desc']) fix(k, v => typeof v === 'string', asText(t[k]));
+  fix('due', v => v === '' || isDay(v), '');
+  for (const k of ['done', 'urgent', 'archived', 'showSegs', 'rich', 'example']) fix(k, v => v === null || typeof v === 'boolean' || typeof v === 'number', !!t[k]);
+  for (const k of ['createdAt', 'doneAt']) fix(k, v => v === null || typeof v === 'number');
+  fix('sub', v => v === null || v === '' || goodId(v));
+  fix('doneBy', v => v === null || goodId(v));
+  fix('who', v => v === null || goodId(v), null);
+  if ('segments' in t) out.segments = asIds(t.segments);
+  if ('subtasks' in t) out.subtasks = asList(t.subtasks).filter(isObj).map((x, i) => ({ ...x, id: goodId(x.id) ? x.id : `s${i}`, text: asText(x.text), ...('done' in x && { done: !!x.done }) }));
+  return out;
+}
 const newIds = c => ({ ...c, id: uid(), tasks: c.tasks.map(t => ({ ...t, id: uid() })) });
 function viewed(c) {
   const v = shView[c.id] || {}, put = (x, { parked, compact } = {}) => ({ ...x, ...(parked && { parked }), ...(compact && { compact }) });
   return { ...put(c, v), subs: (c.subs || []).map(x => put(x, v.subs?.[x.id])) };
 }
 function loadShared() {
+  if (!meId) return []; // (left behind by an older version of the page, which doesn't know it when it removes a planner)
   try {
     shView = JSON.parse(localStorage.getItem(SHARED_VIEW)) || {};
     const { toLocal } = idMap(SEGMENTS, DESTS);
@@ -3556,6 +3586,11 @@ function setPlaces(tasks) {
   }
 }
 const bare = ({ parked, compact, ...x }) => x;
+// a campaign of mine as the team gets it: { data, tasks: [{ id, pos, data }] }
+function packed(c, ids = idMap(SEGMENTS, DESTS)) {
+  const { tasks, subs, example, cat, ...rest } = bare(swapIds(ownCampaign(c), ids.toCat));
+  return { data: soundCampaign({ ...rest, subs: asList(subs).map(bare) }), tasks: tasks.map(({ example: ex, ...t }, i) => ({ id: t.id, pos: i * 1024, data: soundTask(t) })) };
+}
 function sharedText() {
   const { toCat } = idMap(SEGMENTS, DESTS);
   return JSON.stringify(campaigns.filter(c => c.shared).map(c => { setPlaces(c.tasks); return { ...bare(swapIds(c, toCat)), subs: c.subs.map(x => bare(swapIds(x, toCat))) }; }));
@@ -3575,7 +3610,7 @@ function saveView(live) {
   for (const c of campaigns) if (c.shared) {
     const v = next[c.id] || { since: sharedNow(), seen: [] }, flags = x => ({ ...(x.parked && { parked: x.parked }), ...(x.compact && { compact: true }) });
     const subs = Object.fromEntries(c.subs.filter(x => x.parked || x.compact).map(x => [x.id, flags(x)]));
-    next[c.id] = { since: v.since, seen: live ? v.seen.filter(id => live.tasks.has(id)) : v.seen, ...flags(c), ...(Object.keys(subs).length && { subs }) };
+    next[c.id] = { since: v.since, seen: live ? v.seen.filter(id => live.tasks.has(id)) : v.seen, ...(v.was && Date.now() - new Date(v.since) < 30 * 864e5 && { was: v.was }), ...flags(c), ...(Object.keys(subs).length && { subs }) };
   }
   shView = next;
   const v = JSON.stringify(next), was = localStorage.getItem(SHARED_VIEW);
@@ -3681,7 +3716,7 @@ const subIn = (c, sub, seg) =>
 // campaign span, lead gen span (or null), sub-campaign spans, the earliest start and the latest end of it all.
 // A campaign counts as running until its last sub-campaign ends.
 function timing(c) {
-  const sp = spanOf(c.segments.map(s => datesIn(c, s)));
+  const sp = spanOf(c.segments.map(s => datesIn(c, s))) || { start: c.start, end: c.end }; // (no markets: only a colleague's page could do that)
   const lg = spanOf(c.segments.map(s => lgIn(c, s)).filter(Boolean));
   const subs = c.subs.map(sub => ({ sub, sp: spanOf(c.segments.map(s => subIn(c, sub, s)).filter(Boolean)) })).filter(x => x.sp);
   const all = [sp, lg, ...subs.map(x => x.sp)].filter(Boolean);
@@ -9119,9 +9154,19 @@ const CLOUD_KEYS = [...CLOUD_DOCS, 'planner.timeline.v1', 'planner.general.v1', 
 // "added over there" from "deleted here" (and the other way round) when the two are put together
 const BASE_STORE = 'planner.base.v1';
 let cloud;
-const readCloudMeta = () => { try { cloud = { owner: null, dirty: [], ...JSON.parse(localStorage.getItem(CLOUD_STORE)) }; } catch (e) { cloud ||= { owner: null, dirty: [] }; } return cloud; }; // (read afresh each time: another tab may have saved)
+const parsed = v => { try { return JSON.parse(v); } catch (e) { return null; } };
+const readJSON = k => parsed(localStorage.getItem(k));
+// An older version of the page, open in another tab, takes whatever is unsent as sent once it has saved, also the keys it doesn't
+// know. The marks and bases of the newer keys are kept where it doesn't look: { owner, dirty, base }
+const UNSENT_STORE = 'planner.unsent.v1', isNewer = k => k === SHARED_STORE || k === SHARED_VIEW;
+const readUnsent = () => { const u = readJSON(UNSENT_STORE); return u && u.owner === cloud.owner ? u : { dirty: [], base: {} }; };
+const readCloudMeta = () => { // (read afresh each time: another tab may have saved)
+  try { cloud = { owner: null, dirty: [], ...JSON.parse(localStorage.getItem(CLOUD_STORE)) }; } catch (e) { cloud ||= { owner: null, dirty: [] }; }
+  cloud.dirty = [...new Set([...cloud.dirty, ...readUnsent().dirty])];
+  return cloud;
+};
 readCloudMeta();
-const saveCloudMeta = () => { try { localStorage.setItem(CLOUD_STORE, JSON.stringify(cloud)); } catch (e) {} };
+const saveCloudMeta = () => { try { localStorage.setItem(CLOUD_STORE, JSON.stringify({ ...cloud, dirty: cloud.dirty.filter(k => !isNewer(k)) })); } catch (e) {} saveUnsent(); };
 let sb = null, user = null, cloudState = 'off', netBusy = false, pushTimer = 0, pullTimer = 0, cloudChannel = null;
 // my own tables, and the ones a team shares (read here, changed only through the server's functions)
 const OWN = ['campaigns', 'tasks', 'docs'], SHARED = ['shared_campaigns', 'shared_tasks'];
@@ -9134,10 +9179,14 @@ let seenAt = ''; // the newest updated_at heard
 let sharedOn = false, sharedChannel = null, coSig = null; // the shared tables are there; the live connection to them; my company and teams, as last read
 let allFresh = false; // everything was just fetched: what isn't there is gone
 const cloudList = () => ({ campaigns: [...cloudRows.campaigns.values()], tasks: [...cloudRows.tasks.values()], docs: [...cloudRows.docs.values()] });
-const parsed = v => { try { return JSON.parse(v); } catch (e) { return null; } };
-const readJSON = k => parsed(localStorage.getItem(k));
-let base = readJSON(BASE_STORE) || {};
-const saveBase = () => { try { if (Object.keys(base).length) localStorage.setItem(BASE_STORE, JSON.stringify(base)); else localStorage.removeItem(BASE_STORE); } catch (e) {} };
+const keep = (k, v) => { try { if (Object.keys(v).length) localStorage.setItem(k, JSON.stringify(v)); else localStorage.removeItem(k); } catch (e) {} };
+const readBase = () => ({ ...readJSON(BASE_STORE), ...readUnsent().base }), baseOf = test => Object.fromEntries(Object.entries(base).filter(([k]) => test(k)));
+let base = readBase();
+const saveBase = () => { keep(BASE_STORE, baseOf(k => !isNewer(k))); saveUnsent(); };
+function saveUnsent() {
+  const dirty = cloud.dirty.filter(isNewer);
+  keep(UNSENT_STORE, dirty.length ? { owner: cloud.owner, dirty, base: baseOf(isNewer) } : {});
+}
 
 // every save of the planner's data (store) lands here
 // (also while signed out: the copy still belongs to that account, and its changes go up at the next sign-in)
@@ -9147,7 +9196,7 @@ afterStore = (key, was) => {
   if (!readCloudMeta().owner || !CLOUD_KEYS.includes(key)) return;
   const fresh = (LISTS.includes(key) ? LISTS : [key]).filter(k => !cloud.dirty.includes(k));
   if (fresh.length) {
-    base = readJSON(BASE_STORE) || {};
+    base = readBase();
     for (const k of fresh) base[k] = k === key ? was : localStorage.getItem(k);
     saveBase();
     cloud.dirty.push(...fresh);
@@ -9172,8 +9221,8 @@ function localRows(read = k => localStorage.getItem(k)) {
   for (const k of CLOUD_DOCS) { const v = read(k); if (v != null) d.set(k, { value: v }); }
   const sc = new Map(), st = new Map();
   for (const { tasks, shared, ...rest } of parsed(read(SHARED_STORE)) || []) {
-    sc.set(rest.id, { ...shared, data: rest });
-    for (const { by, at, pos, ...y } of tasks || []) st.set(y.id, { campaign_id: rest.id, pos: pos ?? 0, data: y, by, at });
+    sc.set(rest.id, { ...shared, data: soundCampaign(rest) });
+    for (const { by, at, pos, ...y } of tasks || []) st.set(y.id, { campaign_id: rest.id, pos: pos ?? 0, data: soundTask(y), by, at });
   }
   return { campaigns: c, tasks: t, docs: d, shared_campaigns: sc, shared_tasks: st };
 }
@@ -9216,6 +9265,10 @@ async function fetchRows(tbl, uid, since) {
 const stamp = r => (r?.updated_at || '').replace(' ', 'T');
 // a row as the account has it now (unless we know a newer one: our own saves echo back late)
 function absorb(tbl, r, inserted) {
+  if (SHARED.includes(tbl)) {
+    if (!goodId(r.id) || !isObj(r.data)) return;
+    r = { ...r, data: { ...(tbl === 'shared_tasks' ? soundTask : soundCampaign)(r.data), id: r.id } };
+  }
   const id = r[rowKey(tbl)], live = stamp(cloudRows[tbl].get(id)), known = live || buried[tbl].get(id), at = stamp(r);
   if (at > seenAt) seenAt = at;
   // (a shared task moving out of somebody's sight is deleted and added again in one go: that very version comes back)
@@ -9297,19 +9350,28 @@ const sameRow = (a, b) => a.campaign_id === b.campaign_id && same(a.data, b.data
 // A row the account has in both places under one id is two different things (a colleague's copy of a planner, a change that
 // brought a task back): the own one gets another id, so neither covers the other.
 const TWIN = '-own';
-// the account's rows, without the copies a campaign leaves behind for a moment while it's being shared or unshared
+// the account's rows, without the copies a campaign leaves behind for a moment while it's being shared or unshared.
+// late: personal rows written after I had shared the campaign (see takeLate)
 function accountRows() {
   const r = Object.fromEntries([...OWN, ...SHARED].map(tbl => [tbl, new Map([...cloudRows[tbl]].map(([id, x]) => [id, strip(tbl, x)]))]));
+  const late = r.late = [];
+  let view = null;
+  const iShared = id => r.shared_campaigns.get(id).owner === user.id || !!(view ||= parsed(r.docs.get(SHARED_VIEW)?.value) || {})[id]?.was;
+  // (10 s of grace: a save that was waiting for the sharing to end carries the time it began)
+  const isLate = x => new Date(stamp(x)) > new Date(cloudRows.shared_campaigns.get(x.campaign_id || x.id).created_at) - 10000;
   for (const [id, c] of r.campaigns) {
-    const s = r.shared_campaigns.get(id);
-    if (!s) continue;
+    if (!r.shared_campaigns.has(id)) continue;
     if (c.data.cat) { // just unshared: the own one counts
       r.shared_campaigns.delete(id);
       for (const [tid, t] of r.shared_tasks) if (t.campaign_id === id) r.shared_tasks.delete(tid);
-    } else if (s.owner === user.id) { // shared by me: the shared one counts
+    } else if (iShared(id)) { // the shared one counts
       r.campaigns.delete(id);
-      for (const [tid, t] of r.tasks) if (t.campaign_id === id && r.shared_tasks.has(tid)) r.tasks.delete(tid);
+      if (isLate(cloudRows.campaigns.get(id))) late.push(['campaigns', id]);
     }
+  }
+  for (const [id, { campaign_id: home }] of r.tasks) if (r.shared_campaigns.has(home) && !r.campaigns.has(home) && iShared(home)) {
+    r.tasks.delete(id);
+    if (!r.shared_tasks.has(id) || isLate(cloudRows.tasks.get(id))) late.push(['tasks', id]);
   }
   return r;
 }
@@ -9392,11 +9454,11 @@ function takeIn() {
   if (ntTimer) { clearTimeout(ntTimer); ntTimer = null; saveNotes(); }
   if (saveTimer) { clearTimeout(saveTimer); saveTimer = null; save(); }
   readCloudMeta();
-  base = readJSON(BASE_STORE) || {};
+  base = readBase();
   const acc = accountRows(), docs = new Map(acc.docs), lost = [];
   let mine = null, was = null;
   if (cloud.dirty.some(k => LISTS.includes(k))) {
-    for (const k of LISTS) if (!cloud.dirty.includes(k)) { base[k] = localStorage.getItem(k); cloud.dirty.push(k); } // (an older version of the page knew fewer lists)
+    for (const k of LISTS) if (!cloud.dirty.includes(k)) { base[k] = localStorage.getItem(k); cloud.dirty.push(k); } // (sent meanwhile by an older version of the page in another tab, which knows fewer lists)
     mine = localRows();
     was = localRows(k => base[k]);
   }
@@ -9407,6 +9469,8 @@ function takeIn() {
   const su = parsed(docs.get(SETUP_STORE)?.value), ids = idMap(su?.segments || SEGMENTS, su?.dests || DESTS);
   const tw = twins(acc, mine, was), theirs = unite(acc, tw);
   const rows = { ...part(mine ? mergeAll(unite(was, tw), unite(mine, tw), theirs, ids, lost) : theirs, ids), docs };
+  const clash = acc.late.length ? takeLate(acc.late, rows, ids) : [];
+  if (acc.late.length) cloud.dirty.push(...LISTS.filter(k => !cloud.dirty.includes(k))); // (into the shared one, and the copies go)
   const changed = applyCloud(rowsText(rows));
   saveCloudMeta();
   rebase();
@@ -9414,7 +9478,7 @@ function takeIn() {
   if (changed.includes(SETUP_STORE)) tell(SETUP_STORE);
   if (adoptCatalog() && !changed.some(k => LISTS.includes(k))) changed.push(SHARED_STORE);
   for (const key of changed) if (key !== SETUP_STORE) tell(key);
-  afterTaking(lost, ids);
+  afterTaking(lost, ids, clash);
   return rows;
 }
 const rowsText = rows => cloudToLocal(Object.fromEntries(Object.entries(rows).map(([tbl, m]) => [tbl, [...m].map(([id, r]) => ({ [rowKey(tbl)]: id, ...r }))])));
@@ -9474,8 +9538,12 @@ async function push() {
         const there = await sharedIds(`shared_${tbl}`, 'id', shared), missing = new Set(shared.filter(id => !there.has(id)));
         if (missing.size) { gone = gone.filter(id => !missing.has(id)); again = true; }
       }
-      for (let i = 0; i < gone.length; i += 100) {
-        const part = gone.slice(i, i + 100), { error } = await sb.from(tbl).delete().eq('user_id', uid).in(rowKey(tbl), part);
+      const copies = new Set(shared);
+      for (const list of [gone.filter(id => !copies.has(id)), gone.filter(id => copies.has(id))]) for (let i = 0; i < list.length; i += 100) {
+        const part = list.slice(i, i + 100), known = part.map(id => cloudRows[tbl].get(id)).sort((a, b) => (stamp(a) < stamp(b) ? 1 : -1))[0].updated_at;
+        let q = sb.from(tbl).delete().eq('user_id', uid).in(rowKey(tbl), part);
+        if (copies.has(part[0]) && known) q = q.lte('updated_at', known); // (one written again this very moment is news, see takeLate)
+        const { error } = await q;
         if (error) throw error;
         for (const id of part) bury(tbl, id);
       }
@@ -9653,7 +9721,7 @@ async function signOut(quiet) {
       await flush().catch(() => {}); // (what was changed a moment ago)
       if (!unsent && readCloudMeta().dirty.length && !await ask({ title: 'Remove it anyway?', text: 'Some changes couldn’t be sent to your account. They would be lost.', ok: 'Remove' })) return;
       await sb.auth.signOut();
-      for (const k of [...CLOUD_KEYS, CLOUD_STORE, BASE_STORE, PROFILE_CACHE]) try { localStorage.removeItem(k); } catch (e) {}
+      for (const k of [...CLOUD_KEYS, CLOUD_STORE, BASE_STORE, UNSENT_STORE, PROFILE_CACHE]) try { localStorage.removeItem(k); } catch (e) {}
       return location.reload();
     }
   }
@@ -10133,6 +10201,9 @@ coDlg.addEventListener('click', async e => {
 // The rows come and go with the account's own (cloudRows, takeIn, push). What changes here is sent with save_shared, which
 // refuses a row that somebody changed meanwhile; their version is then merged in like a live change, and sent again.
 const uuids = /^[0-9a-f]{8}-[0-9a-f-]{27}$/;
+const lower = v => (v || '').trim().toLowerCase(), letters = v => lower(v).replace(/[^\p{L}\p{N}]/gu, '');
+// (the company's list keeps codes without < > " &: "B&H" is "BH" there)
+const lowerIn = { name: lower, code: v => lower((v || '').replace(/[<>"&\x01-\x1f\x7f-\x9f]/g, '')) };
 const listOf = kind => (kind === 'seg' ? SEGMENTS : DESTS);
 let catalogRows = [], catalogAsked = new Set();
 // the shared tables' rows: [campaigns, tasks]. A database that doesn't have them yet: no sharing, nothing else changes
@@ -10179,7 +10250,7 @@ function coLoaded() {
 // every market and destination a shared campaign uses has a place in my setup: one of mine with the same code or name, or a new one.
 // (a new one takes the catalog's id, so that two computers adding it add the same one). True when the setup changed
 function adoptCatalog() {
-  const used = { seg: new Set(), dest: new Set() }, note = kind => id => { used[kind].add(id); return id; }, plain = v => (v || '').trim().toLowerCase();
+  const used = { seg: new Set(), dest: new Set() }, note = kind => id => { used[kind].add(id); return id; };
   for (const c of [...(readJSON(SHARED_STORE) || []), ...(readJSON(STORE) || []).filter(x => x.cat)]) swapIds(c, note);
   let n = 0, ask = false;
   for (const kind of ['seg', 'dest']) for (const id of used[kind]) {
@@ -10187,10 +10258,10 @@ function adoptCatalog() {
     if (list.some(x => x.co === id)) continue;
     const row = catalogRows.find(r => r.id === id && r.kind === kind);
     if (!row) { if (uuids.test(id) && !catalogAsked.has(id)) { catalogAsked.add(id); ask = true; } continue; }
-    const mine = list.find(x => x.id === id) || list.find(x => !x.co && plain(x[key]) === plain(row[key]));
+    const mine = list.find(x => x.id === id) || list.find(x => !x.co && lowerIn[key](x[key]) === lowerIn[key](row[key]));
     if (mine) mine.co = id;
     else {
-      list.push({ id, co: id, fresh: true, name: row.name || row.code, ...(kind === 'seg' ? { code: row.code, flag: row.flag || '' } : { color: row.color || freeColor(DESTS) }) });
+      list.push({ id, co: id, fresh: true, name: row.name || row.code, ...(kind === 'seg' ? { code: row.code, flag: row.flag || '' } : { color: /^#[0-9a-f]{6}$/i.test(row.color) ? row.color : freeColor(DESTS) }) });
       if (kind === 'dest') destFilter.add(id);
     }
     n++;
@@ -10200,16 +10271,46 @@ function adoptCatalog() {
   return n > 0;
 }
 // the end of takeIn: what I had added to a campaign I don't see any more goes to my Trash, and my own view of the shared ones is kept up
-function afterTaking(lost, ids) {
+function afterTaking(lost, ids, clash) {
   for (const [x, c] of lost) {
     const { sub, ...t } = ownTask(swapIds(x.data, ids.toLocal));
     trash.unshift({ type: 'task', t, cid: 'general', cname: c.name, color: c.color, at: Date.now() }); // (Restore puts it into General)
   }
-  if (lost.length) saveTrash();
+  for (const [tbl, x, c, at] of clash) {
+    if (trash.some(y => y.at === at && (y.t || y.c)?.id === x.id)) continue; // (another tab or computer of mine did it)
+    trash.unshift(tbl === 'tasks' ? { type: 'task', t: ownTask(swapIds(x, ids.toLocal)), cid: 'general', cname: c.name, color: c.color, at } : { c: { ...swapIds(x, ids.toLocal), tasks: [] }, at, pos: -1 });
+  }
+  if (lost.length || clash.length) saveTrash();
   saveView(allFresh && sharedOn ? { campaigns: cloudRows.shared_campaigns, tasks: cloudRows.shared_tasks } : null);
   allFresh = false;
   // a campaign that isn't shared any more is back in this planner's ids: that's how it is kept from now on
   if ((readJSON(STORE) || []).some(c => c.cat && !campaigns.find(x => x.id === c.id)?.cat)) save();
+}
+// An older version of the page on another computer of mine knows nothing of sharing: what it changes in a campaign that I have shared
+// comes back as a personal copy. It goes into the shared one, measured against what I had shared (`was` in my view of it; without
+// that, against the shared row if nobody has touched it since). Where the team changed the same thing theirs stays, and the copy
+// goes to my Trash (returned here).
+const takenLate = new Map(); // what has been taken already: "table id" → { at, data }
+const clashes = (b, m, t) => !same(m, t) && !same(b, m) && !same(b, t) && (isObj(m) && isObj(t) ? Object.keys(m).some(k => clashes(b?.[k], m[k], t[k]))
+  : !(Array.isArray(m) && Array.isArray(t)) || m.some(x => t.some(y => itemKey(x) === itemKey(y) && clashes(asList(b).find(z => itemKey(z) === itemKey(x)), x, y))));
+function takeLate(late, rows, ids) {
+  const view = parsed(rows.docs.get(SHARED_VIEW)?.value) || {}, clash = [];
+  for (const [tbl, id] of late) {
+    const isTask = tbl === 'tasks', own = cloudRows[tbl].get(id), at = stamp(own), key = `${tbl} ${id}`, taken = takenLate.get(key), cid = isTask ? own.campaign_id : id;
+    if (taken?.at === at) continue;
+    const row = cloudRows[`shared_${tbl}`].get(id), was = view[cid]?.was, to = rows[`shared_${tbl}`], now = to.get(id);
+    const old = taken?.data || (was ? (isTask ? was.tasks[id] : was.data) : row && new Date(stamp(row)) - new Date(row.created_at) < 1000 ? row.data : undefined);
+    const p = packed(normCampaign(isTask ? { tasks: [{ createdAt: old?.createdAt ?? 0, ...own.data }] } : { ...own.data, tasks: [] }), ids), mine = isTask ? p.tasks[0].data : p.data;
+    takenLate.set(key, { at, data: mine });
+    const lose = () => clash.push([tbl, mine, rows.shared_campaigns.get(cid).data, +new Date(at)]);
+    if (now) {
+      to.set(id, { ...now, data: (isTask ? soundTask : soundCampaign)(merge3(old, now.data, mine)) });
+      if (clashes(old, now.data, mine)) lose();
+    } else if (old && same(old, mine)) continue; // (somebody deleted it)
+    else if (rows.tasks.has(id)) lose(); // (I have moved it out since)
+    else to.set(id, { campaign_id: cid, pos: Math.min(1024, ...[...to.values()].filter(x => x.campaign_id === cid).map(x => x.pos)) - 1024, data: mine });
+  }
+  return clash;
 }
 const inBoth = () => SHARED.some((tbl, i) => [...cloudRows[tbl].keys()].some(id => cloudRows[OWN[i]].has(id)));
 // which of these ids the shared tables have
@@ -10323,16 +10424,16 @@ async function flush() {
 // one of the server's functions, with everything of mine sent before and everything fetched after
 async function sharedCall(fn, args) {
   await flush();
+  applyRemote(true); // (what has just come in, before it's looked at)
   netBusy = true;
   let error = null, fetched = false;
   try { ({ error } = await sb.rpc(fn, args())); } catch (e) { error = e; }
   if (!error?.shown) try { await fetchAll(); fetched = true; } catch (e) { resyncSoon(3000); } // (also after an error: the answer may have got lost on the way)
   netDone();
   if (fetched) applyRemote(true);
-  if (error) throw Error(error.shown ? error.message : rpcErr(error));
+  if (error) throw Object.assign(Error(error.shown ? error.message : rpcErr(error)), { code: error.code });
 }
 const oops = text => Object.assign(Error(text), { shown: true });
-const lower = v => (v || '').trim().toLowerCase(), letters = v => lower(v).replace(/[^\p{L}\p{N}]/gu, '');
 // nearly the same word: one letter off, or one starts with the other (US, USA)
 function near(a, b) {
   a = letters(a); b = letters(b);
@@ -10372,7 +10473,7 @@ const sharing = {
     return [['seg', segIds], ['dest', destIds]].flatMap(([kind, ids]) => listOf(kind).filter(x => (ids || []).includes(x.id) && !catalogRows.some(r => r.id === x.co)).map(item => {
       // (one that another item of mine stands for already is no candidate, unless that one just came with a shared campaign)
       const rows = sharing.catalog(kind).filter(r => !listOf(kind).some(x => x.co === r.id && x.id !== r.id)), key = kind === 'seg' ? 'code' : 'name';
-      const like = rows.find(r => lower(r[key]) === lower(item[key])) || rows.find(r => letters(r.name) && letters(r.name) === letters(item.name)) || rows.find(r => near(r[key], item[key])) || rows.find(r => near(r.name, item.name));
+      const like = rows.find(r => lowerIn[key](r[key]) === lowerIn[key](item[key])) || rows.find(r => letters(r.name) && letters(r.name) === letters(item.name)) || rows.find(r => near(r[key], item[key])) || rows.find(r => near(r.name, item.name));
       return { kind, item, like: like || null };
     }));
   },
@@ -10381,7 +10482,7 @@ const sharing = {
     for (const { kind, item, to } of list) {
       let row = to;
       if (!row) {
-        const { data, error } = await sb.rpc('add_catalog', { kind, code: (item.code || '').slice(0, 40), name: (item.name || '').slice(0, 60), flag: item.flag || '', color: item.color || '' });
+        const { data, error } = await sb.rpc('add_catalog', { kind, code: (item.code || '').slice(0, 40), name: (item.name || '').slice(0, 60), flag: item.flag || '', color: /^#[0-9a-f]{6}$/i.test(item.color) ? item.color : '' });
         if (error) throw Error(rpcErr(error));
         row = Array.isArray(data) ? data[0] : data;
         catalogRows = [...catalogRows.filter(r => r.id !== row.id), row];
@@ -10408,20 +10509,27 @@ const sharing = {
     await flush();
     try { await pullAll(); } catch (e) { throw Error(navigator.onLine ? 'Couldn’t reach your account. Try again in a moment.' : OFFLINE); } // (what my other computers changed a moment ago goes along)
     applyRemote(true);
-    const mine = find(); // (parked and folded stay as they are, for me; it goes ahead, so that my other computers know in time)
-    if (mine) {
-      const flags = x => ({ ...(x.parked && { parked: x.parked }), ...(x.compact && { compact: true }) });
-      shView = { ...shView, [id]: { since: sharedNow(), seen: [], ...flags(mine), subs: Object.fromEntries(mine.subs.filter(x => x.parked || x.compact).map(x => [x.id, flags(x)])) } };
-      store(SHARED_VIEW, JSON.stringify(shView));
+    for (let n = 1; ; n++) {
+      const mine = find(); // (parked and folded stay as they are, for me; it goes ahead, so that my other computers know in time)
+      if (mine) {
+        const flags = x => ({ ...(x.parked && { parked: x.parked }), ...(x.compact && { compact: true }) }), { data, tasks } = packed(mine), was = { data, tasks: Object.fromEntries(tasks.map(t => [t.id, t.data])) };
+        shView = { ...shView, [id]: { since: sharedNow(), seen: [], ...(JSON.stringify(was).length < 2e5 && { was }), ...flags(mine), subs: Object.fromEntries(mine.subs.filter(x => x.parked || x.compact).map(x => [x.id, flags(x)])) } };
+        store(SHARED_VIEW, JSON.stringify(shView));
+      }
+      try {
+        await sharedCall('share_campaign', () => {
+          const own = find();
+          if (!own || own.shared) throw oops(own ? 'This campaign is already shared.' : 'This campaign isn’t there any more.');
+          if (sharing.unmatched(own.segments, own.destinations).length) throw oops('Some of its markets aren’t in the company’s list yet.');
+          const { data, tasks } = packed(own), has = new Set(tasks.map(t => t.id));
+          if (tasks.length > 2000) throw oops('This campaign has too many tasks to share.');
+          // seen: the newest version of its rows that I know. A newer one in the account (another computer of mine) stops the sharing
+          const seen = [cloudRows.campaigns.get(id), ...[...cloudRows.tasks.values()].filter(r => r.campaign_id === id || has.has(r.id))].filter(Boolean).sort((a, b) => (stamp(a) < stamp(b) ? 1 : -1))[0]?.updated_at ?? null;
+          return { cid: id, team, data, tasks, seen };
+        });
+        break;
+      } catch (e) { if (e.code !== 'P0409' || n === 3) throw e; } // (that change is here now: again)
     }
-    await sharedCall('share_campaign', () => {
-      const own = find();
-      if (!own || own.shared) throw oops(own ? 'This campaign is already shared.' : 'This campaign isn’t there any more.');
-      if (sharing.unmatched(own.segments, own.destinations).length) throw oops('Some of its markets aren’t in the company’s list yet.');
-      const { tasks, subs, example, cat, ...rest } = bare(swapIds(ownCampaign(own), idMap(SEGMENTS, DESTS).toCat));
-      if (tasks.length > 2000) throw oops('This campaign has too many tasks to share.');
-      return { cid: id, team, data: { ...rest, subs: subs.map(bare) }, tasks: tasks.map(({ example: ex, ...t }, i) => ({ id: t.id, pos: i * 1024, data: t })) };
-    });
     save(); // (a task only the account knew may still have this planner's ids)
   },
   unshare: c => sharedCall('unshare_campaign', () => ({ cid: c.id })),
