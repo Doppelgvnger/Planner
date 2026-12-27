@@ -9627,9 +9627,12 @@ async function openCompany() {
   }
 }
 const coName = id => { const p = co.profiles.get(id); return p && fullName(p) ? fullName(p) : 'New member'; };
+// (people write their own profile: only a real picture and a plain colour get into the page)
+const PHOTO = /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+\/=]+$/;
 function faceHTML(id, cls = '') {
-  const p = co?.profiles.get(id) || {}, look = p.avatar ? `background-image:url(&quot;${p.avatar}&quot;)` : `background:${esc(p.color || defaultColor(id))}`;
-  const ini = p.avatar ? '' : ((p.first_name?.[0] || '') + (p.last_name?.[0] || '')).toUpperCase() || '?';
+  const p = co?.profiles.get(id) || {}, photo = PHOTO.test(p.avatar || ''), color = /^#[0-9a-f]{6}$/i.test(p.color || '') ? p.color : defaultColor(id);
+  const look = photo ? `background-image:url(&quot;${p.avatar}&quot;)` : `background:${color}`;
+  const ini = photo ? '' : ((p.first_name?.[0] || '') + (p.last_name?.[0] || '')).toUpperCase() || '?';
   return `<span class="face ${cls}" style="${look}" aria-hidden="true">${esc(ini)}</span>`;
 }
 function renderCompany() {
