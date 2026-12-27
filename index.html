@@ -3419,11 +3419,15 @@ const dayOf = d => new Date(d.getFullYear(), d.getMonth(), d.getDate());
 let today = dayOf(new Date()); // moves on by itself when the tab stays open past midnight (checkNewDay)
 const cssPx = name => parseFloat(getComputedStyle(document.documentElement).getPropertyValue(name));
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
-const esc = s => s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+// everything that goes into the page's HTML goes through esc, ids and codes too: a colleague's browser may send anything
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const vtName = id => String(id).replace(/[^\w-]/g, '_'); // an id as part of a view-transition-name
 
 // ---------- colors: a preset name ('mint') or a custom hex ('#e4572e') ----------
 const isDark = () => document.documentElement.dataset.theme === 'dark';
+const isHex = c => /^#[0-9a-f]{6}$/i.test(c);
 function customVars(hex) {
+  if (!isHex(hex)) hex = '#9aa0bb';
   const rgb = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16));
   const mix = (to, t) => `rgb(${rgb.map((v, i) => Math.round(v + (to[i] - v) * t)).join(',')})`;
   // light theme: pale fill, dark text; dark theme: deep fill (towards the dark surface), light text
@@ -3431,8 +3435,9 @@ function customVars(hex) {
     ? `--c-bg:${mix([27, 29, 37], .72)};--c-edge:${hex};--c-ink:${mix([255, 255, 255], .65)}`
     : `--c-bg:${mix([255, 255, 255], .82)};--c-edge:${hex};--c-ink:${mix([0, 0, 0], .6)}`;
 }
-const paint = color => color.startsWith('#') ? { cls: '', style: customVars(color) } : { cls: `c-${color}`, style: '' };
-const destNames = ids => DESTS.filter(d => ids.includes(d.id)).map(d => d.name).join(' + ');
+const dotColor = c => (isHex(c) ? c : '#888');
+const paint = color => /^[a-z]+$/.test(color) ? { cls: `c-${color}`, style: '' } : { cls: '', style: customVars(color) };
+const destNames = ids => esc(DESTS.filter(d => ids.includes(d.id)).map(d => d.name).join(' + ')); // (as HTML)
 
 // ---------- data ----------
 // fills in fields added over time, so tasks saved by older versions keep working
@@ -3712,7 +3717,7 @@ function statusHTML(c, { leadgen = false, subs: withSubs = true } = {}) {
   const groups = new Map(); // pill html -> market codes
   for (const s of SEGMENTS.filter(x => c.segments.includes(x.id))) {
     const pill = statusPill(datesIn(c, s.id), kind);
-    groups.set(pill, [...(groups.get(pill) || []), s.code]);
+    groups.set(pill, [...(groups.get(pill) || []), esc(s.code)]);
   }
   const lines = groups.size === 1
     ? [...groups.keys()]
@@ -3805,14 +3810,14 @@ function render() {
     const cls = `bar${kind === 'main' ? (nSubs ? ' has-subs' : '') : ` ${kind}`}${corners} ${p.cls}${moved ? ' moved' : ''}${s < 0 ? ' cut-left' : ''}${e > days - 1 ? ' cut-right' : ''}`;
     const dates = spanText(d.start, d.end);
     const dest = destNames(c.destinations);
-    const destShort = c.destinations.length > 1 ? DESTS.filter(x => c.destinations.includes(x.id)).map((x, i) => i ? x.name[0] : x.name).join('+') : dest;
+    const destShort = c.destinations.length > 1 ? DESTS.filter(x => c.destinations.includes(x.id)).map((x, i) => esc(i ? x.name[0] : x.name)).join('+') : dest;
     const name = kind === 'lg' ? `Lead gen · ${esc(c.name)}` : kind === 'sub' ? `${esc(c.name)} › ${esc(sub.name)}` : esc(c.name);
     const title = `${name} · ${dest} · ${dates}${moved ? ' · moved for this market' : ''}`;
     const text = kind === 'lg' ? `<span class="bar-name">Lead gen</span><span class="bar-dates">${dates}</span>`
       : kind === 'sub' ? `<span class="bar-name">↳ ${esc(sub.name)}</span><span class="bar-dates">${dates}</span>`
-      : `<span class="bar-name">${esc(c.name)}</span><span class="bar-dest"><span class="dl">${dest}</span><span class="ds">${destShort}</span></span><span class="bar-dots">${c.destinations.map(x => `<i style="--dot:${DESTS.find(d => d.id === x)?.color || '#888'}"></i>`).join('')}</span><span class="bar-dates">${dates}</span>`;
-    const data = kind === 'lg' ? ' data-lg="1"' : kind === 'sub' ? ` data-sub="${sub.id}"` : '';
-    return `<button class="${cls}" data-id="${c.id}"${data} title="${title}"
+      : `<span class="bar-name">${esc(c.name)}</span><span class="bar-dest"><span class="dl">${dest}</span><span class="ds">${destShort}</span></span><span class="bar-dots">${c.destinations.map(x => `<i style="--dot:${dotColor(DESTS.find(d => d.id === x)?.color)}"></i>`).join('')}</span><span class="bar-dates">${dates}</span>`;
+    const data = kind === 'lg' ? ' data-lg="1"' : kind === 'sub' ? ` data-sub="${esc(sub.id)}"` : '';
+    return `<button class="${cls}" data-id="${esc(c.id)}"${data} title="${title}"
       style="${p.style};left:${from * w + 2}px;width:${Math.max(4, (to - from + 1) * w - 4)}px;top:${top}px${nSubs ? `;height:${22 + nSubs * SUB_H}px` : ""}">
       <span class="bar-text">${text}</span></button>`;
   };
@@ -3838,8 +3843,8 @@ function render() {
     }
     const height = Math.max(LANE_H, laneH.reduce((a, h) => a + h, 0)) + ROW_PAD;
     rows += `<div class="row">
-      <div class="label" title="${seg.name}"><span class="code">${seg.code}</span>${seg.flag ? `<span class="flag">${seg.flag}</span>` : ''}</div>
-      <div class="track" data-seg="${seg.id}" style="height:${height}px">${bars}</div>
+      <div class="label" title="${esc(seg.name)}"><span class="code">${esc(seg.code)}</span>${seg.flag ? `<span class="flag">${esc(seg.flag)}</span>` : ''}</div>
+      <div class="track" data-seg="${esc(seg.id)}" style="height:${height}px">${bars}</div>
     </div>`;
   }
 
@@ -3892,7 +3897,7 @@ function renderUpcoming() {
     .map(c => ({ c, ...timing(c) }))
     .filter(x => x.last >= t && x.first <= horizon)
     .sort((a, b) => a.first.localeCompare(b.first));
-  const codes = ids => SEGMENTS.filter(s => ids.includes(s.id)).map(s => s.code).join(', ');
+  const codes = ids => SEGMENTS.filter(s => ids.includes(s.id)).map(s => esc(s.code)).join(', ');
   document.getElementById('upcoming').innerHTML = list.length ? list.map(({ c, sp }) => {
     const varies = Object.keys(c.overrides || {}).length ? 'dates vary by market' : '';
     // meta as separate chunks that wrap only between each other, never inside "DTC + Sephora" or a date range
@@ -3903,7 +3908,7 @@ function renderUpcoming() {
     // more than one status pill (markets in different states, or lead gen + campaign) goes under the text,
     // so the name and dates keep the full width
     const stacked = status.split('class="status ').length > 2 ? ' stacked' : '';
-    return `<li><button class="up-item${stacked} ${p.cls}" style="${p.style}" data-id="${c.id}">
+    return `<li><button class="up-item${stacked} ${p.cls}" style="${p.style}" data-id="${esc(c.id)}">
       <span class="dot"></span>
       <span class="up-main"><div class="up-name">${esc(c.name)}</div>
       <div class="up-meta chunks">${meta}</div></span>
@@ -3999,7 +4004,7 @@ function morphTimeline(update) {
   // bars that are gone (filtered out, deleted): a stand-in fades out where it was
   for (const [key, o] of bars) {
     if (kept.has(key)) continue;
-    const track = tl.querySelector(`.track[data-seg="${key.split('|')[0]}"]`);
+    const track = tl.querySelector(`.track[data-seg="${CSS.escape(key.split('|')[0])}"]`);
     if (!track) continue;
     const ghost = o.el.cloneNode(true);
     ghost.classList.remove('lift');
@@ -4025,7 +4030,7 @@ tl.addEventListener('pointerover', e => {
   const b = e.target.closest('.bar');
   // lead gen lifts on its own; the campaign bar and its subs as one
   const group = !b ? [] : b.matches('.lg') ? [b]
-    : [...b.closest('.track').querySelectorAll(`.bar[data-id="${b.dataset.id}"]:not(.lg)`)];
+    : [...b.closest('.track').querySelectorAll(`.bar[data-id="${CSS.escape(b.dataset.id)}"]:not(.lg)`)];
   if (group.length === lifted.length && group.every(x => lifted.includes(x))) return;
   lifted.forEach(x => x.classList.remove('lift'));
   group.forEach(x => x.classList.add('lift'));
@@ -4079,9 +4084,9 @@ let editingId = null;
 function buildSetupChips() {
   const on = dlg.open ? new Set([...form.querySelectorAll('[name=seg]:checked, [name=dest]:checked')].map(i => i.name + i.value)) : null; // (a colleague's campaign may bring new ones while the dialog is open)
   document.getElementById('seg-chips').innerHTML = SEGMENTS.map(s =>
-    `<label class="chip"><input type="checkbox" name="seg" value="${s.id}"><span>${esc(s.name)}</span></label>`).join('');
+    `<label class="chip"><input type="checkbox" name="seg" value="${esc(s.id)}"><span>${esc(s.name)}</span></label>`).join('');
   document.getElementById('dest-chips').innerHTML = DESTS.map(d =>
-    `<label class="chip"><input type="checkbox" name="dest" value="${d.id}"><span>${esc(d.name)}</span></label>`).join('');
+    `<label class="chip"><input type="checkbox" name="dest" value="${esc(d.id)}"><span>${esc(d.name)}</span></label>`).join('');
   if (on) form.querySelectorAll('[name=seg], [name=dest]').forEach(i => { i.checked = on.has(i.name + i.value); });
 }
 buildSetupChips();
@@ -4089,7 +4094,7 @@ buildSetupChips();
 // presets, then every custom color already used by a campaign, then "+" to pick a new one
 const swatches = document.getElementById('swatches');
 function renderSwatches(selected) {
-  const custom = [...new Set([...campaigns.map(c => c.color), selected])].filter(c => c.startsWith('#'));
+  const custom = [...new Set([...campaigns.map(c => c.color), selected])].filter(isHex);
   swatches.innerHTML = [...COLORS, ...custom].map(c => {
     const p = paint(c);
     return `<label class="swatch ${p.cls}" style="${p.style}" title="${c}"><input type="radio" name="color" value="${c}"${c === selected ? ' checked' : ''}><span></span></label>`;
@@ -4281,7 +4286,7 @@ function pickDp(iso) {
   f.dispatchEvent(new Event('change', { bubbles: true }));
   if (!dp) return;
   if (row) { // the market rows were drawn again
-    pair = dpPair(list.querySelector(`[data-seg="${row.dataset.seg}"] date-field`));
+    pair = dpPair(list.querySelector(`[data-seg="${CSS.escape(row.dataset.seg)}"] date-field`));
     f = pair[i];
     Object.assign(dp, { f, pair });
     f.setAttribute('aria-expanded', 'true');
@@ -4299,7 +4304,7 @@ function pickDp(iso) {
     return placeDp();
   }
   if (dp.keys || reduceMotion) return closeDp(true);
-  if (monthOf(fromISO(iso)) - dp.month && !dpEl.querySelector(`.dp-d[data-date="${iso}"]`)) { dp.month = monthOf(fromISO(iso)); drawDp(); }
+  if (monthOf(fromISO(iso)) - dp.month && !dpEl.querySelector(`.dp-d[data-date="${CSS.escape(iso)}"]`)) { dp.month = monthOf(fromISO(iso)); drawDp(); }
   if (!f.value) return closeDp(); // (the bulk bar takes the date and empties its field)
   markDp();
   dpEl.querySelector('.dp-d.on')?.classList.add('o-dp'); // coloured in, then the calendar goes
@@ -4375,10 +4380,10 @@ function marketEditor(box, getSegs, getMain) {
     toggle.textContent = (list.hidden ? 'Adjust dates per market ▸' : 'Dates per market ▾') + (moved ? ` · ${moved} moved` : '');
     list.innerHTML = SEGMENTS.filter(s => segs.includes(s.id)).map(s => {
       const d = ed.draft[s.id] || main;
-      return `<div class="mk-row${ed.draft[s.id] ? ' moved' : ''}${s.id === ed.focus ? ' focus' : ''}" data-seg="${s.id}" title="${s.name}">
-        <span class="code">${s.code}</span>
-        <date-field value="${d.start}" aria-label="${s.name} start"></date-field>
-        <date-field value="${d.end}" aria-label="${s.name} end"></date-field>
+      return `<div class="mk-row${ed.draft[s.id] ? ' moved' : ''}${s.id === ed.focus ? ' focus' : ''}" data-seg="${esc(s.id)}" title="${esc(s.name)}">
+        <span class="code">${esc(s.code)}</span>
+        <date-field value="${esc(d.start)}" aria-label="${esc(s.name)} start"></date-field>
+        <date-field value="${esc(d.end)}" aria-label="${esc(s.name)} end"></date-field>
         <button type="button" class="mk-reset" title="Back to the main dates"${ed.draft[s.id] ? '' : ' style="visibility:hidden"'}>↺</button>
       </div>`;
     }).join('');
@@ -4415,7 +4420,7 @@ const lgEd = marketEditor(document.getElementById('lg-markets'), lgSegs, () => (
 function renderLeadgen() {
   foldTo(lgBody, lgOn.checked);
   lgChips.innerHTML = SEGMENTS.filter(s => checkedSegs().includes(s.id)).map(s =>
-    `<label class="chip"><input type="checkbox" value="${s.id}"${lgExcluded.has(s.id) ? '' : ' checked'}><span>${s.name}</span></label>`).join('')
+    `<label class="chip"><input type="checkbox" value="${esc(s.id)}"${lgExcluded.has(s.id) ? '' : ' checked'}><span>${esc(s.name)}</span></label>`).join('')
     || '<span class="empty">Pick the campaign segments first.</span>';
   lgEd.render();
   // a lead gen normally ends before its campaign starts; overlapping is allowed but flagged
@@ -4459,11 +4464,11 @@ function renderSubCampaigns() {
       <button type="button" class="t-btn sub-remove" title="Remove this sub-campaign">×</button></div>
     <div class="fs-head"><span>Markets</span><button type="button" class="link sel-all" data-sel="sub">Select all</button></div>
     <div class="chips">${SEGMENTS.filter(x => segs.includes(x.id)).map(x =>
-      `<label class="chip"><input type="checkbox" class="sub-seg" value="${x.id}"${s.excluded.has(x.id) ? '' : ' checked'}><span>${x.name}</span></label>`).join('')
+      `<label class="chip"><input type="checkbox" class="sub-seg" value="${esc(x.id)}"${s.excluded.has(x.id) ? '' : ' checked'}><span>${esc(x.name)}</span></label>`).join('')
       || '<span class="empty">Pick the campaign segments first.</span>'}</div>
     <div class="two">
-      <label class="field">Starts <date-field class="sub-start" value="${s.start}"></date-field></label>
-      <label class="field">Ends <date-field class="sub-end" value="${s.end}"></date-field></label>
+      <label class="field">Starts <date-field class="sub-start" value="${esc(s.start)}"></date-field></label>
+      <label class="field">Ends <date-field class="sub-end" value="${esc(s.end)}"></date-field></label>
     </div>
     <div class="markets" hidden><button type="button" class="link"></button><div class="mk-list" hidden></div></div>
   </div>`).join('');
@@ -4588,10 +4593,12 @@ function openDialog(id, preset, seg = null, fromLg = false, subId = null) {
   if (!id) form.name.focus();
   syncSelAll();
   dlgSnap = campaignSnap(); // what "unchanged" looks like, for closing by clicking outside
+  dlgBase = id ? structuredClone(dlgFields()) : null; // what my changes are measured against when somebody else changes it meanwhile
 }
 
 form.addEventListener('submit', e => {
   e.preventDefault();
+  if (campaigns.some(x => x.id === editingId)) refreshCampaign(true); // (saved is only what I changed: the rest is as it is by now)
   const data = {
     name: form.name.value.trim(),
     segments: [...form.querySelectorAll('[name=seg]:checked')].map(i => i.value),
@@ -4638,7 +4645,7 @@ form.addEventListener('submit', e => {
     if (badSub) return err.textContent = badSub;
     data.subs.push(sub);
   }
-  if (dlgShared && !campaigns.some(x => x.id === editingId)) return err.textContent = 'This campaign is no longer shared with you.';
+  if (dlgShared && !campaigns.some(x => x.id === editingId)) return err.textContent = GONE_SHARED;
   if (matchThenSave(data)) return;
   if (editingId && !campaigns.some(x => x.id === editingId)) campaigns.push({ id: editingId, tasks: [] }); // deleted in another tab meanwhile
   if (editingId) {
@@ -4690,7 +4697,7 @@ const park = document.getElementById('park');
 const PARK_ICON = `<svg viewBox="0 0 14 12" width="13" height="11" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M1.5 1v10M13 6H4.5M8 2.5L4.5 6 8 9.5"/></svg>`;
 const UNPARK_ICON = `<svg viewBox="0 0 14 12" width="13" height="11" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M1.5 1v10M4.5 6H13M9.5 2.5L13 6 9.5 9.5"/></svg>`;
 const marketChips = c => SEGMENTS.filter(s => c.segments.includes(s.id))
-  .map(s => `<span class="mini" title="${s.name}">${s.code}</span>`).join('');
+  .map(s => `<span class="mini" title="${esc(s.name)}">${esc(s.code)}</span>`).join('');
 const ARCHIVE_ICON = `<svg viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="1.5" y="2.5" width="13" height="3.5" rx="1"/><path d="M2.5 6v6.5a1 1 0 0 0 1 1h9a1 1 0 0 0 1-1V6M6.5 9h3"/></svg>`;
 
 // running/upcoming campaigns: the user's drag order if there is one; campaigns not in it go after, by date
@@ -4757,11 +4764,11 @@ function taskHTML(t, c) {
   const subsDone = t.subtasks.filter(s => s.done).length;
   const chips = [
     dueChip(t),
-    ...SEGMENTS.filter(s => t.showSegs && t.segments.includes(s.id)).map(s => `<span class="t-chip" title="${s.name}">${s.code}</span>`),
+    ...SEGMENTS.filter(s => t.showSegs && t.segments.includes(s.id)).map(s => `<span class="t-chip" title="${esc(s.name)}">${esc(s.code)}</span>`),
     t.subtasks.length ? `<span class="t-chip" title="Subtasks">${subsDone}/${t.subtasks.length}</span>` : '',
     t.desc ? `<span class="t-chip icon" title="Has a description">${DESC_ICON}</span>` : '',
   ].join('');
-  return `<li class="task${t.done ? ' done' : ''}${t.urgent && !t.done ? ' urgent' : ''}${sharedCls(t, c)}" data-tid="${t.id}">
+  return `<li class="task${t.done ? ' done' : ''}${t.urgent && !t.done ? ' urgent' : ''}${sharedCls(t, c)}" data-tid="${esc(t.id)}">
     <input type="checkbox" class="t-check"${t.done ? ' checked' : ''} aria-label="Done">
     <div class="t-main"><span class="t-text">${esc(t.text)}</span>${chips ? `<div class="t-chips">${chips}</div>` : ''}</div>
     ${whoHTML(t, c)}${btn}
@@ -4770,13 +4777,13 @@ function taskHTML(t, c) {
 
 const CHEVRON = `<svg viewBox="0 0 12 8" width="11" height="8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M1 6.5l5-5 5 5"/></svg>`;
 const subChips = sub => SEGMENTS.filter(s => sub.segments.includes(s.id))
-  .map(s => `<span class="mini" title="${s.name}">${s.code}</span>`).join('');
+  .map(s => `<span class="mini" title="${esc(s.name)}">${esc(s.code)}</span>`).join('');
 const subSpan = (c, sub) => timing(c).subs.find(x => x.sub === sub)?.sp;
 
 // one section's task list: the campaign's own (sec '') or a sub-campaign's
 function taskListHTML(c, sec) {
   const { open, done } = orderedTasks(c, sec);
-  return `<ul class="tasks"${sec ? ` data-sub="${sec}"` : ''}>
+  return `<ul class="tasks"${sec ? ` data-sub="${esc(sec)}"` : ''}>
       <li class="add-row"><button class="t-add-btn">+ Add task</button></li>
       ${open.map(t => taskHTML(t, c)).join('')}
       ${done.length ? `<li class="done-sep"></li>${done.map(t => taskHTML(t, c)).join('')}` : ''}
@@ -4785,8 +4792,8 @@ function taskListHTML(c, sec) {
 // a sub-campaign's own header and tasks inside its campaign's column; collapsed it's one thin line
 function subSectionHTML(c, sub) {
   const sp = subSpan(c, sub), n = orderedTasks(c, sub.id).open.length;
-  return `<div class="sub-sec${sub.compact ? ' compact' : ''}" style="view-transition-name:sub-${sub.id}" data-sub="${sub.id}">
-    <div class="sub-sec-head" data-id="${c.id}" data-sub="${sub.id}" title="Click to edit">
+  return `<div class="sub-sec${sub.compact ? ' compact' : ''}" style="view-transition-name:sub-${vtName(sub.id)}" data-sub="${esc(sub.id)}">
+    <div class="sub-sec-head" data-id="${esc(c.id)}" data-sub="${esc(sub.id)}" title="Click to edit">
       <span class="sub-sec-name">↳ ${esc(sub.name)}</span>
       ${sp ? statusPill(sp) : ''}
       ${sub.compact && n ? `<span class="sub-count">${plural(n, 'task')}</span>` : ''}
@@ -4799,7 +4806,7 @@ function subSectionHTML(c, sub) {
 // a parked sub-campaign's tile in the left rail
 function subTileHTML(c, sub) {
   const p = paint(c.color), sp = subSpan(c, sub), open = orderedTasks(c, sub.id).open.length;
-  return `<div class="tile ${p.cls}" style="${p.style};view-transition-name:sub-${sub.id}" data-id="${c.id}" data-sub="${sub.id}" title="Click to edit">
+  return `<div class="tile ${p.cls}" style="${p.style};view-transition-name:sub-${vtName(sub.id)}" data-id="${esc(c.id)}" data-sub="${esc(sub.id)}" title="Click to edit">
     <div class="tile-top"><span class="tile-name">↳ ${esc(sub.name)}</span>
       <button class="col-btn tile-unpark" title="Back to ${esc(c.name)}">${UNPARK_ICON}</button></div>
     <div class="tile-meta">${esc(c.name)}</div>
@@ -4816,8 +4823,8 @@ function columnHTML(c, ended) {
   const details = c.compact || dense ? '' : `<div class="col-details"><div class="col-details-in"><div class="col-markets">${marketChips(c)}</div>
       <div class="col-meta">${destNames(c.destinations)} · ${range(sp)}</div></div></div>`;
   // view-transition-name lets the Detailed/Compact switch and parking morph each column into its new size and place
-  return `<div class="ccol${ended ? ' ended' : ''}${c.compact ? ' compact' : ''} ${p.cls}" style="${p.style};view-transition-name:col-${c.id}" data-id="${c.id}">
-    <div class="col-head" data-id="${c.id}" title="Click to edit${ended ? '' : ' · drag to reorder'}">
+  return `<div class="ccol${ended ? ' ended' : ''}${c.compact ? ' compact' : ''} ${p.cls}" style="${p.style};view-transition-name:col-${vtName(c.id)}" data-id="${esc(c.id)}">
+    <div class="col-head" data-id="${esc(c.id)}" title="Click to edit${ended ? '' : ' · drag to reorder'}">
       <div class="col-title"><span class="col-name">${esc(c.name)}</span>${facesHTML(c)}
         ${ended ? '' : `<button class="col-btn col-park" title="Park · done for now">${PARK_ICON}</button>`}
         <button class="col-btn col-toggle" title="${c.compact ? 'Show details' : 'Hide details'}">${CHEVRON}</button></div>
@@ -4832,7 +4839,7 @@ function columnHTML(c, ended) {
 // parked campaign: a small tile in the rail left of the board, newest at the bottom
 function tileHTML(c) {
   const p = paint(c.color), open = orderedTasks(c).open.length;
-  return `<div class="tile ${p.cls}" style="${p.style};view-transition-name:col-${c.id}" data-id="${c.id}" title="Click to edit">
+  return `<div class="tile ${p.cls}" style="${p.style};view-transition-name:col-${vtName(c.id)}" data-id="${esc(c.id)}" title="Click to edit">
     <div class="tile-top"><span class="tile-name">${esc(c.name)}</span>
       <button class="col-btn tile-unpark" title="Back to the board">${UNPARK_ICON}</button></div>
     <div class="tile-meta${c.shared ? ' sh-meta' : ''}"><span>${destNames(c.destinations)}</span>${facesHTML(c)}</div>
@@ -4883,7 +4890,7 @@ const campaignOfTask = t => lists().find(c => c.tasks.includes(t));
 // "Move to" choices: General, each campaign, then its sub-campaigns as "Campaign › Sub"; values are "listId|subId"
 const campaignOptions = (cid, sub = '') => [general, ...activeOrder(), ...campaigns.filter(isEnded)]
   .flatMap(x => [['', esc(x.name) + (x !== general && isEnded(x) ? ' (ended)' : '')], ...x.subs.map(s => [s.id, `${esc(x.name)} › ${esc(s.name)}`])]
-    .map(([sid, label]) => `<option value="${x.id}|${sid}"${x.id === cid && sid === sub ? ' selected' : ''}>${label}</option>`)).join('');
+    .map(([sid, label]) => `<option value="${esc(x.id)}|${esc(sid)}"${x.id === cid && sid === sub ? ' selected' : ''}>${label}</option>`)).join('');
 
 // ---------- motion: tasks glide to their new place; going down they fall and bounce, going up they spring ----------
 const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -5050,10 +5057,10 @@ cboard.addEventListener('click', e => {
 let quickAt = null; // { cid, sub } of the list whose field is open; survives board re-renders
 function openQuickAdd(cid, sub) {
   quickAt = { cid, sub };
-  const list = cboard.querySelector(`.ccol[data-id="${cid}"] .tasks${sub ? `[data-sub="${sub}"]` : ':not([data-sub])'}`);
+  const list = cboard.querySelector(`.ccol[data-id="${CSS.escape(cid)}"] .tasks${sub ? `[data-sub="${CSS.escape(sub)}"]` : ':not([data-sub])'}`);
   const row = list?.querySelector('.add-row');
   if (!row) return (quickAt = null);
-  row.innerHTML = `<input class="t-add" data-cid="${cid}" data-sub="${sub}" placeholder="Task name, then Enter" autocomplete="off" aria-label="New task">`;
+  row.innerHTML = `<input class="t-add" data-cid="${esc(cid)}" data-sub="${esc(sub)}" placeholder="Task name, then Enter" autocomplete="off" aria-label="New task">`;
   // no scroll jump if the field is out of view: it scrolls there smoothly
   row.firstChild.focus({ preventScroll: true });
   row.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: reduceMotion ? 'auto' : 'smooth' });
@@ -5181,31 +5188,38 @@ function cssHex(v) {
 }
 const isStand = v => /rgb\([12], 1, \d+\)/.test(v || '');
 const descHTML = t => (t.rich ? cleanRich(t.desc) : linkify(t.desc || '').replace(/\n/g, '<br>'));
-// keep only the formatting we offer; everything else becomes plain text
+// keep only the formatting we offer; everything else becomes plain text. The result is built anew, node by node, through
+// a tree walker: a form in the text can hide its children behind names of its own (<input name="children">), not from it
 function cleanRich(html) {
-  const box = document.createElement('template');
+  const box = document.createElement('template'), clean = document.createElement('template');
   box.innerHTML = html || '';
   const TAGS = { B: 'b', STRONG: 'b', I: 'i', EM: 'i', U: 'u', S: 's', STRIKE: 's', DEL: 's', BR: 'br', DIV: 'div', P: 'div', SPAN: 'span', MARK: 'mark', A: 'a', UL: 'ul', OL: 'ol', LI: 'li' };
-  const walk = node => {
-    for (const el of [...node.children]) {
-      if (/^(SCRIPT|STYLE|TEMPLATE|IFRAME|OBJECT|SVG|MATH)$/i.test(el.tagName)) { el.remove(); continue; } // not text at all
-      walk(el);
-      const tag = TAGS[el.tagName];
-      const cls = [...el.classList].find(c => /^(tc|hl)-[a-z]+$/.test(c));
-      const href = el.getAttribute('href');
-      const st = el.style, custom = tag === 'span' ? cssHex(st?.color) : tag === 'mark' ? cssHex(st?.backgroundColor) : null;
-      const keep = tag && (tag !== 'span' && tag !== 'mark' || cls || custom) && (tag !== 'a' || /^https?:\/\//.test(href || ''));
-      if (!keep) { el.replaceWith(...el.childNodes); continue; }
-      const out = document.createElement(tag);
-      if (cls && (tag === 'span' || tag === 'mark')) out.className = cls;
-      else if (custom) out.setAttribute('style', `${tag === 'span' ? 'color' : 'background-color'}: ${custom}`);
-      if (tag === 'a') Object.assign(out, { href, target: '_blank', rel: 'noopener' });
-      out.append(...el.childNodes);
-      el.replaceWith(out);
+  const w = document.createTreeWalker(box.content, NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT);
+  const walk = into => {
+    let n = w.firstChild();
+    if (!n) return;
+    for (; n; n = w.nextSibling()) {
+      if (n.nodeType === 3) { into.append(n.data); continue; }
+      if (/^(SCRIPT|STYLE|TEMPLATE|IFRAME|OBJECT|SVG|MATH)$/i.test(n.tagName)) continue; // not text at all
+      const tag = TAGS[n.tagName];
+      let out = null;
+      if (tag === 'span' || tag === 'mark') {
+        const cls = [...n.classList].find(c => /^(tc|hl)-[a-z]+$/.test(c)), custom = cssHex(tag === 'span' ? n.style.color : n.style.backgroundColor);
+        if (cls || custom) {
+          out = document.createElement(tag);
+          if (cls) out.className = cls; else out.setAttribute('style', `${tag === 'span' ? 'color' : 'background-color'}: ${custom}`);
+        }
+      } else if (tag === 'a') {
+        const href = n.getAttribute('href');
+        if (/^https?:\/\//.test(href || '')) out = Object.assign(document.createElement('a'), { href, target: '_blank', rel: 'noopener' });
+      } else if (tag) out = document.createElement(tag);
+      if (out) into.append(out);
+      walk(out || into);
     }
+    w.parentNode();
   };
-  walk(box.content);
-  return box.innerHTML;
+  walk(clean.content);
+  return clean.innerHTML;
 }
 // the field's content as stored: '' when there's no text at all
 const rtGet = el => (el.textContent.trim() ? cleanRich(el.innerHTML) : '');
@@ -5467,18 +5481,20 @@ function openTask(cid, tid, sub = '', top = false) {
   openDlg(tdDlg);
   if (!tdTask) $td('name').focus();
   tdSnap = taskSnap(); // what "unchanged" looks like, for closing by clicking outside
+  tdGone = null;
+  tdBase = tdTask && tdFields(); // what my changes are measured against when somebody else changes it meanwhile
 }
 function syncTdArchive() { $td('archive').hidden = !tdTask || !$td('done').checked; }
 function renderTdSegs() {
   const c = listById(tdDraft.cid);
   tdDraft.segments =tdDraft.segments.filter(s => c.segments.includes(s));
   $td('segs').innerHTML = SEGMENTS.filter(s => c.segments.includes(s.id)).map(s =>
-    `<label class="chip"><input type="checkbox" value="${s.id}"${tdDraft.segments.includes(s.id) ? ' checked' : ''}><span>${s.code}</span></label>`).join('');
+    `<label class="chip"><input type="checkbox" value="${esc(s.id)}"${tdDraft.segments.includes(s.id) ? ' checked' : ''}><span>${esc(s.code)}</span></label>`).join('');
 }
 function renderSubs() {
   const subs = tdDraft.subtasks;
   $td('sub-count').textContent = subs.length ? `${subs.filter(s => s.done).length}/${subs.length}` : '';
-  $td('subs').innerHTML = subs.map(s => `<li class="subtask${s.done ? ' done' : ''}" data-sid="${s.id}">
+  $td('subs').innerHTML = subs.map(s => `<li class="subtask${s.done ? ' done' : ''}" data-sid="${esc(s.id)}">
     <input type="checkbox" class="t-check"${s.done ? ' checked' : ''} aria-label="Done">
     <input class="sub-text" value="${esc(s.text)}" aria-label="Subtask">
     <button type="button" class="sub-del" title="Remove">×</button></li>`).join('');
@@ -5526,6 +5542,7 @@ $td('sub-add').addEventListener('keydown', e => {
 
 tdForm.addEventListener('submit', e => {
   e.preventDefault();
+  if (tdTask) refreshTask(true); // (saved is only what I changed: the rest is as it is by now)
   const text = $td('name').value.trim();
   if (!text) return $td('err').textContent = 'Give the task a name.';
   const { cid, ...fields } = tdDraft;
@@ -5653,7 +5670,7 @@ cboard.addEventListener('click', e => {
     d.animate([foldOpen(d), foldShut], FOLD).finished.then(commit);
   } else {
     commit();
-    const fresh = cboard.querySelector(`.ccol[data-id="${c.id}"]`), d = fresh.querySelector('.col-details');
+    const fresh = cboard.querySelector(`.ccol[data-id="${CSS.escape(c.id)}"]`), d = fresh.querySelector('.col-details');
     d.animate([foldShut, foldOpen(d)], { ...FOLD, fill: 'none' });
     // the column was re-rendered, so turn the chevron back by hand
     fresh.querySelector('.col-toggle svg').animate([{ transform: 'rotate(180deg)' }, { transform: 'none' }], { ...FOLD, fill: 'none' });
@@ -5686,7 +5703,7 @@ cboard.addEventListener('click', e => {
     body.animate([foldOpen(body), foldShut], FOLD).finished.then(commit);
   } else {
     commit();
-    const fresh = cboard.querySelector(`.sub-sec[data-sub="${sub.id}"]`), body = fresh.querySelector('.sub-body');
+    const fresh = cboard.querySelector(`.sub-sec[data-sub="${CSS.escape(sub.id)}"]`), body = fresh.querySelector('.sub-body');
     body.animate([foldShut, foldOpen(body)], { ...FOLD, fill: 'none' });
     // the re-rendered header starts from its folded padding, so nothing shifts on the first frame (see .sub-sec.compact)
     fresh.querySelector('.sub-sec-head').animate([{ paddingTop: '6px', paddingBottom: '6px' }, { paddingTop: '9px', paddingBottom: '4px' }], { ...FOLD, fill: 'none' });
@@ -5750,8 +5767,8 @@ function flipBoard(update, target = () => null, source = null, { tasks = 'move' 
 // park / unpark a campaign or a sub-campaign: a stand-in flies between its column / section and its tile in the
 // rail while everything else glides to its new place (flipBoard); the column / section / tile fades in as it lands
 const parkSpots = (c, sub) => sub
-  ? { place: () => cboard.querySelector(`.sub-sec[data-sub="${sub.id}"]`), tile: () => park.querySelector(`.tile[data-sub="${sub.id}"]`) }
-  : { place: () => cboard.querySelector(`.ccol[data-id="${c.id}"]`), tile: () => park.querySelector(`.tile[data-id="${c.id}"]:not([data-sub])`) };
+  ? { place: () => cboard.querySelector(`.sub-sec[data-sub="${CSS.escape(sub.id)}"]`), tile: () => park.querySelector(`.tile[data-sub="${CSS.escape(sub.id)}"]`) }
+  : { place: () => cboard.querySelector(`.ccol[data-id="${CSS.escape(c.id)}"]`), tile: () => park.querySelector(`.tile[data-id="${CSS.escape(c.id)}"]:not([data-sub])`) };
 function setSubParked(sub, on) { morphPark(sub, on, parkSpots(null, sub)); }
 function morphPark(obj, on, spot) {
   const from = on ? spot.place() : spot.tile();
@@ -5858,9 +5875,9 @@ let pastQuery = '';
 const QUARTERS = ['Jan–Mar', 'Apr–Jun', 'Jul–Sep', 'Oct–Dec'];
 function pastCardHTML(c) {
   const p = paint(c.color), done = c.tasks.filter(t => t.done).length, n = c.tasks.length;
-  const markets = SEGMENTS.filter(s => c.segments.includes(s.id)).map(s => s.code).join(', ');
+  const markets = SEGMENTS.filter(s => c.segments.includes(s.id)).map(s => esc(s.code)).join(', ');
   const tasks = n ? `<span class="pc-bar"><i style="width:${Math.round(done / n * 100)}%"></i></span>${done}/${plural(n, 'task')}` : 'No tasks';
-  return `<button class="past-card ${p.cls}" style="${p.style}" data-id="${c.id}">
+  return `<button class="past-card ${p.cls}" style="${p.style}" data-id="${esc(c.id)}">
     <span class="pc-name">${esc(c.name)}${c.parked ? '<span class="pc-tag">parked</span>' : ''}</span>
     <span class="pc-meta">${[destNames(c.destinations), markets, spanText(c.start, c.end)].filter(Boolean).join(' · ')}</span>
     <span class="pc-tasks">${tasks}</span></button>`;
@@ -5880,7 +5897,7 @@ function renderPast() {
       const cards = inYear.filter(x => Math.ceil(+x.last.slice(5, 7) / 3) === q);
       return cards.length ? `<div class="pq"><div class="pq-label">Q${q}<small>${QUARTERS[q - 1]}</small></div><div class="pq-cards">${cards.map(x => pastCardHTML(x.c)).join('')}</div></div>` : '';
     }).join('');
-    return `<section class="py"><button class="py-head" data-year="${y}" aria-expanded="${shown}"><span class="py-chev">▶</span>${y}<span class="py-n">${plural(inYear.length, 'campaign')}</span></button>
+    return `<section class="py"><button class="py-head" data-year="${esc(y)}" aria-expanded="${shown}"><span class="py-chev">▶</span>${esc(y)}<span class="py-n">${plural(inYear.length, 'campaign')}</span></button>
       <div class="py-body"${shown ? '' : ' hidden'}>${quarters}</div></section>`;
   }).join('');
 }
@@ -5952,12 +5969,12 @@ function flipRows(list, update) {
 function renderArchive() {
   arList.innerHTML = lists().filter(c => archivedOf(c).length).map(c => {
     const p = paint(c.color);
-    return `<div class="ar-group ${p.cls}" style="${p.style}" data-key="g${c.id}">
+    return `<div class="ar-group ${p.cls}" style="${p.style}" data-key="g${esc(c.id)}">
       <div class="ar-head"><span class="dot"></span>${esc(c.name)}</div>
-      ${archivedOf(c).map(t => `<div class="ar-row" data-key="t${t.id}">
-        <input type="checkbox" id="ar-${t.id}" data-cid="${c.id}" data-tid="${t.id}">
-        <label for="ar-${t.id}">${esc(t.text)}${c.subs.some(s => s.id === t.sub) ? `<span class="ar-sub"> · ${esc(c.subs.find(s => s.id === t.sub).name)}</span>` : ""}</label>
-        <button type="button" class="link ar-restore" data-cid="${c.id}" data-tid="${t.id}">Restore</button>
+      ${archivedOf(c).map(t => `<div class="ar-row" data-key="t${esc(t.id)}">
+        <input type="checkbox" id="ar-${esc(t.id)}" data-cid="${esc(c.id)}" data-tid="${esc(t.id)}">
+        <label for="ar-${esc(t.id)}">${esc(t.text)}${c.subs.some(s => s.id === t.sub) ? `<span class="ar-sub"> · ${esc(c.subs.find(s => s.id === t.sub).name)}</span>` : ""}</label>
+        <button type="button" class="link ar-restore" data-cid="${esc(c.id)}" data-tid="${esc(t.id)}">Restore</button>
       </div>`).join('')}
     </div>`;
   }).join('') || '<p class="empty">No archived tasks.</p>';
@@ -6024,7 +6041,7 @@ function renderTrash() {
   const rows = trash.map((x, i) => ({ x, i })).filter(({ x }) => trashKind(x) === trTab);
   trList.innerHTML = rows.map(({ x, i }) => {
     if (trashKind(x) === 'note') {
-      return `<div class="tr-row" data-key="n${x.n.id}">
+      return `<div class="tr-row" data-key="n${esc(x.n.id)}">
         <span class="dot" style="background:var(--ctl-strong)"></span>
         <div><div class="tr-name">${esc(x.n.title.trim() || 'Untitled')}</div>
           <div class="up-meta">created ${noteDate(x.n.createdAt)} · deleted ${fmt(new Date(x.at))}</div></div>
@@ -6036,8 +6053,8 @@ function renderTrash() {
       const p = paint(x.color), home = lists().some(c => c.id === x.cid), inTrash = trashedCampaignIdx(x.cid) !== -1;
       const btn = home ? `<button type="button" class="btn tr-restore" data-i="${i}">Restore</button>`
         : inTrash ? `<button type="button" class="btn tr-restore" data-i="${i}" title="Its campaign is in Trash too">Restore with campaign</button>`
-        : `<button type="button" class="btn" disabled title="Its campaign was deleted forever">Restore</button>`;
-      return `<div class="tr-row ${p.cls}" style="${p.style}" data-key="t${x.t.id}">
+        : `<button type="button" class="btn tr-restore" data-i="${i}" title="Its campaign isn’t here any more">Restore to General</button>`;
+      return `<div class="tr-row ${p.cls}" style="${p.style}" data-key="t${esc(x.t.id)}">
         <span class="dot"></span>
         <div><div class="tr-name">${esc(x.t.text)}</div>
           <div class="up-meta">in ${esc(x.cname)} · deleted ${fmt(new Date(x.at))}</div></div>
@@ -6045,8 +6062,8 @@ function renderTrash() {
       </div>`;
     }
     const { c, at } = x, p = paint(c.color), { sp } = timing(c);
-    const codes = SEGMENTS.filter(s => c.segments.includes(s.id)).map(s => s.code).join(', ');
-    return `<div class="tr-row ${p.cls}" style="${p.style}" data-key="c${c.id}">
+    const codes = SEGMENTS.filter(s => c.segments.includes(s.id)).map(s => esc(s.code)).join(', ');
+    return `<div class="tr-row ${p.cls}" style="${p.style}" data-key="c${esc(c.id)}">
       <span class="dot"></span>
       <div><div class="tr-name">${esc(c.name)}</div>
         <div class="up-meta">${codes} · ${fmt(fromISO(sp.start))} – ${fmt(fromISO(sp.end))} · ${plural(c.tasks.length, 'task')} · deleted ${fmt(new Date(at))}</div></div>
@@ -6069,11 +6086,16 @@ function restoreCampaign(i) {
 }
 function restoreTask(i) {
   const item = trash[i];
-  if (!lists().some(c => c.id === item.cid)) restoreCampaign(trashedCampaignIdx(item.cid));
+  if (!lists().some(c => c.id === item.cid)) {
+    const home = trashedCampaignIdx(item.cid);
+    if (home !== -1) restoreCampaign(home);
+    else { item.cid = 'general'; delete item.t.sub; } // (a campaign I don't have any more)
+  }
   trash.splice(trash.indexOf(item), 1);
   const { by, at, pos, ...t } = item.t;
   if (lists().some(c => c.tasks.some(x => x.id === t.id))) t.id = uid(); // (a colleague's change brought it back already)
   placeTask(listById(item.cid), t);
+  keepWho(t, listById(item.cid));
   save();
 }
 
@@ -6252,10 +6274,10 @@ function setItemHTML(x, i, list, kind) {
     <button type="button" data-move="1" title="Move down"${i < list.length - 1 ? '' : ' disabled'}>↓</button>
     <button type="button" class="set-del" title="Remove"${list.length > 1 ? '' : ' disabled'}>×</button></span>`;
   return kind === 'seg'
-    ? `<div class="set-item${x.fresh ? ' fresh' : ''}" data-key="${x.id}"><button type="button" class="set-icon flag${x.flag ? '' : ' none'}" title="Pick an icon (optional)">${x.flag || '+'}</button>
+    ? `<div class="set-item${x.fresh ? ' fresh' : ''}" data-key="${esc(x.id)}"><button type="button" class="set-icon flag${x.flag ? '' : ' none'}" title="Pick an icon (optional)">${esc(x.flag || '+')}</button>
         <input class="set-code" value="${esc(x.code)}" maxlength="8" aria-label="Short code" placeholder="Code">
         <input class="set-name" value="${esc(x.name)}" maxlength="40" aria-label="Name" placeholder="Name">${tools}</div>`
-    : `<div class="set-item dest${x.fresh ? ' fresh' : ''}" data-key="${x.id}"><button type="button" class="set-dot" title="Pick a colour"><i style="--dot:${x.color}"></i></button>
+    : `<div class="set-item dest${x.fresh ? ' fresh' : ''}" data-key="${esc(x.id)}"><button type="button" class="set-dot" title="Pick a colour"><i style="--dot:${dotColor(x.color)}"></i></button>
         <input class="set-name" value="${esc(x.name)}" maxlength="30" aria-label="Name" placeholder="Name">${tools}</div>`;
 }
 function renderSetup() {
@@ -6343,7 +6365,7 @@ setDlg.addEventListener('click', async e => {
     destFilter.add(id);
     saveSetup();
     applySetup(true);
-    if (!name) document.querySelector(`#set-dests [data-key="${id}"] .set-name`).select();
+    if (!name) document.querySelector(`#set-dests [data-key="${CSS.escape(id)}"] .set-name`).select();
     return;
   }
   const word = e.target.closest('#set-word [data-word]');
@@ -6383,7 +6405,7 @@ document.getElementById('set-seg-add').addEventListener('change', e => {
   const x = v === '*custom' ? { code: 'NEW', name: 'New market', flag: '🌐' } : v === '*global' ? { code: 'GL', name: 'Global', flag: '🌐' } : { code: v, name: regionName(v), flag: flagOf(v) };
   x.id = segIdFor(v === '*custom' ? 'market' : x.code);
   flipRows(document.getElementById('set-segs'), () => { SEGMENTS.push(x); renderSetup(); });
-  if (v === '*custom') document.querySelector(`#set-segs [data-key="${x.id}"] .set-code`).select();
+  if (v === '*custom') document.querySelector(`#set-segs [data-key="${CSS.escape(x.id)}"] .set-code`).select();
   saveSetup();
   applySetup(true);
 });
@@ -6414,7 +6436,7 @@ function onbCountries() {
     + '<button type="button" class="onb-chip add" data-cc="">+ Your own</button>';
 }
 function onbSegs() {
-  onbEl('segs').innerHTML = onb.segs.map((x, i, list) => `<div class="set-item" data-key="${x.id}">
+  onbEl('segs').innerHTML = onb.segs.map((x, i, list) => `<div class="set-item" data-key="${esc(x.id)}">
     <span class="set-icon flag${x.flag ? '' : ' none'}" style="display:grid;place-items:center">${x.flag || '–'}</span>
     <input class="set-code" value="${esc(x.code)}" maxlength="8" aria-label="Short code" placeholder="Code">
     <input class="set-name" value="${esc(x.name)}" maxlength="40" aria-label="Name" placeholder="Name">
@@ -6434,7 +6456,7 @@ function onbDests() {
   document.querySelectorAll('#onb-word [data-word]').forEach(b => b.setAttribute('aria-pressed', b.dataset.word === onb.word));
 }
 function onbShow(step) {
-  const from = onbDlg.querySelector(`.onb-step[data-step="${onb.step}"]`), to = onbDlg.querySelector(`.onb-step[data-step="${step}"]`);
+  const from = onbDlg.querySelector(`.onb-step[data-step="${CSS.escape(onb.step)}"]`), to = onbDlg.querySelector(`.onb-step[data-step="${CSS.escape(step)}"]`);
   onb.step = step;
   from.hidden = true;
   to.hidden = false;
@@ -6775,7 +6797,7 @@ function fromLabel({ t, c }, withCampaign) {
 function navHTML(sel, label, n, c = null) {
   const p = c ? paint(c.color) : { cls: '', style: '' };
   const tag = c && c !== general ? (c.parked ? 'parked' : isEnded(c) ? 'ended' : '') : '';
-  return `<button class="tk-nav ${p.cls}" style="${p.style}" data-sel="${sel}" data-fk="n:${sel}"${tkv.sel === sel ? ' aria-current="true"' : ''}>
+  return `<button class="tk-nav ${p.cls}" style="${p.style}" data-sel="${esc(sel)}" data-fk="n:${esc(sel)}"${tkv.sel === sel ? ' aria-current="true"' : ''}>
     ${c ? '<span class="dot"></span>' : ''}<span class="tk-nav-name">${label}</span>${tag ? `<span class="tk-tag">${tag}</span>` : ''}<span class="tk-n">${n || ''}</span></button>`;
 }
 function sideHTML() {
@@ -6791,7 +6813,7 @@ function sideHTML() {
 
 function rowHTML({ t, c }, from = '') {
   const p = paint(c.color);
-  return `<div class="tk-row ${p.cls}${c === general ? ' gen' : ''}${t.done ? ' done' : ''}${t === edTask ? ' active' : ''}${picked.has(t.id) ? ' picked' : ''}${sharedCls(t, c)}" style="${p.style}" data-tid="${t.id}" data-fk="t:${t.id}">
+  return `<div class="tk-row ${p.cls}${c === general ? ' gen' : ''}${t.done ? ' done' : ''}${t === edTask ? ' active' : ''}${picked.has(t.id) ? ' picked' : ''}${sharedCls(t, c)}" style="${p.style}" data-tid="${esc(t.id)}" data-fk="t:${esc(t.id)}">
     <input type="checkbox" class="t-check"${t.done ? ' checked' : ''} aria-label="Done">
     <div class="tk-line"><span class="tk-text">${esc(t.text)}</span>${t.urgent && !t.done ? '<span class="tk-urg" title="Urgent">!</span>' : ''}${from ? `<span class="tk-from">${from}</span>` : ''}</div>
     ${whoHTML(t, c)}<span class="tk-subs">${subsBadge(t)}</span><span class="tk-due">${dueChip(t)}</span>
@@ -6821,13 +6843,13 @@ function mainListHTML() {
     html = ['', ...one.subs.map(s => s.id)].map(sec => {
       const rows = orderedTasks(one, sec).open.map(t => ({ t, c: one })).filter(matches).map(x => rowHTML(x));
       if (!rows.length) return '';
-      return (sec ? `<div class="tk-sub-head" data-fk="s:${sec}">↳ ${esc(one.subs.find(s => s.id === sec).name)}</div>` : '') + rows.join('');
+      return (sec ? `<div class="tk-sub-head" data-fk="s:${esc(sec)}">↳ ${esc(one.subs.find(s => s.id === sec).name)}</div>` : '') + rows.join('');
     }).join('');
   } else if (tkv.sort === 'campaign') {
     html = [...tkCampaigns(), general].map(c => ({ c, xs: open.filter(x => x.c === c).sort((a, b) => c.tasks.indexOf(a.t) - c.tasks.indexOf(b.t)) })).filter(g => g.xs.length)
       .map(({ c, xs }) => {
         const p = paint(c.color);
-        return `<div class="tk-group ${p.cls}" style="${p.style}" data-fk="g:${c.id}"><span class="dot"></span>${esc(c.name)}<span class="tk-n">${xs.length}</span></div>`
+        return `<div class="tk-group ${p.cls}" style="${p.style}" data-fk="g:${esc(c.id)}"><span class="dot"></span>${esc(c.name)}<span class="tk-n">${xs.length}</span></div>`
           + xs.map(x => rowHTML(x, fromLabel(x, false))).join('');
       }).join('');
   } else html = open.sort(byDue).map(x => rowHTML(x, fromLabel(x, true))).join('');
@@ -6860,7 +6882,7 @@ function renderTasks() {
   tkAddTo.hidden = !pickTarget || !targets.length;
   if (pickTarget) {
     if (!targets.some(c => c.id === tkv.addTo)) tkv.addTo = targets[0]?.id || '';
-    tkAddTo.innerHTML = targets.map(c => `<option value="${c.id}"${c.id === tkv.addTo ? ' selected' : ''}>${esc(c.name)}</option>`).join('');
+    tkAddTo.innerHTML = targets.map(c => `<option value="${esc(c.id)}"${c.id === tkv.addTo ? ' selected' : ''}>${esc(c.name)}</option>`).join('');
   }
   // controls that just appeared fade in
   if (!reduceMotion) {
@@ -6990,7 +7012,7 @@ function pickRow(row, e) {
     return renderTasks();
   }
   // the task already open in the editor counts as picked
-  if (!picked.size && edTask && edTask !== t && row.parentNode.querySelector(`[data-tid="${edTask.id}"]`)) picked.add(edTask.id);
+  if (!picked.size && edTask && edTask !== t && row.parentNode.querySelector(`[data-tid="${CSS.escape(edTask.id)}"]`)) picked.add(edTask.id);
   const ids = [...row.parentNode.querySelectorAll('.tk-row')].map(r => r.dataset.tid);
   if (e.shiftKey && ids.includes(pickAnchor)) {
     const a = ids.indexOf(pickAnchor), b = ids.indexOf(t.id);
@@ -7176,12 +7198,19 @@ function fillEditor() {
   $ed('campaign').innerHTML = campaignOptions(c.id, secOf(c, t));
   $ed('due').value = t.due;
   $ed('segs-show').checked = t.showSegs;
-  $ed('segs').innerHTML = SEGMENTS.filter(s => c.segments.includes(s.id)).map(s =>
-    `<label class="chip"><input type="checkbox" value="${s.id}"${t.segments.includes(s.id) ? ' checked' : ''}><span>${s.code}</span></label>`).join('');
-  syncEdSegsAll();
+  renderEdSegs(t, c);
   fillWho('ed', t, c, $ed('who').dataset.tid === t.id);
   edDesc.show(descHTML(t));
+  edSeen = tidyDesc(descHTML(t));
   renderEdSubs();
+  edMeta(t);
+}
+function renderEdSegs(t, c) {
+  $ed('segs').innerHTML = SEGMENTS.filter(s => c.segments.includes(s.id)).map(s =>
+    `<label class="chip"><input type="checkbox" value="${esc(s.id)}"${t.segments.includes(s.id) ? ' checked' : ''}><span>${esc(s.code)}</span></label>`).join('');
+  syncEdSegsAll();
+}
+function edMeta(t) {
   const when = ts => new Date(ts).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
   $ed('meta').textContent = `Created ${when(t.createdAt)}${t.done && t.doneAt ? ` · Done ${when(t.doneAt)}` : ''}`;
   $ed('archive').hidden = !t.done;
@@ -7189,7 +7218,7 @@ function fillEditor() {
 function renderEdSubs() {
   const subs = edTask.subtasks;
   $ed('sub-count').textContent = subs.length ? `${subs.filter(s => s.done).length}/${subs.length}` : '';
-  $ed('subs').innerHTML = subs.map(s => `<li class="subtask${s.done ? ' done' : ''}" data-sid="${s.id}">
+  $ed('subs').innerHTML = subs.map(s => `<li class="subtask${s.done ? ' done' : ''}" data-sid="${esc(s.id)}">
     <input type="checkbox" class="t-check"${s.done ? ' checked' : ''} aria-label="Done">
     <input class="sub-text" value="${esc(s.text)}" aria-label="Subtask">
     <button type="button" class="sub-del" title="Remove">×</button></li>`).join('');
@@ -7202,7 +7231,7 @@ $ed('name').addEventListener('input', e => {
   if (!e.target.value.trim()) return; // an emptied name comes back on leaving the field
   edTask.text = e.target.value.trim();
   // just the row's name changes: no need to redraw the lists on every keystroke
-  const row = tkWrap.querySelector(`.tk-row[data-tid="${edTask.id}"] .tk-text`);
+  const row = tkWrap.querySelector(`.tk-row[data-tid="${CSS.escape(edTask.id)}"] .tk-text`);
   if (row) row.textContent = edTask.text;
   saveSoon();
 });
@@ -7234,15 +7263,24 @@ $ed('segs-all').addEventListener('click', () => {
   $ed('segs').dispatchEvent(new Event('change'));
 });
 $ed('segs-show').addEventListener('change', e => { edTask.showSegs = e.target.checked; saveSoon(); });
+let edSeen = null; // the description as it was shown: leaving the field without a change must not write it back over a colleague's
 const edDesc = richField($ed('desc'), html => {
   if (!edTask || edTask.desc === html && edTask.rich) return;
+  if (edSeen !== null && edSeen === tidyDesc(html)) return;
+  edSeen = null;
   edTask.desc = html;
   edTask.rich = true;
   saveSoon();
 });
 // the lists show a subtasks badge, so they redraw too
 const edSubsChanged = () => { renderEdSubs(); renderTasks(); saveSoon(); };
-const edSubOf = el => edTask.subtasks.find(s => s.id === el.closest('.subtask').dataset.sid);
+const edSubOf = el => {
+  const li = el.closest('.subtask'), sub = edTask.subtasks.find(s => s.id === li.dataset.sid);
+  if (sub) return sub;
+  const back = { id: li.dataset.sid, text: li.querySelector('.sub-text').value, done: li.querySelector('.t-check').checked }; // (removed by somebody else while I'm in it: mine stays)
+  edTask.subtasks.push(back);
+  return back;
+};
 $ed('subs').addEventListener('change', e => {
   if (!e.target.matches('.t-check')) return;
   edSubOf(e.target).done = e.target.checked;
@@ -7400,12 +7438,12 @@ const calOverdue = t => t.due < toISO(today);
 // keyed: chips in the grid glide between days (an open day's copies aren't keyed, so they don't steal the glide)
 function calChipHTML({ t, c }, keyed = true, extra = false) {
   const p = paint(c.color);
-  return `<div class="cal-chip ${p.cls}${extra ? ' extra' : ''}${c === general ? ' gen' : ''}${calOverdue(t) ? ' overdue' : ''}" style="${p.style}" data-tid="${t.id}" data-cid="${c.id}"${keyed ? ` data-key="${t.id}"` : ''} title="${esc(t.text)}">
+  return `<div class="cal-chip ${p.cls}${extra ? ' extra' : ''}${c === general ? ' gen' : ''}${calOverdue(t) ? ' overdue' : ''}" style="${p.style}" data-tid="${esc(t.id)}" data-cid="${esc(c.id)}"${keyed ? ` data-key="${esc(t.id)}"` : ''} title="${esc(t.text)}">
     ${t.urgent ? '<span class="tk-urg">!</span>' : ''}<span class="tx">${esc(t.text)}</span></div>`;
 }
 function calCardHTML({ t, c }) {
   const p = paint(c.color), sub = c.subs.find(s => s.id === secOf(c, t));
-  return `<div class="cal-card ${p.cls}${c === general ? ' gen' : ''}${calOverdue(t) ? ' overdue' : ''}" style="${p.style}" data-tid="${t.id}" data-cid="${c.id}" data-key="${t.id}">
+  return `<div class="cal-card ${p.cls}${c === general ? ' gen' : ''}${calOverdue(t) ? ' overdue' : ''}" style="${p.style}" data-tid="${esc(t.id)}" data-cid="${esc(c.id)}" data-key="${esc(t.id)}">
     <div class="cal-card-top">${t.urgent ? '<span class="tk-urg">!</span>' : ''}<span class="cal-name">${esc(t.text)}</span>${subsBadge(t)}${calFaceHTML(t, c)}</div>
     <div class="cal-from">${esc(c.name)}${sub ? ` › ${esc(sub.name)}` : ''}</div></div>`;
 }
@@ -7413,7 +7451,7 @@ function renderCalendar() {
   const by = calTasks(), t0 = toISO(today);
   // what's open survives the redraw: the day popover (it glides / resizes to its new state) and the week's add field
   const popRect = calPop?.el.isConnected ? calPop.el.getBoundingClientRect() : null;
-  const field = calPop ? calPop.el.querySelector('.cal-input') : calWeekAdd ? calEl.querySelector(`.cal-input[data-date="${calWeekAdd}"]`) : null;
+  const field = calPop ? calPop.el.querySelector('.cal-input') : calWeekAdd ? calEl.querySelector(`.cal-input[data-date="${CSS.escape(calWeekAdd)}"]`) : null;
   const typed = field?.value || '', hadFocus = !!field && document.activeElement === field;
   document.querySelectorAll('#cal-mode button').forEach(b => b.setAttribute('aria-pressed', b.dataset.mode === calState.mode));
   if (calState.mode === 'week') {
@@ -7451,7 +7489,7 @@ const calFlip = update => flipRows(calEl, update);
 // ---------- a day opened from the month view: all its tasks, plus a field to add one ----------
 let calPop = null; // { date, el }
 function openCalPop(date, focus = true, fromRect = null, typed = '', keepFocus = false) {
-  const cell = calEl.querySelector(`.cal-day[data-date="${date}"]`);
+  const cell = calEl.querySelector(`.cal-day[data-date="${CSS.escape(date)}"]`);
   const fresh = !calPop;
   const from = fromRect || (calPop?.el.isConnected ? calPop.el.getBoundingClientRect() : null);
   calPop?.el.remove();
@@ -7509,7 +7547,7 @@ function calAdd(input) {
 }
 let calWeekAdd = null; // the day whose add field is open in the week view
 function openWeekAdd(date, { typed = '', focus = true, animate = true } = {}) {
-  const col = calEl.querySelector(`.cal-col[data-date="${date}"]`), btn = col?.querySelector('.cal-add');
+  const col = calEl.querySelector(`.cal-col[data-date="${CSS.escape(date)}"]`), btn = col?.querySelector('.cal-add');
   if (!btn) return;
   calWeekAdd = date;
   const input = document.createElement('input');
@@ -7607,7 +7645,7 @@ function endCalDrag() {
   const t = taskByTid(d.item.dataset.tid), date = d.over?.dataset.date;
   const land = () => {
     // the lifted card settles onto its new spot, then the real one shows
-    const spot = calEl.querySelector(`[data-key="${t.id}"]`);
+    const spot = calEl.querySelector(`[data-key="${CSS.escape(t.id)}"]`);
     if (!spot || reduceMotion) { d.ghost.remove(); return; }
     spot.style.visibility = 'hidden';
     const r = spot.getBoundingClientRect();
@@ -7696,7 +7734,7 @@ function noteItemHTML(n) {
     if (k !== -1) snip = (k > 20 ? '…' : '') + markHits(body.slice(Math.max(0, k - 20), k + ntQuery.length + 50));
   }
   const title = n.title.trim();
-  return `<div class="nt-item${n.id === noteSel ? ' on' : ''}" data-id="${n.id}" data-key="${n.id}">
+  return `<div class="nt-item${n.id === noteSel ? ' on' : ''}" data-id="${esc(n.id)}" data-key="${esc(n.id)}">
     <div class="nt-row"><span class="nt-name${title ? '' : ' untitled'}">${title ? markHits(title) : 'Untitled'}</span><span class="nt-date">${noteDate(n.createdAt)}</span></div>
     ${snip ? `<div class="nt-snip">${snip}</div>` : ''}</div>`;
 }
@@ -7762,7 +7800,7 @@ ntTitle.addEventListener('input', () => {
   n.title = ntTitle.value;
   noteChanged();
   // just its name in the list changes
-  const name = ntList.querySelector(`.nt-item[data-id="${n.id}"] .nt-name`);
+  const name = ntList.querySelector(`.nt-item[data-id="${CSS.escape(n.id)}"] .nt-name`);
   if (name) { name.innerHTML = n.title.trim() ? markHits(n.title.trim()) : 'Untitled'; name.classList.toggle('untitled', !n.title.trim()); }
 });
 ntTitle.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); ntBody.focus(); } });
@@ -7940,7 +7978,7 @@ function buildDestFilters() {
   document.querySelectorAll('.dest-filter').forEach(el => {
     el.querySelectorAll('[data-dest]').forEach(b => b.remove());
     el.insertAdjacentHTML('beforeend', DESTS.map(d =>
-      `<button class="toggle" data-dest="${d.id}" aria-pressed="${destFilter.has(d.id)}">${esc(d.name)}${d.fresh ? NEW_TAG : ''}</button>`).join(''));
+      `<button class="toggle" data-dest="${esc(d.id)}" aria-pressed="${destFilter.has(d.id)}">${esc(d.name)}${d.fresh ? NEW_TAG : ''}</button>`).join(''));
   });
 }
 buildDestFilters();
@@ -7951,7 +7989,7 @@ document.querySelectorAll('.dest-filter').forEach(el => {
     if (!btn) return;
     const id = btn.dataset.dest;
     if (destFilter.has(id)) destFilter.delete(id); else destFilter.add(id);
-    document.querySelectorAll(`[data-dest="${id}"]`).forEach(b => b.setAttribute('aria-pressed', destFilter.has(id)));
+    document.querySelectorAll(`[data-dest="${CSS.escape(id)}"]`).forEach(b => b.setAttribute('aria-pressed', destFilter.has(id)));
     morphTimeline(renderAll);
   });
 });
@@ -8475,7 +8513,7 @@ function renderStats() {
   $pet('mood').parentElement.parentElement.title = `Mood ${pct(pet.mood)}`;
   $pet('xp').parentElement.parentElement.title = `${pet.xp - lvStart(lv)} of ${lvStart(lv + 1) - lvStart(lv)} snacks to level ${lv + 1}`;
 }
-const snackHTML = s => `<button type="button" class="pet-snack${s.urgent ? ' u' : ''}" data-key="${s.id}" title="${esc(s.text || 'Task')} · done ${fmt(new Date(s.at))}">${foodSVG(s.food, 22)}<span>${esc(s.text || 'Task')}</span></button>`;
+const snackHTML = s => `<button type="button" class="pet-snack${s.urgent ? ' u' : ''}" data-key="${esc(s.id)}" title="${esc(s.text || 'Task')} · done ${fmt(new Date(s.at))}">${foodSVG(s.food, 22)}<span>${esc(s.text || 'Task')}</span></button>`;
 function renderPantry(flip) {
   const draw = () => {
     petSnacks.innerHTML = pet.pantry.length ? [...pet.pantry].reverse().map(snackHTML).join('')
@@ -9016,7 +9054,7 @@ petFeed.addEventListener('click', async () => {
   if (pet.belly >= 100) { play(petMon, 'no'); return; }
   feeding = true;
   while (petDlg.open && pet.born && pet.belly < 100 && pet.pantry.length) {
-    const s = pet.pantry[pet.pantry.length - 1], chip = petSnacks.querySelector(`[data-key="${s.id}"]`);
+    const s = pet.pantry[pet.pantry.length - 1], chip = petSnacks.querySelector(`[data-key="${CSS.escape(s.id)}"]`);
     if (!chip) break;
     chip.classList.add('lifted');
     await eat(s, holdSnack(s, chip), true);
@@ -9429,7 +9467,7 @@ function rebase() {
   base = Object.fromEntries(cloud.dirty.map(k => [k, now[k] ?? null]));
   saveBase();
 }
-const midDrag = () => tdrag || cdrag || tkDrag;
+const midDrag = () => tdrag || cdrag || tkDrag || calDrag;
 
 // send what changed here (and remove what's gone), after taking in what changed over there
 async function push() {
@@ -9764,7 +9802,7 @@ function openProfile(required = false) {
   profPaint();
   const mine = co?.me && co.me.role !== 'pending' ? co.teams.filter(t => co.tm.some(x => x.team_id === t.id && x.user_id === user.id)) : [];
   document.getElementById('prof-team-row').hidden = !mine.length;
-  document.getElementById('prof-team').innerHTML = mine.map(t => `<option value="${t.id}"${t.id === co.me.main_team ? ' selected' : ''}>${esc(t.name)}</option>`).join('');
+  document.getElementById('prof-team').innerHTML = mine.map(t => `<option value="${esc(t.id)}"${t.id === co.me.main_team ? ' selected' : ''}>${esc(t.name)}</option>`).join('');
   openDlg(profDlg);
   document.getElementById('prof-first').focus();
 }
@@ -10026,23 +10064,23 @@ function renderCompany() {
   const waiting = co.members.filter(m => m.role === 'pending');
   document.getElementById('co-wait-list').innerHTML = admin && waiting.length ? `<p class="co-h">Waiting to join</p>` + waiting.map(m => `<div class="co-row">${faceHTML(m.user_id)}
     <span class="co-who">${esc(coName(m.user_id))}<small>${co.profiles.get(m.user_id)?.username ? `@${esc(co.profiles.get(m.user_id).username)}` : 'asked by invite link'}</small></span>
-    <span class="co-acts"><button type="button" class="link" data-act="approve" data-u="${m.user_id}">Let in</button><button type="button" class="link subtle" data-act="decline" data-u="${m.user_id}">Decline</button></span></div>`).join('') : '';
+    <span class="co-acts"><button type="button" class="link" data-act="approve" data-u="${esc(m.user_id)}">Let in</button><button type="button" class="link subtle" data-act="decline" data-u="${esc(m.user_id)}">Decline</button></span></div>`).join('') : '';
   const people = co.members.filter(m => m.role !== 'pending').sort((a, b) => (a.user_id === uid ? -1 : b.user_id === uid ? 1 : coName(a.user_id).localeCompare(coName(b.user_id))));
   document.getElementById('co-members').innerHTML = `<p class="co-h">People · ${people.length}</p>` + people.map(m => {
     const p = co.profiles.get(m.user_id), sub = [p?.username && `@${p.username}`, teamOf(m)].filter(Boolean).map(esc).join(' · ');
-    const acts = admin && m.user_id !== uid ? `<span class="co-acts"><button type="button" class="link subtle" data-act="${m.role === 'admin' ? 'unadmin' : 'admin'}" data-u="${m.user_id}">${m.role === 'admin' ? 'Remove admin' : 'Make admin'}</button><button type="button" class="link subtle" data-act="remove" data-u="${m.user_id}">Remove</button></span>` : '';
+    const acts = admin && m.user_id !== uid ? `<span class="co-acts"><button type="button" class="link subtle" data-act="${m.role === 'admin' ? 'unadmin' : 'admin'}" data-u="${esc(m.user_id)}">${m.role === 'admin' ? 'Remove admin' : 'Make admin'}</button><button type="button" class="link subtle" data-act="remove" data-u="${esc(m.user_id)}">Remove</button></span>` : '';
     return `<div class="co-row">${faceHTML(m.user_id)}<span class="co-who"><span>${esc(coName(m.user_id))}${m.user_id === uid ? ' <small style="display:inline">(you)</small>' : ''}</span><small>${sub || '&nbsp;'}</small></span>${m.role === 'admin' ? '<span class="co-tag">Admin</span>' : ''}${acts}</div>`;
   }).join('');
   // teams
   document.getElementById('co-team-list').innerHTML = co.teams.map(t => {
     const ms = co.tm.filter(x => x.team_id === t.id), mine = ms.find(x => x.user_id === uid), manage = admin || mine?.role === 'admin';
     const outside = people.filter(m => !ms.some(x => x.user_id === m.user_id));
-    const head = coRenaming === t.id ? `<input data-rename="${t.id}" value="${esc(t.name)}" maxlength="40" aria-label="Team name"><button type="button" class="link" data-act="rename-save" data-t="${t.id}">Save</button>`
-      : `<b>${esc(t.name)}</b>${manage ? `<span class="co-acts"><button type="button" class="link subtle" data-act="rename" data-t="${t.id}">Rename</button><button type="button" class="link subtle" data-act="delteam" data-t="${t.id}">Delete</button></span>` : ''}`;
+    const head = coRenaming === t.id ? `<input data-rename="${esc(t.id)}" value="${esc(t.name)}" maxlength="40" aria-label="Team name"><button type="button" class="link" data-act="rename-save" data-t="${esc(t.id)}">Save</button>`
+      : `<b>${esc(t.name)}</b>${manage ? `<span class="co-acts"><button type="button" class="link subtle" data-act="rename" data-t="${esc(t.id)}">Rename</button><button type="button" class="link subtle" data-act="delteam" data-t="${esc(t.id)}">Delete</button></span>` : ''}`;
     return `<div class="co-team"><div class="co-team-head">${head}</div>
       ${ms.sort((a, b) => coName(a.user_id).localeCompare(coName(b.user_id))).map(x => `<div class="co-row">${faceHTML(x.user_id, 's')}<span class="co-who"><span>${esc(coName(x.user_id))}${x.user_id === uid ? ' <small style="display:inline">(you)</small>' : ''}</span></span>${x.role === 'admin' ? '<span class="co-tag">Team admin</span>' : ''}
-        <span class="co-acts">${manage && x.user_id !== uid ? `<button type="button" class="link subtle" data-act="${x.role === 'admin' ? 'tunadmin' : 'tadmin'}" data-t="${t.id}" data-u="${x.user_id}">${x.role === 'admin' ? 'Remove team admin' : 'Make team admin'}</button>` : ''}${manage || x.user_id === uid ? `<button type="button" class="link subtle" data-act="tremove" data-t="${t.id}" data-u="${x.user_id}">${x.user_id === uid ? 'Leave' : 'Remove'}</button>` : ''}</span></div>`).join('') || '<p class="co-empty">No one yet.</p>'}
-      ${manage && outside.length ? `<div class="co-team-add"><select data-add="${t.id}" aria-label="Add someone to ${esc(t.name)}"><option value="">+ Add someone…</option>${outside.map(m => `<option value="${m.user_id}">${esc(coName(m.user_id))}</option>`).join('')}</select></div>` : ''}</div>`;
+        <span class="co-acts">${manage && x.user_id !== uid ? `<button type="button" class="link subtle" data-act="${x.role === 'admin' ? 'tunadmin' : 'tadmin'}" data-t="${esc(t.id)}" data-u="${esc(x.user_id)}">${x.role === 'admin' ? 'Remove team admin' : 'Make team admin'}</button>` : ''}${manage || x.user_id === uid ? `<button type="button" class="link subtle" data-act="tremove" data-t="${esc(t.id)}" data-u="${esc(x.user_id)}">${x.user_id === uid ? 'Leave' : 'Remove'}</button>` : ''}</span></div>`).join('') || '<p class="co-empty">No one yet.</p>'}
+      ${manage && outside.length ? `<div class="co-team-add"><select data-add="${esc(t.id)}" aria-label="Add someone to ${esc(t.name)}"><option value="">+ Add someone…</option>${outside.map(m => `<option value="${esc(m.user_id)}">${esc(coName(m.user_id))}</option>`).join('')}</select></div>` : ''}</div>`;
   }).join('') || '<p class="co-empty">No teams yet. Add one above: anyone can, and becomes its admin.</p>';
   // admin settings
   document.getElementById('co-admin').hidden = !admin;
@@ -10086,9 +10124,29 @@ document.getElementById('co-admin').addEventListener('submit', e => {
   if (!name) return coSay('Type the company’s name.', true);
   coDo('update_company', { name, use_domain: !document.getElementById('co-dom-row').hidden && document.getElementById('co-dom').checked }, 'Saved.');
 });
+// what becomes of the shared campaigns when somebody leaves the company (the account decides the same way, see pass_on_shared):
+// each goes to the team's admin who has been there longest, else to anybody in the team, else to a company admin
+function heirOf(c, gone) {
+  const rank = m => { const t = co.tm.find(x => x.team_id === c.shared.team && x.user_id === m.user_id); return [t ? (t.role === 'admin' ? 0 : 1) : m.role === 'admin' ? 2 : 3, Date.parse((t || m).created_at) || 0, m.user_id]; };
+  const all = co.members.filter(m => m.role !== 'pending' && m.user_id !== gone).map(rank);
+  return all.sort((a, b) => a[0] - b[0] || a[1] - b[1] || (a[2] < b[2] ? -1 : 1))[0]?.[2];
+}
+function whatPasses(gone) {
+  const me = gone === user.id, shared = campaigns.filter(c => c.shared), theirs = shared.filter(c => c.shared.owner === gone), to = new Map();
+  for (const c of theirs) { const id = heirOf(c, gone); to.set(id, [...(to.get(id) || []), c]); }
+  const and = l => (l.length > 1 ? `${l.slice(0, -1).join(', ')} and ${l.at(-1)}` : l[0]), name = id => (id === user.id ? 'you' : coName(id));
+  const out = [...to].map(([id, cs]) => `${theirs.length <= 3 ? and(cs.map(c => `“${c.name}”`)) : plural(cs.length, 'shared campaign')} ${cs.length > 1 ? 'go' : 'goes'} to ${name(id)}.`);
+  if (to.size > 3) out.splice(0, out.length, `${plural(theirs.length, 'shared campaign')} go to colleagues in their teams.`);
+  if (me && shared.length) out.push('You won’t see shared campaigns any more.');
+  // (campaigns of teams I'm not in are not on this page)
+  if (!me && co.tm.some(x => x.user_id === gone && !co.tm.some(y => y.team_id === x.team_id && y.user_id === user.id))) out.push('Anything they shared in teams you’re not in goes to someone there.');
+  const n = shared.reduce((k, c) => k + c.tasks.filter(t => !t.done && !t.archived && t.who === gone).length, 0);
+  if (n) out.push(`${me ? 'Your' : 'Their'} ${n === 1 ? 'open task there' : `${n} open tasks there`} will have no one.`);
+  return out.length ? ` ${out.join(' ')}` : '';
+}
 document.getElementById('co-leave').addEventListener('click', async () => {
   const alone = co.members.filter(m => m.role !== 'pending').length === 1;
-  if (await ask({ title: `Leave ${co.company.name}?`, text: alone ? 'You’re the last one in it, so the company and its teams are deleted.' : 'You’ll need a new invite to come back. Your own planner stays as it is.', ok: 'Leave' })) coDo('leave_company', {});
+  if (await ask({ title: `Leave ${co.company.name}?`, text: alone ? 'You’re the last one in it, so the company and its teams are deleted.' : `You’ll need a new invite to come back. Your own planner stays as it is.${whatPasses(user.id)}`, ok: 'Leave' })) coDo('leave_company', {});
 });
 document.getElementById('co-team-new').addEventListener('submit', async e => {
   e.preventDefault();
@@ -10102,7 +10160,7 @@ coDlg.addEventListener('change', e => {
 });
 coDlg.addEventListener('keydown', e => {
   const inp = e.target.closest('[data-rename]');
-  if (inp && e.key === 'Enter') { e.preventDefault(); coDlg.querySelector(`[data-act="rename-save"][data-t="${inp.dataset.rename}"]`).click(); }
+  if (inp && e.key === 'Enter') { e.preventDefault(); coDlg.querySelector(`[data-act="rename-save"][data-t="${CSS.escape(inp.dataset.rename)}"]`).click(); }
   if (inp && e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); coRenaming = null; renderCompany(); }
 });
 coDlg.addEventListener('click', async e => {
@@ -10114,13 +10172,13 @@ coDlg.addEventListener('click', async e => {
     case 'decline': return coDo('remove_member', { who });
     case 'admin': return coDo('set_admin', { who, admin: true });
     case 'unadmin': return coDo('set_admin', { who, admin: false });
-    case 'remove': if (await ask({ title: `Remove ${name} from ${co.company.name}?`, text: 'They lose access to the company and its teams. Their own planner stays theirs.', ok: 'Remove' })) coDo('remove_member', { who }); return;
+    case 'remove': if (await ask({ title: `Remove ${name} from ${co.company.name}?`, text: `They lose access to the company and its teams. Their own planner stays theirs.${whatPasses(who)}`, ok: 'Remove' })) coDo('remove_member', { who }); return;
     case 'tadmin': return coDo('set_team_admin', { team, who, admin: true });
     case 'tunadmin': return coDo('set_team_admin', { team, who, admin: false });
     case 'tremove': return coDo('remove_from_team', { team, who });
-    case 'rename': coRenaming = team; renderCompany(); return coDlg.querySelector(`[data-rename="${team}"]`)?.select();
+    case 'rename': coRenaming = team; renderCompany(); return coDlg.querySelector(`[data-rename="${CSS.escape(team)}"]`)?.select();
     case 'rename-save': {
-      const v = coDlg.querySelector(`[data-rename="${team}"]`).value.trim();
+      const v = coDlg.querySelector(`[data-rename="${CSS.escape(team)}"]`).value.trim();
       if (!v) return;
       coRenaming = null;
       return coDo('rename_team', { team, name: v });
@@ -10668,7 +10726,7 @@ $sh('open').addEventListener('click', () => {
   renderShare();
   openDlg(shDlg);
 });
-const personRow = (id, small, me) => `<div class="co-row" data-key="${id}">${co ? faceHTML(id) : ''}<span class="co-who"><span>${esc(coName(id))}${me ? ' <small>(you)</small>' : ''}</span>${small ? `<small>${small}</small>` : ''}</span></div>`;
+const personRow = (id, small, me) => `<div class="co-row" data-key="${esc(id)}">${co ? faceHTML(id) : ''}<span class="co-who"><span>${esc(coName(id))}${me ? ' <small>(you)</small>' : ''}</span>${small ? `<small>${small}</small>` : ''}</span></div>`;
 function renderShare() {
   const c = campaigns.find(x => x.id === sh.cid);
   if (!c || !co) return shut(shDlg);
@@ -10681,7 +10739,7 @@ function renderShare() {
     : team ? 'Everyone in the team can edit it and add tasks. People who join the team later see it too.'
     : 'A campaign is shared with a team, and you’re not in one yet. Create a team, or ask a colleague to add you to theirs.';
   $sh('teams').hidden = !teams.length;
-  $sh('teams').innerHTML = teams.map(t => `<label class="chip"><input type="radio" name="sh-team" value="${t.id}"${t === team ? ' checked' : ''}><span>${esc(t.name)} · ${t.people.length} ${t.people.length === 1 ? 'person' : 'people'}</span></label>`).join('');
+  $sh('teams').innerHTML = teams.map(t => `<label class="chip"><input type="radio" name="sh-team" value="${esc(t.id)}"${t === team ? ' checked' : ''}><span>${esc(t.name)} · ${t.people.length} ${t.people.length === 1 ? 'person' : 'people'}</span></label>`).join('');
   // who has access: the owner first, then me, then by name
   const byName = (a, b) => coName(a).localeCompare(coName(b));
   const ids = on ? sharing.people(c) : team ? [uid, ...team.people.filter(x => x !== uid).sort(byName)] : [];
@@ -10758,7 +10816,7 @@ shDlg.addEventListener('close', () => { sh = null; });
 coDlg.addEventListener('close', () => { if (shDlg.open) renderShare(); });
 async function removeShared(c) {
   const del = document.getElementById('del'), id = c.id;
-  if (!await ask({ title: `Delete “${c.name}” for everyone?`, text: `It goes away for everyone in ${teamOf(c)}, with its tasks. A copy of it stays in your Trash.`, ok: 'Delete for everyone' })) return;
+  if (!await ask({ title: `Delete “${c.name}” for everyone?`, text: `It goes away for everyone in ${teamOf(c)}, with its tasks. ${c.shared.owner && c.shared.owner !== user.id ? `The only copy goes to your Trash, not to ${coName(c.shared.owner)}’s.` : 'A copy of it stays in your Trash.'}`, ok: 'Delete for everyone' })) return;
   del.disabled = true;
   try {
     await sharing.remove(campaigns.find(x => x.id === id));
@@ -10773,9 +10831,8 @@ function shareRefresh() {
   if (dlg.open) syncShareLine();
   if (shDlg.open && !sh.busy) renderShare();
   if (!campaigns.some(c => c.shared)) return;
-  if (tdrag || cdrag || tkDrag || calDrag) return setTimeout(shareRefresh, 500);
-  const f = document.activeElement;
-  if (f?.matches('#cboard .t-add')) f.addEventListener('blur', () => setTimeout(renderAll), { once: true }); else renderAll();
+  if (midDrag()) return setTimeout(shareRefresh, 500);
+  redrawSoon();
 }
 
 // ---------- before a market or a destination goes to colleagues: is it new, or one the company already has? ----------
@@ -10786,7 +10843,7 @@ function matchNames(list, ids, verb) {
   mt = { list, ids, ok: false };
   const words = [['seg', 'market'], ['dest', setup.destLabel.toLowerCase()]].map(([k, w]) => [list.filter(x => x.kind === k).length, w]).filter(x => x[0]).map(([n, w]) => plural(n, w));
   $mt('title').textContent = `One thing before you ${verb.toLowerCase()}`;
-  $mt('text').textContent = `${words.join(' and ')} ${list.length === 1 ? 'needs its' : 'need their'} place on the company list. Decide once, and everybody sees the same names.`;
+  $mt('text').textContent = `${words.join(' and ')} ${list.length === 1 ? 'needs its' : 'need their'} place on the company list. Decide once, so everybody’s lists fit together.`;
   const label = (kind, x) => (kind === 'seg' && x.code && x.code !== x.name ? `${x.name} (${x.code})` : x.name);
   const same = (kind, a, b) => label(kind, a).trim() === label(kind, b).trim();
   // a market goes by its code in the narrow field, unless two on the list share it
@@ -10794,7 +10851,7 @@ function matchNames(list, ids, verb) {
   $mt('list').innerHTML = list.map(({ kind, item, like }, i) => `<div class="co-row mt-row"><span class="mt-ic" aria-hidden="true">${esc((item.name || item.code || '?')[0].toUpperCase())}</span>
     <span class="co-who"><b>${esc(label(kind, item))}</b><small>${like ? same(kind, item, like) ? 'Already on the company list' : `Looks like “${esc(label(kind, like))}”, which is on the list` : `New for ${esc(co?.company?.name || 'the company')}`}</small></span>
     <select data-i="${i}" aria-label="${esc(`What to do with ${item.name}`)}"><option value="">Add to the list</option>${[...sharing.catalog(kind)].sort((a, b) => (b.id === like?.id) - (a.id === like?.id) || a.name.localeCompare(b.name))
-      .map(r => `<option value="${r.id}"${r.id === like?.id ? ' selected' : ''}>Use “${esc(short(kind, r))}”</option>`).join('')}</select></div>`).join('');
+      .map(r => `<option value="${esc(r.id)}"${r.id === like?.id ? ' selected' : ''}>Use “${esc(short(kind, r))}”</option>`).join('')}</select></div>`).join('');
   $mt('msg').textContent = '';
   $mt('go').textContent = verb;
   openDlg(mtDlg);
@@ -10868,22 +10925,215 @@ else {
 
 // another tab of the app saved: take its data, so this tab's next save doesn't wipe those changes out.
 // Open editors hold the old objects, so they're found again by id.
+// ---------- somebody else's change while I'm at it: in the open dialogs and the editor, and gliding in the lists ----------
+// An open form keeps what it showed at first (base). A change from elsewhere goes into every field I haven't touched; one
+// that both of us changed stays mine. The field with the cursor waits until I leave it.
+let tdBase = null, tdGone = null, dlgBase = null, lateFields = false; // tdGone: the open task was deleted meanwhile
+const TASK_FIELDS = { text: 'name', done: 'done', urgent: 'urgent', due: 'due', showSegs: 'segs-show', place: 'campaign', segments: 'segs', desc: 'desc', subtasks: 'subs', who: 'who' };
+function cursorIn(...els) {
+  const a = dp ? dp.f : wp ? wp.at() : document.activeElement;
+  return !!a && els.some(el => el.contains(a)) && !!(dp || wp || a.matches('input:not([type=checkbox], [type=radio]), select, [contenteditable="true"]'));
+}
+// a description the way it reads after somebody was in the field, so that merely looking is no change
+function tidyDesc(html) {
+  const el = document.createElement('div');
+  el.innerHTML = cleanRich(html);
+  rtLinkify(el);
+  rtNormalize(el);
+  return rtGet(el);
+}
+const boxesOf = (el, on = '') => [...el.querySelectorAll(`input${on}`)].map(i => i.value);
+// a task as its form shows it, and the same of the stored one
+const shownTask = $ => ({
+  text: $('name').value.trim(), done: $('done').checked, urgent: $('urgent').classList.contains('on'), due: $('due').value, showSegs: $('segs-show').checked,
+  segments: boxesOf($('segs'), ':checked'), desc: tidyDesc($('desc').innerHTML),
+  subtasks: [...$('subs').children].map(li => ({ id: li.dataset.sid, text: li.querySelector('.sub-text').value, done: li.querySelector('.t-check').checked })),
+});
+const tdFields = () => ({ ...shownTask($td), place: `${tdDraft.cid}|${tdDraft.sub}`, who: tdDraft.who || '' });
+const storedTask = (t, c) => ({
+  text: t.text.trim(), done: !!t.done, urgent: !!t.urgent, due: t.due || '', showSegs: !!t.showSegs,
+  segments: SEGMENTS.map(s => s.id).filter(s => c.segments.includes(s) && t.segments.includes(s)), desc: tidyDesc(descHTML(t)),
+  subtasks: t.subtasks.map(({ id, text, done }) => ({ id, text, done: !!done })), place: `${c.id}|${secOf(c, t)}`, who: t.who || '',
+});
+// base, mine and theirs together, field by field; `held` ones wait. Returns null when nobody else changed a thing
+function catchUp(was, mine, now, held) {
+  const next = { ...mine };
+  let any = false;
+  for (const k in now) {
+    if (same(now[k], was[k])) continue;
+    if (held(k)) { lateFields = true; continue; }
+    next[k] = merge3(was[k], mine[k], now[k]);
+    was[k] = structuredClone(now[k]);
+    any = true;
+  }
+  return any ? next : null;
+}
+const flashField = el => { if (el.offsetParent) el.animate([{ opacity: .25, offset: 0 }], MOTION.enter); };
+function putTask($, k, v) {
+  if (k === 'text') $('name').value = v;
+  else if (k === 'done') $('done').checked = v;
+  else if (k === 'urgent') $('urgent').classList.toggle('on', v);
+  else if (k === 'due') $('due').value = v;
+  else if (k === 'showSegs') $('segs-show').checked = v;
+}
+const marketsShown = ($, c) => same(boxesOf($('segs')), SEGMENTS.map(s => s.id).filter(s => c.segments.includes(s)));
+function refreshTask(all = false) {
+  const t = tdTask, mine = tdFields(), clean = taskSnap() === tdSnap, next = catchUp(tdBase, mine, storedTask(t, campaignOfTask(t)), k => !all && cursorIn($td(TASK_FIELDS[k])));
+  const d = tdDraft, fields = next || mine, moved = k => next && !same(next[k], mine[k]);
+  const [cid, sub] = moved('place') ? next.place.split('|') : [d.cid, d.sub];
+  tdDraft = { ...structuredClone(t), cid, sub, urgent: fields.urgent, segments: moved('segments') ? next.segments : d.segments, subtasks: moved('subtasks') ? next.subtasks : d.subtasks };
+  if (fields.who) tdDraft.who = fields.who; else delete tdDraft.who;
+  const c = listById(cid);
+  for (const k in fields) if (moved(k)) {
+    putTask($td, k, next[k]);
+    if (k === 'desc') tdDesc.show(cleanRich(next.desc));
+    if (k === 'subtasks') renderSubs();
+    if (k !== 'who' || c?.shared) flashField($td(TASK_FIELDS[k]));
+  }
+  if (!cursorIn($td('campaign'))) {
+    $td('campaign').innerHTML = campaignOptions(cid, sub);
+    if (!c) $td('campaign').selectedIndex = -1; // (the one it was going to is gone)
+  }
+  if (c && (moved('segments') || !marketsShown($td, c))) renderTdSegs();
+  if (c) fillWho('td', tdDraft, c, moved('place'));
+  syncTdArchive();
+  if (clean) tdSnap = taskSnap();
+}
+// the Tasks editor writes every change at once, so there is nothing to merge: what it shows just follows the task
+function refreshEditor() {
+  const t = edTask, c = campaignOfTask(t), now = storedTask(t, c), shown = shownTask($ed), held = k => cursorIn($ed(TASK_FIELDS[k]));
+  for (const k in shown) {
+    if (k === 'segments' ? same(now[k], shown[k]) && marketsShown($ed, c) : same(now[k], shown[k])) continue;
+    if (held(k)) { lateFields = true; continue; }
+    putTask($ed, k, now[k]);
+    if (k === 'desc') edDesc.show(descHTML(t));
+    if (k === 'segments') renderEdSegs(t, c);
+    if (k === 'subtasks') renderEdSubs();
+    flashField($ed(TASK_FIELDS[k]));
+  }
+  edSeen = tidyDesc($ed('desc').innerHTML);
+  if (!held('place')) $ed('campaign').innerHTML = campaignOptions(c.id, secOf(c, t));
+  if (!held('who')) fillWho('ed', t, c, true);
+  edMeta(t);
+}
+// the same for a campaign: what the dialog shows, and what is stored, in the dialog's terms
+const dlgFields = () => ({
+  name: form.name.value.trim(), segments: checkedSegs(), destinations: boxesOf(form, '[name=dest]:checked'), start: form.start.value, end: form.end.value,
+  color: form.querySelector('[name=color]:checked')?.value || COLORS[0], overrides: mainEd.overrides(),
+  leadgen: lgOn.checked ? { segments: lgSegs(), start: lgStart.value, end: lgEnd.value, overrides: lgEd.overrides() } : null,
+  subs: subDrafts.map(s => ({ id: s.id, name: s.name.trim(), segments: checkedSegs().filter(x => !s.excluded.has(x)), start: s.start, end: s.end, overrides: s.ed.overrides() })),
+});
+function storedCampaign(c) {
+  const segs = SEGMENTS.map(s => s.id).filter(s => c.segments.includes(s));
+  const part = x => {
+    const on = segs.filter(s => x.segments.includes(s)), own = s => { const o = x.overrides?.[s]; return o && (o.start !== x.start || o.end !== x.end); };
+    return { segments: on, start: x.start, end: x.end, overrides: Object.fromEntries((on.length > 1 ? on.filter(own) : []).map(s => [s, { start: x.overrides[s].start, end: x.overrides[s].end }])) };
+  };
+  return { name: c.name.trim(), destinations: DESTS.map(d => d.id).filter(d => c.destinations.includes(d)), color: c.color, ...part(c),
+    leadgen: c.leadgen ? part(c.leadgen) : null, subs: c.subs.map(s => ({ id: s.id, name: s.name.trim(), ...part(s) })) };
+}
+function refreshCampaign(all = false) {
+  const c = campaigns.find(x => x.id === editingId), mine = dlgFields(), clean = campaignSnap() === dlgSnap;
+  // the parts under the market list are drawn from each other: with the cursor in one of them they all wait
+  const inParts = !all && cursorIn(subList, mainEd.list, lgBody), inDates = !all && cursorIn(form.start, form.end);
+  const held = k => !all && (k === 'name' ? cursorIn(form.name) : k === 'color' ? !cw.hidden : k === 'destinations' ? false : inParts || (inDates && ['start', 'end', 'overrides'].includes(k)));
+  const next = catchUp(dlgBase, mine, storedCampaign(c), held);
+  dlgShared = !!c.shared;
+  syncShareLine();
+  if (!next) return;
+  const moved = k => !same(next[k], mine[k]), tick = (name, ids) => form.querySelectorAll(`[name=${name}]`).forEach(i => { i.checked = ids.includes(i.value); });
+  for (const k of ['name', 'start', 'end']) if (moved(k)) { form[k].value = next[k]; flashField(form[k]); }
+  if (moved('segments')) { tick('seg', next.segments); flashField(document.getElementById('seg-chips')); }
+  if (moved('destinations')) { tick('dest', next.destinations); flashField(document.getElementById('dest-chips')); }
+  if (moved('color')) { renderSwatches(next.color); flashField(swatches); }
+  if (moved('overrides')) {
+    mainEd.draft = structuredClone(next.overrides);
+    if (Object.keys(next.overrides).length) mainEd.list.hidden = false;
+    flashField(mainEd.list);
+  }
+  const lg = next.leadgen;
+  if (moved('leadgen')) {
+    lgOn.checked = !!lg;
+    if (lg) {
+      lgStart.value = lg.start;
+      lgEnd.value = lg.end;
+      lgEd.draft = structuredClone(lg.overrides);
+      if (Object.keys(lg.overrides).length) lgEd.list.hidden = false;
+    }
+    flashField(lgBody);
+  }
+  if (lg) lgExcluded = new Set(next.segments.filter(s => !lg.segments.includes(s)));
+  if (['segments', 'start', 'end', 'overrides', 'leadgen'].some(moved)) { mainEd.render(); renderLeadgen(); }
+  if (moved('segments') || moved('subs')) {
+    subDrafts = next.subs.map(s => ({ id: s.id, name: s.name, start: s.start, end: s.end, excluded: new Set(next.segments.filter(x => !s.segments.includes(x))), ed: { draft: structuredClone(s.overrides) } }));
+    renderSubCampaigns();
+    if (moved('subs')) flashField(subList);
+  }
+  syncSelAll();
+  if (clean) dlgSnap = campaignSnap();
+}
+function refreshOpen() {
+  lateFields = false;
+  const id = tdTask?.id || tdGone, open = tdDlg.open && !tdDlg.finishClosing;
+  tdTask = (id && taskByTid(id)) || null;
+  if (!open) tdGone = null;
+  else if (tdTask) {
+    if (tdGone) { tdGone = null; $td('del').hidden = false; $td('err').textContent = ''; } // (it's back)
+    refreshTask();
+  } else if (id && !tdGone) {
+    tdGone = id;
+    tdDraft.id = uid();
+    $td('del').hidden = $td('archive').hidden = true;
+    $td('err').textContent = 'This task was deleted meanwhile. Save puts it back.';
+  }
+  if (dlg.open && !dlg.finishClosing && editingId) {
+    if (campaigns.some(c => c.id === editingId)) {
+      if (dlgGone) { dlgGone = false; err.textContent = ''; }
+      refreshCampaign();
+    } else {
+      dlgGone = true;
+      document.getElementById('del').hidden = true;
+      $sh('line').hidden = true;
+      err.textContent = dlgShared ? GONE_SHARED : 'This campaign was deleted meanwhile. Save puts it back, without its tasks.';
+    }
+  }
+  if (edTask) {
+    const t = taskByTid(edTask.id), name = edTask.text;
+    if (t) { edTask = t; refreshEditor(); return; }
+    closeEditor();
+    whenFree(() => ask({ title: 'This task is gone', text: `“${name}” was deleted, or you don’t have its campaign any more.`, ok: 'OK', danger: false }));
+  }
+}
+let dlgGone = false;
+const GONE_SHARED = 'This campaign was deleted, or is no longer shared with you.';
+// what waited for the cursor comes in when it leaves
+for (const el of [tdForm, form, tkEd]) el.addEventListener('focusout', () => { if (lateFields) afterPointer(() => setTimeout(() => { if (lateFields) refreshOpen(); })); });
+// The lists glide to a change from elsewhere, once however many came together. Under someone who is typing, or while a dialog
+// is on its way in or out, they are simply redrawn.
+let typedAt = -1e9, redrawAsked = false;
+addEventListener('input', () => { typedAt = performance.now(); }, true);
+function redrawSoon() {
+  if (redrawAsked) return;
+  redrawAsked = true;
+  queueMicrotask(() => {
+    redrawAsked = false;
+    // a board quick-add field would be rebuilt (and lose its text): redraw once it's left
+    const f = document.activeElement;
+    if (f?.matches('#cboard .t-add')) return f.addEventListener('blur', () => setTimeout(renderAll), { once: true });
+    const busy = performance.now() - typedAt < 1000 || [...document.querySelectorAll('dialog[open]')].some(d => d.getAnimations().some(a => a.playState === 'running'));
+    const glide = !busy && { campaigns: flipBoard, tasks: tkFlip, calendar: calFlip, timeline: morphTimeline }[currentView];
+    if (glide) glide(renderAll); else renderAll();
+  });
+}
+
 function syncFromOtherTab() {
-  if (tdrag || cdrag || tkDrag) return setTimeout(syncFromOtherTab, 500); // mid-drag: wait for the drop
+  if (midDrag()) return setTimeout(syncFromOtherTab, 500); // mid-drag: wait for the drop
   campaigns = load();
   general.tasks = loadGeneral();
   trash = loadTrash();
   colOrder = loadOrder();
-  if (tdTask) tdTask = taskByTid(tdTask.id) || null;
-  if (edTask) {
-    const t = taskByTid(edTask.id);
-    if (!t) closeEditor();
-    else { edTask = t; if (!tkEd.contains(document.activeElement)) fillEditor(); }
-  }
-  // a board quick-add field would be rebuilt (and lose its text): redraw once it's left
-  const typing = document.activeElement?.matches('#cboard .t-add');
-  if (typing) document.activeElement.addEventListener('blur', () => setTimeout(renderAll), { once: true });
-  else renderAll();
+  refreshOpen();
+  redrawSoon();
 }
 addEventListener('storage', e => {
   if (e.key === NOTES_STORE) {
@@ -12086,7 +12336,7 @@ CRAY.over('drawRoom', () => () => {
   // (only what has changed is put in anew: a picture put back in place may blink)
   if (!scene.firstChild) scene.innerHTML = Object.keys(now).map(s => `<span data-slot="${s}"></span>`).join('') + '<i class="mk-sw a mk-swa"></i><i class="mk-sw b mk-swb"></i><i class="mk-dark"></i><span class="mk-lamps"></span>';
   const set = (el, html) => { if (el.of !== html) { el.of = html; el.innerHTML = html; } };
-  for (const s in now) set(scene.querySelector(`[data-slot="${s}"]`), thing(s, now[s], 1));
+  for (const s in now) set(scene.querySelector(`[data-slot="${CSS.escape(s)}"]`), thing(s, now[s], 1));
   set(scene.querySelector('.mk-lamps'), Object.keys(now).map(s => pair(s, now[s][0] + '-lit', now[s][0], eff(s, ...now[s]), ' mk-lit')).join('') + moonlit(now.window[0]));
   petSky();
 });
