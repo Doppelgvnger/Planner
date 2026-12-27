@@ -9217,13 +9217,15 @@ let seenAt = ''; // the newest updated_at heard
 let sharedOn = false, sharedChannel = null, coSig = null; // the shared tables are there; the live connection to them; my company and teams, as last read
 let allFresh = false; // everything was just fetched: what isn't there is gone
 const cloudList = () => ({ campaigns: [...cloudRows.campaigns.values()], tasks: [...cloudRows.tasks.values()], docs: [...cloudRows.docs.values()] });
-const keep = (k, v) => { try { if (Object.keys(v).length) localStorage.setItem(k, JSON.stringify(v)); else localStorage.removeItem(k); } catch (e) {} };
+const keep = (k, v) => { try { if (Object.keys(v).length) localStorage.setItem(k, JSON.stringify(v)); else localStorage.removeItem(k); return true; } catch (e) { return false; } };
 const readBase = () => ({ ...readJSON(BASE_STORE), ...readUnsent().base }), baseOf = test => Object.fromEntries(Object.entries(base).filter(([k]) => test(k)));
 let base = readBase();
 const saveBase = () => { keep(BASE_STORE, baseOf(k => !isNewer(k))); saveUnsent(); };
 function saveUnsent() {
-  const dirty = cloud.dirty.filter(isNewer);
-  keep(UNSENT_STORE, dirty.length ? { owner: cloud.owner, dirty, base: baseOf(isNewer) } : {});
+  const dirty = cloud.dirty.filter(isNewer), own = { owner: cloud.owner, dirty };
+  if (!dirty.length) return keep(UNSENT_STORE, {});
+  // storage nearly full: the mark matters more than the base (without a mark the edit would never be sent)
+  keep(UNSENT_STORE, { ...own, base: baseOf(isNewer) }) || keep(UNSENT_STORE, { ...own, base: {} });
 }
 
 // every save of the planner's data (store) lands here
