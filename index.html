@@ -5309,7 +5309,36 @@ function caretIn(old, now, pos) {
   const most = Math.min(old.length, now.length);
   while (p < most && old[p] === now[p]) p++;
   while (e < most - p && old.at(-1 - e) === now.at(-1 - e)) e++;
-  return pos <= p ? pos : pos >= old.length - e ? now.length - (old.length - pos) : p;
+  if (pos <= p) return pos;
+  if (e && pos >= old.length - e) return now.length - (old.length - pos);
+  // changed on both sides of it: behind the same start of a line, if there is just one
+  const line = old.slice(old.lastIndexOf('\n', pos - 1) + 1, pos), at = line ? now.indexOf(line) : -1;
+  return at > -1 && now.indexOf(line, at + 1) < 0 ? at + line.length : pos === old.length ? now.length : p;
+}
+// the text of a field with its line breaks (a <br> or the start of a line is one character), and between a cursor's place in it and in the page
+const RT_LINE = /^(BR|DIV|P|LI|UL|OL)$/;
+function rtParts(el) {
+  const walk = document.createTreeWalker(el, NodeFilter.SHOW_TEXT | NodeFilter.SHOW_ELEMENT), out = [];
+  let text = '';
+  for (let n; (n = walk.nextNode());) if (n.nodeType === 3 || RT_LINE.test(n.tagName)) { out.push([n, text.length]); text += n.nodeType === 3 ? n.data : '\n'; }
+  return { text, parts: out };
+}
+function rtPlace(el, node, i) {
+  const { text, parts } = rtParts(el), at = document.createRange();
+  at.setStart(node, i);
+  if (node.nodeType === 3) { const p = parts.find(x => x[0] === node); if (p) return p[1] + i; }
+  const next = parts.find(([n]) => at.comparePoint(n.nodeType === 3 ? n : n.parentNode, n.nodeType === 3 ? 0 : [...n.parentNode.childNodes].indexOf(n)) >= 0);
+  return next ? next[1] : text.length;
+}
+function rtSpot(el, pos) {
+  let spot = null;
+  for (const [n, at] of rtParts(el).parts) {
+    if (n.nodeType === 3) { if (at <= pos && pos <= at + n.length) return [n, pos - at]; continue; }
+    const i = [...n.parentNode.childNodes].indexOf(n);
+    if (n.tagName === 'BR') { if (at === pos) spot ||= [n.parentNode, i]; else if (at + 1 === pos) spot ||= [n.parentNode, i + 1]; }
+    else if (at + 1 === pos) spot ||= [n, 0];
+  }
+  return spot || [el, pos ? el.childNodes.length : 0];
 }
 // set up a field: show(html) fills it; onChange(html) on every edit; it edits on click (links still open) and
 // folds its formatting bar in while editing
@@ -5337,7 +5366,13 @@ function richField(el, onChange, { fixedBar = false } = {}) {
   let saved = null;
   const keep = () => { const s = getSelection(); if (s.rangeCount && el.contains(s.anchorNode)) saved = s.getRangeAt(0).cloneRange(); };
   const restore = () => { if (!saved) return; const s = getSelection(); s.removeAllRanges(); s.addRange(saved); };
-  document.addEventListener('selectionchange', () => { if (el.isContentEditable) { keep(); syncButtons(); } });
+  document.addEventListener('selectionchange', () => { if (el.isContentEditable) { hold(); keep(); syncButtons(); } });
+  // Firefox: an undo that reaches back past put() (the text it knew is gone) leaves the field without a cursor, and what is typed goes nowhere
+  const hold = () => {
+    const s = getSelection();
+    if (document.activeElement !== el || (s.anchorNode && s.anchorNode.isConnected)) return;
+    if (saved && el.contains(saved.startContainer)) restore(); else { s.selectAllChildren(el); s.collapseToEnd(); }
+  };
   const syncButtons = () => bar.querySelectorAll('[data-cmd]').forEach(b => {
     try { b.classList.toggle('on', b.dataset.cmd !== 'clear' && document.queryCommandState(b.dataset.cmd)); } catch (e) {}
   });
@@ -5467,6 +5502,7 @@ function richField(el, onChange, { fixedBar = false } = {}) {
     document.execCommand('insertText', false, e.clipboardData.getData('text/plain'));
   });
   el.addEventListener('keydown', e => {
+    hold();
     if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); el.blur(); } // leaves the field, not the dialog
     if ((e.metaKey || e.ctrlKey) && e.shiftKey && e.key.toLowerCase() === 'x') { e.preventDefault(); document.execCommand('strikeThrough'); changed(); }
   });
@@ -5488,16 +5524,11 @@ function richField(el, onChange, { fixedBar = false } = {}) {
     // new text while somebody is in the field: the cursor stays where it was in the words
     put(html) {
       if (!el.isContentEditable || !el.contains(document.activeElement)) return this.show(html);
-      const s = getSelection(), old = el.textContent, r = s.rangeCount && el.contains(s.anchorNode) ? s.getRangeAt(0) : null;
-      const at = r && [[r.startContainer, r.startOffset], [r.endContainer, r.endOffset]].map(([n, i]) => { const x = document.createRange(); x.setStart(el, 0); x.setEnd(n, i); return x.toString().length; });
+      const s = getSelection(), old = rtParts(el).text, r = s.rangeCount && el.contains(s.anchorNode) ? s.getRangeAt(0) : null;
+      const at = r && [[r.startContainer, r.startOffset], [r.endContainer, r.endOffset]].map(([n, i]) => rtPlace(el, n, i));
       el.innerHTML = html;
       if (!at) return;
-      const spot = pos => {
-        const walk = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
-        let left = caretIn(old, el.textContent, pos), last = null;
-        for (let n; (n = walk.nextNode()); left -= n.length) { if (left <= n.length) return [n, left]; last = n; }
-        return last ? [last, last.length] : [el, 0];
-      };
+      const now = rtParts(el).text, spot = pos => rtSpot(el, caretIn(old, now, pos));
       s.setBaseAndExtent(...spot(at[0]), ...spot(at[1]));
     },
     show(html) {
@@ -5822,12 +5853,12 @@ function flipBoard(update, target = () => null, source = null, { tasks = 'move' 
     el.animate([{ opacity: 0, transform: 'scale(.97)' }], { ...MOTION.leave, fill: 'forwards' }).finished.then(() => el.remove());
   }
   // a task that is gone (deleted, archived) fades out where it was; one whose whole column left went with it
-  const view = cboard.getBoundingClientRect();
+  const view = cboard.getBoundingClientRect(), bar = document.querySelector('.topbar').getBoundingClientRect().bottom;
   for (const [k, { el, r }] of before) {
     if (k[0] !== 't' || seen.has(k) || el.isConnected || el === source || el.leftAlready || !r.height) continue;
-    const t = taskByTid(k.slice(1)), left = Math.max(0, view.left - r.left), right = Math.max(0, r.right - view.right);
-    if ((t && !t.archived) || left + right >= r.width || !seen.has(`c${el.closest('.ccol')?.dataset.id}`)) continue;
-    Object.assign(el.style, { position: 'fixed', left: `${r.left}px`, top: `${r.top}px`, width: `${r.width}px`, height: `${r.height}px`, margin: '0', zIndex: '40', pointerEvents: 'none', clipPath: left + right ? `inset(0 ${right}px 0 ${left}px)` : '' });
+    const t = taskByTid(k.slice(1)), left = Math.max(0, view.left - r.left), right = Math.max(0, r.right - view.right), top = Math.max(0, bar - r.top);
+    if ((t && !t.archived) || left + right >= r.width || top >= r.height || !seen.has(`c${el.closest('.ccol')?.dataset.id}`)) continue;
+    Object.assign(el.style, { position: 'fixed', left: `${r.left}px`, top: `${r.top}px`, width: `${r.width}px`, height: `${r.height}px`, margin: '0', zIndex: '40', pointerEvents: 'none', clipPath: left + right + top ? `inset(${top}px ${right}px 0 ${left}px)` : '' });
     document.body.appendChild(el);
     el.animate([{ opacity: getComputedStyle(el).opacity }, { opacity: 0 }], { ...MOTION.leave, fill: 'forwards' }).finished.then(() => el.remove());
   }
@@ -7249,7 +7280,7 @@ function openEditor(t) {
   if (was && edTask && edTask !== t && !reduceMotion) {
     for (const el of tkEd.children) el.animate([{ opacity: .25, offset: 0 }], { duration: 200, easing: 'ease-out' });
   }
-  if (edTask !== t) $ed('both').hidden = true;
+  if (edTask !== t) { $ed('both').hidden = true; edWrote = { seen: tidyDesc(descHTML(t)), old: [] }; }
   edTask = t;
   tkEd.hidden = false;
   fillEditor();
@@ -9261,8 +9292,32 @@ const saveBase = () => { keep(BASE_STORE, baseOf(k => !isNewer(k))); saveUnsent(
 function saveUnsent() {
   const dirty = cloud.dirty.filter(isNewer), own = { owner: cloud.owner, dirty };
   if (!dirty.length) return keep(UNSENT_STORE, {});
-  // storage nearly full: the mark matters more than the base (without a mark the edit would never be sent)
-  keep(UNSENT_STORE, { ...own, base: baseOf(isNewer) }) || keep(UNSENT_STORE, { ...own, base: {} });
+  // storage nearly full: of the shared campaigns only a short mark of every row, which still tells mine from theirs (see rowsWas);
+  // and the list of what is unsent matters more than any base (without it the edit would never be sent)
+  keep(UNSENT_STORE, { ...own, base: baseOf(isNewer) }) || keep(UNSENT_STORE, { ...own, base: { [SHARED_STORE]: rowMarks(base[SHARED_STORE]) } }) || keep(UNSENT_STORE, { ...own, base: {} });
+}
+// '#' and a mark for each campaign and task, instead of their text
+function rowMark(id, r) {
+  let h = 0x811c9dc5;
+  for (const x of sortedJSON(JSON.stringify([id, r.campaign_id, r.data]))) h = Math.imul(h ^ x.codePointAt(0), 0x1000193);
+  return (h >>> 0).toString(36);
+}
+function rowMarks(text) {
+  if (!text || text[0] === '#') return text;
+  const r = localRows(k => (k === SHARED_STORE ? text : null));
+  return `#${SHARED.flatMap(tbl => [...r[tbl]].map(([id, x]) => rowMark(id, x))).join(' ')}`;
+}
+// the rows this browser last agreed on with the account. From marks: a row that is still the same here, or in the account, is
+// the one it was; one that changed on both sides has no base, and mine counts
+function rowsWas(now, acc) {
+  const was = localRows(k => base[k]), text = base[SHARED_STORE];
+  if (text?.[0] !== '#') return was;
+  const marks = new Set(text.slice(1).split(' '));
+  for (const tbl of SHARED) for (const id of new Set([...now[tbl].keys(), ...acc?.[tbl].keys() || []])) {
+    const r = [now, acc].map(x => x?.[tbl].get(id)).find(x => x && marks.has(rowMark(id, x)));
+    if (r) was[tbl].set(id, r);
+  }
+  return was;
 }
 
 // every save of the planner's data (store) lands here
@@ -9540,7 +9595,7 @@ function takeIn() {
   if (cloud.dirty.some(k => LISTS.includes(k))) {
     for (const k of LISTS) if (!cloud.dirty.includes(k)) { base[k] = localStorage.getItem(k); cloud.dirty.push(k); } // (sent meanwhile by an older version of the page in another tab, which knows fewer lists)
     mine = localRows();
-    was = localRows(k => base[k]);
+    was = rowsWas(mine, acc);
   }
   for (const k of cloud.dirty) if (!LISTS.includes(k)) {
     const v = mergeText(base[k], localStorage.getItem(k), acc.docs.get(k)?.value);
@@ -10500,7 +10555,7 @@ function stampNew() {
 function newOwner(dirty) {
   if (readCloudMeta().owner !== user.id) {
     if (cloud.owner && cloud.dirty.includes(SHARED_STORE)) {
-      const now = localRows().shared_tasks, was = localRows(k => base[k]).shared_tasks;
+      const rows = localRows(), now = rows.shared_tasks, was = rowsWas(rows).shared_tasks;
       if ([...now].some(([id, t]) => !was.has(id) || !sameRow(was.get(id), t))) downloadJSON({ app: 'planner', version: 1, exportedAt: new Date().toISOString(), campaigns: loadShared() }, 'planner-shared-backup');
     }
     for (const k of [SHARED_STORE, SHARED_VIEW]) try { localStorage.removeItem(k); } catch (e) {}
@@ -11111,8 +11166,10 @@ function keepCursor(box, sel, id, draw) {
   keeping = false;
 }
 // both changed the same description: does mine leave out words of theirs?
-const wordsOf = html => noteText({ body: html }).replace(/\s+/g, ' ').trim();
-const losesWords = (mine, theirs) => mine !== theirs && !wordsOf(mine).includes(wordsOf(theirs));
+const wordsOf = html => noteText({ body: html.replace(/<(div|li|p)\b/gi, ' $&') }).replace(/\s+/g, ' ').trim();
+const inOrder = (list, all) => { let i = 0; for (const w of all) if (w === list[i]) i++; return i === list.length; };
+const holds = (html, part) => inOrder(wordsOf(part).split(' ').filter(Boolean), wordsOf(html).split(' '));
+const losesWords = (mine, theirs) => mine !== theirs && !holds(mine, theirs);
 function bothWrote(was, mine, theirs) {
   const [b, m, t] = [was, mine, theirs].map(x => x?.desc || '');
   if (m === t || b === m || b === t) return false;
@@ -11120,16 +11177,39 @@ function bothWrote(was, mine, theirs) {
   return B !== M && B !== T && losesWords(M, T);
 }
 const changedAt = id => +new Date(stamp(cloudRows.shared_tasks.get(id) || cloudRows.tasks.get(id)) || Date.now());
-// their version, as a task of its own in my Trash; one that only grew takes the place of the one before
+// a version that lost, as a task of its own in my Trash. While two are at it, what is lost within ten minutes gathers in one item
+// (`parts`, the newest on top; one that only grew takes the place of the one before)
 function trashTheirs({ sub, ...t }, c, at) {
-  if (trash.some(y => y.at === at && y.t?.id === t.id)) return;
-  const old = trash.findIndex(y => y.both && y.t.id === t.id && wordsOf(descHTML(t)).includes(wordsOf(descHTML(y.t))));
-  if (old > -1) trash.splice(old, 1);
-  trash.unshift({ type: 'task', both: true, t: ownTask(structuredClone(t)), cid: 'general', cname: c.name, color: c.color, at });
+  const html = descHTML(t), y = trash.find(y => y.both && y.t.id === t.id && Math.abs(at - y.at) < 6e5);
+  if (!y) return void trash.unshift({ type: 'task', both: true, parts: [html], t: ownTask(structuredClone(t)), cid: 'general', cname: c.name, color: c.color, at });
+  if (y.parts.some(p => holds(p, html))) return;
+  y.parts = [html, ...y.parts.filter(p => !holds(html, p))];
+  y.t = { ...ownTask(structuredClone(t)), desc: y.parts.map(p => `<div>${p}</div>`).join('<div><br></div>'), rich: true };
 }
-function sayBoth(el, id, saved) {
+// what I wrote in the editor since the task was opened: `seen` = the text as it last came in, `old` = my words from before that
+let edWrote = { seen: '', old: [] };
+function wroteNow(html) {
+  const [a, b] = [edWrote.seen, html].map(x => wordsOf(x).split(' ').filter(Boolean));
+  let p = 0, e = 0;
+  while (p < Math.min(a.length, b.length) && a[p] === b[p]) p++;
+  while (e < Math.min(a.length, b.length) - p && a.at(-1 - e) === b.at(-1 - e)) e++;
+  return [...edWrote.old, b.slice(p, b.length - e)].filter(w => w.length && inOrder(w, b));
+}
+// a new description comes into the editor over the one it shows: a colleague's without words of mine puts mine into my Trash
+function edReplaced(t, c, mine, now) {
+  const wrote = wroteNow(mine), all = wordsOf(now).split(' '), r = cloudRows.shared_tasks.get(t.id);
+  const lost = !!r && r.updated_by !== user?.id && wrote.some(w => !inOrder(w, all));
+  edWrote = { seen: now, old: lost ? [] : wrote.filter(w => inOrder(w, all)) };
+  if (!lost) return foldTo($ed('both'), false);
+  trashTheirs({ ...t, desc: mine, rich: true }, c, changedAt(t.id));
+  saveTrash();
+  sayBoth($ed('both'), t.id, true, true);
+}
+// mine: it's my version that lost
+function sayBoth(el, id, saved, mine) {
   const by = cloudRows.shared_tasks.get(id)?.updated_by, p = by && by !== user?.id && co?.profiles.get(by), name = p && (p.first_name || '').trim();
-  el.textContent = name ? `${name} changed this too. ${saved ? 'Their version is in your Trash.' : 'If you save, their version goes to your Trash.'}`
+  if (mine) el.textContent = `${name ? `${name} replaced this.` : 'It was replaced elsewhere.'} Your version is in your Trash.`;
+  else el.textContent = name ? `${name} changed this too. ${saved ? 'Their version is in your Trash.' : 'If you save, their version goes to your Trash.'}`
     : `It was also changed elsewhere. ${saved ? 'That version is in your Trash.' : 'If you save, that version goes to your Trash.'}`;
   foldTo(el, true);
 }
@@ -11178,7 +11258,10 @@ function putTask($, k, v) {
 const marketsShown = ($, c) => same(boxesOf($('segs')), SEGMENTS.map(s => s.id).filter(s => c.segments.includes(s)));
 function refreshTask(all = false) {
   const t = tdTask, mine = tdFields(), clean = taskSnap() === tdSnap, now = storedTask(t, campaignOfTask(t));
-  if (now.desc !== tdBase.desc && mine.desc !== tdBase.desc && losesWords(mine.desc, now.desc)) { tdBoth = true; if (!all) sayBoth($td('both'), t.id, false); }
+  if (now.desc !== tdBase.desc) {
+    tdBoth = mine.desc !== tdBase.desc && losesWords(mine.desc, now.desc);
+    if (!all) if (tdBoth) sayBoth($td('both'), t.id, false); else foldTo($td('both'), false);
+  }
   const next = catchUp(tdBase, mine, now, k => !all && (busyIn($td(TASK_FIELDS[k])) || (k === 'subtasks' && rowGone(document.activeElement, '#td-subs .sub-text', now.subtasks, inSub))));
   const d = tdDraft, fields = next || mine, moved = k => next && !same(next[k], mine[k]);
   const [cid, sub] = moved('place') ? next.place.split('|') : [d.cid, d.sub];
@@ -11208,7 +11291,7 @@ function refreshEditor() {
     if (k === 'segments' ? same(now[k], shown[k]) && marketsShown($ed, c) : same(now[k], shown[k])) continue;
     if (held(k)) { lateFields = true; continue; }
     putTask($ed, k, now[k]);
-    if (k === 'desc') edDesc.put(descHTML(t));
+    if (k === 'desc') { edReplaced(t, c, shown.desc, now.desc); edDesc.put(descHTML(t)); }
     if (k === 'segments') renderEdSegs(t, c);
     if (k === 'subtasks') keepCursor($ed('subs'), '.sub-text', inSub, renderEdSubs);
     flashField($ed(TASK_FIELDS[k]));
