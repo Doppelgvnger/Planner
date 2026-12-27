@@ -152,7 +152,8 @@ await db.exec(`insert into auth.users values ('${U.mia}', 'mia@glowco.com', now(
 const root = async (sql, params) => (await db.query(sql, params)).rows; // (the database's owner: sees everything)
 const J = JSON.stringify, one = r => r.rows?.[0], pick = r => Object.values(one(r) || {})[0];
 const save = async (who, camps = [], tasks = [], gone = []) => { const r = await as(who, `select public.save_shared($1, $2, $3) as r`, [J(camps), J(tasks), J(gone)]); return r.error ? r : one(r).r; };
-const share = (who, id, team, data = { id, name: id }, tasks = []) => as(who, `select public.share_campaign($1, $2, $3, $4)`, [id, team, J(data), J(tasks)]);
+const good = x => ({ name: 'x', color: 'sky', segments: [], destinations: [], start: '2026-01-01', end: '2026-02-01', overrides: {}, leadgen: null, subs: [], ...x });
+const share = (who, id, team, data = good({ id, name: id }), tasks = []) => as(who, `select public.share_campaign($1, $2, $3, $4)`, [id, team, J(data), J(tasks)]);
 const call = (who, fn, ...a) => as(who, `select public.${fn}(${a.map((_, i) => '$' + (i + 1)).join(', ')}) as r`, a);
 const sees = async who => (await as(who, `select id from public.shared_campaigns order by id`)).rows?.map(x => x.id).join();
 const task = async id => (await root(`select to_jsonb(t) as t from public.shared_tasks t where id = $1`, [id]))[0]?.t;
@@ -192,9 +193,9 @@ const us = one(r);
 check('a market goes to the catalog', us?.code === 'US' && us.company_id === glow && us.created_by === U.kat && us.color === '', r);
 r = await as('mia', `select * from public.add_catalog('seg', 'us', 'Other name', '', '')`);
 check('the same code in other letters gives the same row', one(r)?.id === us.id && one(r).name === 'United States', r);
-const seph = one(await as('mia', `select * from public.add_catalog('dest', '', 'Sephora', null, '#000')`));
-r = await as('kat', `select * from public.add_catalog('dest', null, ' sephora', null, '#fff')`);
-check('a destination is matched by its name', one(r)?.id === seph.id && seph.color === '#000', r);
+const seph = one(await as('mia', `select * from public.add_catalog('dest', '', 'Sephora', null, '#000000')`));
+r = await as('kat', `select * from public.add_catalog('dest', null, ' sephora', null, '#ffffff')`);
+check('a destination is matched by its name', one(r)?.id === seph.id && seph.color === '#000000', r);
 r = await as('kat', `select * from public.add_catalog('dest', 'US', 'US', null, null)`);
 check('a market and a destination may have the same name', one(r)?.id && one(r).id !== us.id, r);
 r = await as('zed', `select * from public.add_catalog('seg', 'US', 'United States', '', '')`);
@@ -230,19 +231,19 @@ r = await share('bob', 'x', T1);
 check('pending bob cannot share', /Join a company/.test(r.error), r);
 r = await share(null, 'x', T1);
 check('a visitor cannot share', /permission denied/.test(r.error), r);
-for (const [name, id, data, tasks] of [['General', 'general', {}, []], ['no id', null, {}, []], ['an empty id', '', {}, []], ['a long id', 'x'.repeat(101), {}, []], ['data that is a list', 'x', [], []],
-  ['data that is null', 'x', null, []], ['tasks that are an object', 'x', {}, {}], ['a task without id', 'x', {}, [{ data: {} }]], ['a task that is a number', 'x', {}, [5]], ['a task with text for data', 'x', {}, [{ id: 'q', data: 'a' }]],
-  ['a huge campaign', 'x', { a: 'x'.repeat(500001) }, []], ['2001 tasks', 'x', {}, Array.from({ length: 2001 }, (_, i) => ({ id: 'q' + i, data: {} }))]]) {
+for (const [name, id, data, tasks] of [['General', 'general', good(), []], ['no id', null, good(), []], ['an empty id', '', good(), []], ['a long id', 'x'.repeat(101), good(), []], ['an id with a tag', '<b>', good(), []], ['an id with a line end', 'x\n', good(), []], ['data that is a list', 'x', [], []],
+  ['data that is null', 'x', null, []], ['tasks that are an object', 'x', good(), {}], ['a task without id', 'x', good(), [{ data: {} }]], ['a task that is a number', 'x', good(), [5]], ['a task with text for data', 'x', good(), [{ id: 'q', data: 'a' }]],
+  ['a huge campaign', 'x', good({ a: 'x'.repeat(500001) }), []], ['2001 tasks', 'x', good(), Array.from({ length: 2001 }, (_, i) => ({ id: 'q' + i, data: {} }))]]) {
   r = await share('kat', id, T1, data, tasks);
   check(`refuses to share ${name}`, /can't be shared|too many tasks/.test(r.error), r);
 }
 check('and a refused one leaves nothing behind', (await root(`select 1 from public.shared_campaigns`)).length === 0 && (await root(`select 1 from public.shared_tasks`)).length === 0);
-r = await share('kat', 'c1', T1, { id: 'forged', name: 'Spring', tasks: [1], parked: true, compact: true, shared: { owner: U.zed }, cat: true, segments: [us.id] },
+r = await share('kat', 'c1', T1, good({ id: 'forged', name: 'Spring', tasks: [1], parked: true, compact: true, shared: { owner: U.zed }, cat: true, segments: [us.id] }),
   [{ id: 't1', pos: 4, data: { id: 'zz', text: 'one', who: U.mia, by: U.zed, at: 'x' }, created_by: U.zed }, { id: 't2', data: { text: 'two', who: U.leo } }]);
 check('katya shares her campaign', !r.error, r);
 let c = await camp('c1'), t = await task('t1');
 check('she is the owner, in her company', c.owner === U.kat && c.company_id === glow && c.team_id === T1 && c.updated_by === U.kat, c);
-check('its data has no tasks, personal bits or false id', J(Object.keys(c.data).sort()) === '["id","name","segments"]' && c.data.id === 'c1', c);
+check('its data has no tasks, personal bits or false id', J(Object.keys(c.data).sort()) === '["color","destinations","end","id","leadgen","name","overrides","segments","start","subs"]' && c.data.id === 'c1', c);
 check('tasks are hers, author not forged', t.created_by === U.kat && t.pos === 4 && J(Object.keys(t.data).sort()) === '["id","text","who"]' && t.data.id === 't1' && t.data.who === U.mia, t);
 t = await task('t2');
 check('someone outside the team is not assigned', t.data.who === null && t.pos === 1, t);
@@ -252,7 +253,7 @@ check('her own rows of it are gone, the rest stays', r.rows.map(x => x.id).join(
 check('mia\'s own campaign with the same id is untouched', (await root(`select data from public.campaigns where user_id = $1`, [U.mia]))[0]?.data.name === 'mia');
 r = await share('mia', 'c1', T1);
 check('an id already shared: a clear error', /already shared/.test(r.error), r);
-r = await share('mia', 'cm', T1, {}, [{ id: 't1', data: { text: 'twin' } }, { id: 'm1', data: {} }, { id: 'm1', data: {} }]);
+r = await share('mia', 'cm', T1, good(), [{ id: 't1', data: { text: 'twin' } }, { id: 'm1', data: {} }, { id: 'm1', data: {} }]);
 r = await root(`select id, data from public.shared_tasks where campaign_id = 'cm'`);
 check('a task id taken elsewhere gets a new one', r.length === 3 && r.every(x => x.id === x.data.id) && (await task('t1')).campaign_id === 'c1', r);
 
@@ -266,7 +267,7 @@ check('can_see_shared: yes for mia, no for nothing', pick(await call('mia', 'can
 
 // saving
 c = await camp('c1'); t = await task('t1');
-r = await save('mia', [{ id: 'c1', at: c.updated_at, data: { name: 'Spring 2', owner: U.mia, parked: true }, owner: U.mia, team_id: T2, company_id: 'x' }],
+r = await save('mia', [{ id: 'c1', at: c.updated_at, data: good({ name: 'Spring 2', owner: U.mia, parked: true }), owner: U.mia, team_id: T2, company_id: 'x' }],
   [{ id: 't1', campaign_id: 'c1', pos: 7, at: t.updated_at, data: { text: 'one!', who: U.kat }, created_by: U.mia, created_at: '2001-01-01' }, { id: 'n1', campaign_id: 'c1', pos: 0, at: null, data: { text: 'new', who: 'nobody' }, created_by: U.kat }]);
 check('mia edits the campaign and a task, adds one', shape(r) === '[1,2,0,0,0,0,0]', r);
 let c2 = await camp('c1'), t2 = await task('t1');
@@ -278,12 +279,12 @@ const n1 = await task('n1');
 check('a new task is by whoever adds it, an unknown assignee is dropped', n1.created_by === U.mia && n1.data.who === null, n1);
 
 // two people saving the same row
-r = await save('kat', [{ id: 'c1', at: c.updated_at, data: { name: 'late' } }], [{ id: 't1', campaign_id: 'c1', at: t.updated_at, data: { text: 'late' } }, { id: 'n1', campaign_id: 'c1', at: null, data: { text: 'again' } }], [{ id: 'n1', at: t.updated_at }]);
+r = await save('kat', [{ id: 'c1', at: c.updated_at, data: good({ name: 'late' }) }], [{ id: 't1', campaign_id: 'c1', at: t.updated_at, data: { text: 'late' } }, { id: 'n1', campaign_id: 'c1', at: null, data: { text: 'again' } }], [{ id: 'n1', at: t.updated_at }]);
 check('an old version is not written and comes back as stale', shape(r) === '[0,0,0,1,2,1,0]' && r.stale.camps[0].data.name === 'Spring 2' && r.stale.tasks.some(x => x.data.text === 'one!'), r);
 check('nothing changed there', J(await camp('c1')) === J(c2) && J(await task('t1')) === J(t2) && J(await task('n1')) === J(n1));
-r = await save('kat', [{ id: 'c1', at: r.stale.camps[0].updated_at, data: { name: 'merged' } }]);
+r = await save('kat', [{ id: 'c1', at: r.stale.camps[0].updated_at, data: good({ name: 'merged' }) }]);
 check('with the new version it goes through', shape(r) === '[1,0,0,0,0,0,0]' && r.camps[0].data.name === 'merged', r);
-r = await save('kat', [{ id: 'c1', at: null, data: {} }, { id: 'c1', at: 'rubbish', data: {} }, { id: 'c1', at: { a: 1 }, data: {} }, { id: 'c1', data: {} }], [], [{ id: 'n1', at: null }, { id: 'n1' }, { id: 'n1', at: 'rubbish' }]);
+r = await save('kat', [null, 'rubbish', { a: 1 }, undefined].map(at => ({ id: 'c1', at, data: good() })), [], [{ id: 'n1', at: null }, { id: 'n1' }, { id: 'n1', at: 'rubbish' }]);
 check('no version or a senseless one never writes or deletes', shape(r) === '[0,0,0,4,0,3,0]', r);
 r = await save('kat', [], [{ id: 't1', campaign_id: 'c1', at: t2.updated_at.replace('+00:00', 'Z'), data: { text: 'z', who: U.kat } }, { id: 't1', campaign_id: 'c1', at: t2.updated_at, data: { text: 'twice' } }]);
 check('the same task twice in one call: the second is stale', shape(r) === '[0,1,0,0,1,0,0]' && r.tasks[0].data.text === 'z', r);
@@ -304,9 +305,9 @@ check('added and deleted in one call: the task stays', shape(r) === '[0,1,0,0,0,
 
 // what I may not touch
 await call('leo', 'add_to_team', T2, U.mia);
-await share('leo', 'c2', T2, { name: 'Finance' }, [{ id: 'f1', data: { text: 'secret', who: U.leo } }]);
+await share('leo', 'c2', T2, good({ name: 'Finance' }), [{ id: 'f1', data: { text: 'secret', who: U.leo } }]);
 const f1 = await task('f1'), fc = await camp('c2');
-r = await save('kat', [{ id: 'c2', at: fc.updated_at, data: {} }, { id: 'nope', at: null, data: {} }],
+r = await save('kat', [{ id: 'c2', at: fc.updated_at, data: good() }, { id: 'nope', at: null, data: good() }],
   [{ id: 'f1', campaign_id: 'c1', at: f1.updated_at, data: {} }, { id: 'a1', campaign_id: 'c2', at: null, data: {} }, { id: 'a2', campaign_id: 'nope', at: null, data: {} }, { id: 'a3', campaign_id: null, at: null, data: {} },
     { id: 't1', campaign_id: 'c2', at: (await task('t1')).updated_at, data: {} }, { id: 'a4', campaign_id: 'c1', at: null, data: { text: 'fine' } }], [{ id: 'f1', at: f1.updated_at }]);
 check('a hidden campaign and one that does not exist look the same, the rest goes on', shape(r) === '[0,1,1,0,0,0,7]' && r.denied.sort().join() === 'a1,a2,a3,c2,f1,nope,t1' && r.gone[0] === 'f1', r);
@@ -314,7 +315,7 @@ check('nothing of the hidden one is told', !J(r).includes('secret') && !J(r).inc
 check('and nothing of it changed', J(await task('f1')) === J(f1) && J(await camp('c2')) === J(fc));
 for (const k of ['anna', 'bob', 'zed', 'gm']) {
   c = await camp('c1'); t = await task('t1');
-  r = await save(k, [{ id: 'c1', at: c.updated_at, data: { name: 'hacked' } }], [{ id: 't1', campaign_id: 'c1', at: t.updated_at, data: {} }, { id: 'h1', campaign_id: 'c1', at: null, data: {} }], [{ id: 't1', at: t.updated_at }]);
+  r = await save(k, [{ id: 'c1', at: c.updated_at, data: good({ name: 'hacked' }) }], [{ id: 't1', campaign_id: 'c1', at: t.updated_at, data: {} }, { id: 'h1', campaign_id: 'c1', at: null, data: {} }], [{ id: 't1', at: t.updated_at }]);
   check(`${k} can change nothing`, shape(r) === '[0,0,1,0,0,0,3]' && J(await camp('c1')) === J(c) && J(await task('t1')) === J(t) && !(await task('h1')), r);
   for (const [fn, ...a] of [['unshare_campaign', 'c1'], ['delete_shared', 'c1'], ['hand_over', 'c1', U.mia]]) {
     r = await call(k, fn, ...a); const no = await call(k, fn, 'nope', ...a.slice(1));
@@ -333,7 +334,7 @@ for (const [name, ...a] of [['an object for a list', {}, [], []], ['text for a l
 r = await as('kat', `select public.save_shared(null, 'null', null) as r`);
 check('nothing to save is fine', shape(one(r)?.r || {}) === '[0,0,0,0,0,0,0]', r);
 c = await camp('c1');
-r = await save('kat', [{ id: 'c1', at: c.updated_at, data: [] }, { id: 'c1', at: c.updated_at }, { id: 'c1', at: c.updated_at, data: { a: 'x'.repeat(500001) } }], [{ id: '', campaign_id: 'c1', data: {} }, { id: 'x'.repeat(101), campaign_id: 'c1', data: {} }, { id: 'o1', campaign_id: 'c1', data: 'text' }, { id: 'o2', campaign_id: { a: 1 }, data: {} }]);
+r = await save('kat', [{ id: 'c1', at: c.updated_at, data: [] }, { id: 'c1', at: c.updated_at }, { id: 'c1', at: c.updated_at, data: good({ a: 'x'.repeat(500001) }) }], [{ id: '', campaign_id: 'c1', data: {} }, { id: 'x'.repeat(101), campaign_id: 'c1', data: {} }, { id: 'o1', campaign_id: 'c1', data: 'text' }, { id: 'o2', campaign_id: { a: 1 }, data: {} }]);
 check('data that is no object, too big, ids too long or empty: denied', shape(r) === '[0,0,0,0,0,0,7]', r);
 r = await save('kat', [], [{ id: 'p1', campaign_id: 'c1', pos: 1e300, data: {} }, { id: 'p2', campaign_id: 'c1', pos: 'x', data: {} }, { id: 'p3', campaign_id: 'c1', pos: 1.6, data: { who: { a: 1 } } }]);
 check('odd places in the list do no harm', r.tasks?.map(x => x.pos).join() === '2147483647,0,2' && r.tasks[2].data.who === null, r);
@@ -405,21 +406,93 @@ check('the admin got nothing', (await root(`select 1 from public.campaigns where
 r = await call('mia', 'unshare_campaign', 'cm');
 r = await as('mia', `select id, data from public.campaigns order by id`);
 check('an owner stops sharing: same id again', r.rows.map(x => x.id).join() === 'c1,cm' && r.rows[1].data.cat === true, r);
-await share('kat', 'nob', T1, {}, [{ id: 'nob1', data: {} }]);
+await share('kat', 'nob', T1, good(), [{ id: 'nob1', data: {} }]);
 await root(`update public.shared_campaigns set owner = null where id = 'nob'`);
 r = await call('mia', 'unshare_campaign', 'nob');
 check('without an owner, someone in the team still cannot', /Only its owner/.test(r.error), r);
 r = await call('anna', 'unshare_campaign', 'nob');
 check('an admin takes it', !r.error && (await root(`select 1 from public.campaigns where user_id = $1 and id = 'nob'`, [U.anna])).length === 1, r);
-await share('kat', 'del', T1, {}, [{ id: 'del1', data: {} }]);
+await share('kat', 'del', T1, good(), [{ id: 'del1', data: {} }]);
 r = await call('kat', 'delete_shared', 'del');
 check('the owner deletes one, with its tasks', !r.error && !(await camp('del')) && !(await task('del1')), r);
+
+// what a row may hold: it is drawn on other people's pages
+const BAD = '"><img src=x onerror=alert(1)>', uuid = crypto.randomUUID(), D = '2026-03-04';
+const badCamps = { 'no name': { name: undefined }, 'a name that is a number': { name: 5 }, 'colour with a style': { color: 'red;background:url(x)' }, 'colour with markup': { color: '#e4572e' + BAD }, 'colour null': { color: null }, 'short hex': { color: '#fff' },
+  'segments null': { segments: null }, 'segments missing': { segments: undefined }, 'segments text': { segments: 'us' }, 'a market with markup': { segments: [BAD] }, 'a market that is a number': { segments: [5] }, 'a market null': { segments: [null] },
+  'destinations null': { destinations: null }, 'a destination with markup': { destinations: [BAD] }, 'start missing': { start: undefined }, 'start a number': { start: 5 }, 'end with markup': { end: D + BAD }, 'end with a line end': { end: D + '\n' },
+  'overrides a list': { overrides: [] }, 'an override key with markup': { overrides: { [BAD]: { start: D, end: D } } }, 'an override null': { overrides: { us: null } }, 'an override without end': { overrides: { us: { start: D } } }, 'an override with markup': { overrides: { us: { start: D, end: BAD } } },
+  'leadgen true': { leadgen: true }, 'leadgen without segments': { leadgen: { start: D, end: D } }, 'leadgen with a bad date': { leadgen: { segments: [], start: D, end: 'x' } }, 'leadgen with bad overrides': { leadgen: { segments: [], start: D, end: D, overrides: { us: 5 } } },
+  'subs null': { subs: null }, 'subs an object': { subs: {} }, 'a sub null': { subs: [null] }, 'a sub id with markup': { subs: [{ id: BAD, name: 's', segments: [], start: D, end: D }] }, 'a sub without segments': { subs: [{ id: 's', name: 's', start: D, end: D }] }, 'a sub named 5': { subs: [{ id: 's', name: 5, segments: [], start: D, end: D }] } };
+const badTasks = { 'text 5': { text: 5 }, 'text null': { text: null }, 'desc a list': { desc: [] }, 'due 5': { due: 5 }, 'due with markup': { due: D + BAD }, 'segments null': { segments: null }, 'a segment with markup': { segments: [BAD] }, 'subtasks null': { subtasks: null }, 'subtasks an object': { subtasks: {} },
+  'a subtask null': { subtasks: [null] }, 'a subtask id with markup': { subtasks: [{ id: BAD, text: 'x' }] }, 'a subtask without text': { subtasks: [{ id: 's' }] }, 'a subtask text 5': { subtasks: [{ id: 's', text: 5 }] }, 'sub with markup': { sub: BAD }, 'sub 5': { sub: 5 },
+  'done text': { done: 'yes' }, 'urgent an object': { urgent: {} }, 'createdAt text': { createdAt: BAD }, 'doneAt a list': { doneAt: [] }, 'doneBy with markup': { doneBy: BAD } };
+await share('kat', 'fit', T1, undefined, [{ id: 'fit1', data: { text: 'a' } }]);
+c = await camp('fit'); t = await task('fit1');
+for (const [name, x] of Object.entries(badCamps)) {
+  r = await share('kat', 'badc', T1, good(x)); const s = await save('kat', [{ id: 'fit', at: c.updated_at, data: good(x) }]);
+  check(`campaign refused: ${name}`, /can't be shared/.test(r.error) && shape(s) === '[0,0,0,0,0,0,1]', [r, s]);
+}
+for (const [name, x] of Object.entries(badTasks)) {
+  r = await share('kat', 'badc', T1, good(), [{ id: 'badt', data: x }]); const s = await save('kat', [], [{ id: 'fit1', campaign_id: 'fit', at: t.updated_at, data: x }, { id: 'badt', campaign_id: 'fit', at: null, data: x }]);
+  check(`task refused: ${name}`, /can't be shared/.test(r.error) && shape(s) === '[0,0,0,0,0,0,2]', [r, s]);
+}
+r = await save('kat', [], [{ id: BAD, campaign_id: 'fit', at: null, data: {} }, { id: 'a b', campaign_id: 'fit', at: null, data: {} }]);
+check('a task id with markup or a space is refused', shape(r) === '[0,0,0,0,0,0,2]', r);
+check('none of it got in', J(await camp('fit')) === J(c) && J(await task('fit1')) === J(t) && !(await camp('badc')) && !(await task('badt')));
+// everything an honest page makes
+const honest = good({ name: 'Mother\'s Day <3 & "more"', color: '#E4572e', segments: ['ca-en', 'market-x7', 'm-3f-9a', us.id], destinations: ['dtc', 'mfx2k1abcdef', seph.id], leadgen: { segments: ['us'], start: D, end: D, overrides: { us: { start: D, end: D } } },
+  overrides: { 'ca-en': { start: D, end: '12026-01-01' } }, subs: [{ id: 'mfx2k1abcdeg', name: 'Ünï & co', segments: [], start: D, end: D, overrides: {}, parked: 1, compact: true }], newer: { any: ['thing'] } });
+const honestTask = { id: uuid + '-own-own', text: '<b> & "q" 你好', desc: '<b>x</b>', rich: true, done: true, doneAt: 1790000000000, doneBy: U.kat, urgent: false, archived: true, due: '', segments: ['ca-en'], showSegs: true, sub: 'mfx2k1abcdeg', subtasks: [{ id: 'mfx2k1abcdeh', text: '', done: false }], createdAt: 1790000000000, example: true, who: null, newer: 1 };
+r = await share('kat', 'mfx2k1abcdei', T1, honest, [{ id: honestTask.id, pos: 1024, data: honestTask }, { id: 'old', data: { text: 'from long ago', sub: '', due: null, desc: null } }]);
+check('an honest campaign with everything in it is shared', !r.error, r);
+const { newer, ...kept } = (await camp('mfx2k1abcdei')).data;
+check('word for word, with fields only newer pages know', J(newer) === J(honest.newer) && kept.name === honest.name && J(kept.subs[0].name) === J(honest.subs[0].name) && (await task(honestTask.id)).data.text === honestTask.text, kept);
+for (const color of ['lavender', 'sky', 'mint', 'peach', 'rose', 'butter', '#0c8a80']) {
+  r = await save('kat', [{ id: 'mfx2k1abcdei', at: (await camp('mfx2k1abcdei')).updated_at, data: { ...honest, color } }]);
+  check(`colour ${color} is fine`, r.camps?.length === 1, r);
+}
+await call('kat', 'delete_shared', 'fit'); await call('kat', 'delete_shared', 'mfx2k1abcdei');
+r = one(await as('kat', `select * from public.add_catalog('seg', $1, $2, $3, '')`, ['<B>"&\n1', 'A & <b>', '🏴\u{e0067}\u{e0062}\u{e007f}<img>\t']));
+check('a catalog code and flag lose < > " & and control characters, the name stays', r?.code === 'B1' && r.flag === '🏴\u{e0067}\u{e0062}\u{e007f}img' && r.name === 'A & <b>', r);
+r = one(await as('mia', `select * from public.add_catalog('seg', 'b&1', '', '👩‍🚀🇨🇦', '')`));
+check('and a twin is still found', r?.code === 'B1', r);
+r = one(await as('mia', `select * from public.add_catalog('seg', 'CA·EN', 'Canada · English', '👩‍🚀🇨🇦', '#0C8a80')`));
+check('the default codes, flags and colours stay as they are', r?.code === 'CA·EN' && r.flag === '👩‍🚀🇨🇦' && r.color === '#0C8a80', r);
+r = await call('mia', 'add_catalog', 'seg', '<&>', 'x', '', '');
+check('a code of nothing else is refused', /needs a code/.test(r.error), r);
+for (const x of ['red', '#fff', '#12345g', '#123456;', BAD, '#123456\n']) { r = await call('mia', 'add_catalog', 'dest', '', 'Colour ' + x.length, '', x); check(`catalog colour ${J(x)} refused`, /colour/.test(r.error), r); }
+
+// faces
+const face = (who, col, v) => as(who, `update public.profiles set ${col} = $1 where id = $2 returning 1`, [v, U[who]]);
+for (const v of ['data:image/jpeg;base64,/9j/4AAQ+/==', 'data:image/png;base64,iVBO', 'data:image/webp;base64,UklG', null]) { r = await face('kat', 'avatar', v); check(`photo ${v} is fine`, r.rows?.length === 1, r); }
+for (const v of ['https://evil.example/x.png', 'data:image/svg+xml;base64,PHN2', 'data:image/png;base64,iVBO") url(x', 'data:image/png;base64,iVBO\n', '', 'data:text/html;base64,PHN2']) { r = await face('kat', 'avatar', v); check(`photo ${J(v)} is refused`, /avatar_shape/.test(r.error), r); }
+for (const v of ['#7b5cd6', '#7B5CD6', null]) { r = await face('kat', 'color', v); check(`colour ${v} is fine`, r.rows?.length === 1, r); }
+for (const v of ['red', '#fff', '#7b5cd6;x', '']) { r = await face('kat', 'color', v); check(`colour ${J(v)} is refused`, /color_shape/.test(r.error), r); }
+
+// changed on another computer while it is being shared
+const share5 = (seen, id = 's5') => as('kat', `select public.share_campaign($1, $2, $3, $4, $5)`, [id, T1, J(good()), J([{ id: 's5t', data: { text: 'here' } }]), seen]);
+await as('kat', `insert into public.campaigns (id, data) values ('s5', '{}')`);
+await as('kat', `insert into public.tasks (id, campaign_id, data) values ('s5t', 's5', '{}'), ('s5u', 's5', '{}')`);
+const newest = async () => (await root(`select to_jsonb(max(u)) #>> '{}' as m from (select updated_at u from public.campaigns where user_id = $1 and id = 's5' union all select updated_at from public.tasks where user_id = $1 and id like 's5%') x`, [U.kat]))[0].m;
+const code5 = async seen => { try { await db.exec(`select set_config('request.uid', '${U.kat}', false)`); await db.query(`select public.share_campaign('s5', $1, $2, '[{"id":"s5t","data":{}}]', $3)`, [T1, J(good()), seen]); return 'shared'; } catch (e) { return [e.code, e.message].join(); } };
+for (const [what, sql] of [['the campaign', `update public.campaigns set updated_at = now() where user_id = '${U.kat}' and id = 's5'`], ['a task', `update public.tasks set data = '{"text":"there"}' where user_id = '${U.kat}' and id = 's5t'`],
+  ['a task this page has not seen', `update public.tasks set data = '{"text":"there"}' where user_id = '${U.kat}' and id = 's5u'`], ['a task that is in General there', `update public.tasks set campaign_id = 'general' where user_id = '${U.kat}' and id = 's5t'`]]) {
+  const seen = await newest(); await new Promise(f => setTimeout(f, 5)); await root(sql);
+  r = await code5(seen);
+  check(`${what} changed meanwhile: not shared, P0409`, r === 'P0409,It just changed on another computer. Try again.' && !(await camp('s5')) && (await root(`select 1 from public.tasks where user_id = $1 and id like 's5%'`, [U.kat])).length === 2, r);
+}
+r = await share5(await newest());
+check('with the newest it knows it goes through', !r.error && (await task('s5t')).data.text === 'here' && !!(await task('s5u')), r);
+r = await root(`select count(*)::int n from pg_proc where proname = 'share_campaign'`);
+check('there is one share_campaign, not two', r[0].n === 1, r);
+await call('kat', 'delete_shared', 's5');
 
 // people leave
 await call('kat', 'add_to_team', T1, U.ann2); await call('kat', 'add_to_team', T1, U.leo);
 await call('kat', 'set_team_admin', T1, U.ann2, true); await call('kat', 'set_team_admin', T1, U.leo, true);
 for (const [i, k] of ['ann2', 'mia', 'leo', 'anna'].entries()) await root(`update public.team_members set created_at = now() + $3 * interval '1 minute' where team_id = $1 and user_id = $2`, [T1, U[k], i]);
-await share('kat', 'k1', T1, {}, [{ id: 'k1t', data: { who: U.kat } }]);
+await share('kat', 'k1', T1, good(), [{ id: 'k1t', data: { who: U.kat } }]);
 r = await call('kat', 'leave_company');
 check('the owner leaves: it goes to the team admin who is there longest', !r.error && (await camp('k1')).owner === U.ann2, [r, (await camp('k1')).owner]);
 check('katya sees nothing any more, her tasks keep her', await sees('kat') === '' && (await task('k1t')).data.who === U.kat && (await task('k1t')).created_by === U.kat);
@@ -447,7 +520,7 @@ r = await call('gm', 'leave_company');
 check('somebody pending can still take back their request', !r.error && (await root(`select 1 from public.members where user_id = $1`, [U.gm])).length === 0, r);
 await root(`delete from public.companies where id = $1`, [glow]);
 check('a deleted company takes its catalog and campaigns with it', (await root(`select 1 from public.catalog where company_id = $1`, [glow])).length === 0 && !(await camp('c2')) && !(await task('f1')));
-await share('zed', 'z1', zt, {}, []);
+await share('zed', 'z1', zt, good(), []);
 await call('zed', 'delete_shared', 'z1');
 r = await call('zed', 'leave_company');
 check('the last one leaves once nothing is shared', !r.error && (await root(`select 1 from public.companies`)).length === 0, r);

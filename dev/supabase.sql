@@ -75,6 +75,15 @@ create table if not exists public.profiles (
   constraint avatar_size check (avatar is null or length(avatar) < 100000)
 );
 create unique index if not exists profiles_username on public.profiles (username);
+-- colleagues' pages draw these two: only a real picture and a plain colour (anything else that is there already goes first)
+do $$ begin
+  lock table public.profiles in access exclusive mode;
+  update public.profiles set avatar = null where avatar !~ '^data:image/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$';
+  update public.profiles set color = null where color !~ '^#[0-9A-Fa-f]{6}$';
+  alter table public.profiles drop constraint if exists avatar_shape, drop constraint if exists color_shape,
+    add constraint avatar_shape check (avatar ~ '^data:image/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$'), -- (null passes)
+    add constraint color_shape check (color ~ '^#[0-9A-Fa-f]{6}$');
+end $$;
 drop trigger if exists touch on public.profiles;
 create trigger touch before update on public.profiles for each row execute function public.touch_updated_at();
 alter table public.profiles enable row level security;
@@ -436,19 +445,22 @@ create policy "shared with me" on public.shared_tasks for select to authenticate
 revoke all on public.catalog, public.shared_campaigns, public.shared_tasks from anon, authenticated;
 grant select on public.catalog, public.shared_campaigns, public.shared_tasks to authenticated;
 
--- a market or destination for the company's list; when it is there already (same code or name), that one comes back
+-- a market or destination for the company's list; when it is there already (same code or name), that one comes back.
+-- Codes and flags are drawn on colleagues' pages: < > " & and control characters are left out of them.
 create or replace function public.add_catalog(kind text, code text, name text, flag text, color text) returns public.catalog
 language plpgsql security definer set search_path = '' as $$
 #variable_conflict use_column
 declare cid uuid := public.my_company(); r public.catalog;
-  k text := add_catalog.kind; c text := btrim(coalesce(add_catalog.code, '')); n text := btrim(coalesce(add_catalog.name, ''));
+  k text := add_catalog.kind; c text := btrim(regexp_replace(coalesce(add_catalog.code, ''), '[<>"&\u0001-\u001f\u007f-\u009f]', '', 'g')); n text := btrim(coalesce(add_catalog.name, ''));
+  f text := regexp_replace(coalesce(add_catalog.flag, ''), '[<>"&\u0001-\u001f\u007f-\u009f]', '', 'g');
 begin
   if cid is null then raise exception 'Join a company first.'; end if;
   if k is null or k not in ('seg', 'dest') then raise exception 'It has to be a market or a destination.'; end if;
   if k = 'seg' and c = '' then raise exception 'A market needs a code.'; end if;
   if k = 'dest' and n = '' then raise exception 'A destination needs a name.'; end if;
+  if coalesce(add_catalog.color, '') !~ '^(#[0-9A-Fa-f]{6})?$' then raise exception 'This colour can''t be used.'; end if;
   insert into public.catalog (company_id, kind, code, name, flag, color, created_by)
-    values (cid, k, c, n, coalesce(add_catalog.flag, ''), coalesce(add_catalog.color, ''), auth.uid())
+    values (cid, k, c, n, f, coalesce(add_catalog.color, ''), auth.uid())
     on conflict do nothing returning * into r;
   if r.id is null then
     select * into r from public.catalog x where x.company_id = cid and x.kind = k
@@ -460,6 +472,59 @@ end $$;
 -- (for the functions below) what a row may hold: an object of a sane size; null = it can't be kept
 create or replace function public.shared_ok(d jsonb) returns boolean language sql immutable set search_path = '' as $$
   select coalesce(jsonb_typeof(d) = 'object' and octet_length(d::text) <= 500000, false);
+$$;
+-- (for the functions below) one bad row would break the page of the whole team, so what a page reads has to be of the right kind.
+-- rules: {field: kind}; "!" = has to be there, "?" = may be null. Fields without a rule are let through (newer pages add some).
+create or replace function public.shared_fits(d jsonb, rules jsonb) returns boolean language plpgsql immutable set search_path = '' as $$
+declare k text; r text; v jsonb; s text; ty text; fine boolean; id constant text := '^[A-Za-z0-9_:.-]{1,100}$'; day constant text := '^[0-9]{4,6}-[0-9]{2}-[0-9]{2}$';
+begin
+  if jsonb_typeof(d) is distinct from 'object' then return false; end if;
+  for k, r in select * from jsonb_each_text(rules) loop
+    v := d -> k; ty := jsonb_typeof(v);
+    if ty is null then
+      if right(r, 1) = '!' then return false; end if;
+      continue;
+    end if;
+    if ty = 'null' then
+      if right(r, 1) <> '?' then return false; end if;
+      continue;
+    end if;
+    r := rtrim(r, '!?'); s := d ->> k;
+    fine := case r
+      when 'text' then ty = 'string'
+      when 'id' then ty = 'string' and s ~ id
+      when 'id or empty' then ty = 'string' and (s = '' or s ~ id)
+      when 'day' then ty = 'string' and s ~ day
+      when 'day or empty' then ty = 'string' and (s = '' or s ~ day)
+      when 'color' then ty = 'string' and s ~ '^([a-z]{1,20}|#[0-9A-Fa-f]{6})$'
+      when 'flag' then ty in ('boolean', 'number')
+      when 'number' then ty = 'number'
+      when 'days' then ty = 'object' -- {market: {start, end}}
+      when 'part' then ty = 'object' -- the lead gen
+      else ty = 'array' end;
+    if not fine then return false; end if;
+    if r = 'ids' then
+      if exists (select 1 from jsonb_array_elements(v) x where jsonb_typeof(x.value) <> 'string' or x.value #>> '{}' !~ id) then return false; end if;
+    elsif r = 'days' then
+      if exists (select 1 from jsonb_each(v) x where x.key !~ id or not public.shared_fits(x.value, '{"start": "day!", "end": "day!"}')) then return false; end if;
+    elsif r = 'part' then
+      if not public.shared_fits(v, '{"segments": "ids!", "start": "day!", "end": "day!", "overrides": "days?"}') then return false; end if;
+    elsif r = 'subs' then
+      if exists (select 1 from jsonb_array_elements(v) x where not public.shared_fits(x.value,
+        '{"id": "id!", "name": "text!", "segments": "ids!", "start": "day!", "end": "day!", "overrides": "days?"}')) then return false; end if;
+    elsif r = 'subtasks' then
+      if exists (select 1 from jsonb_array_elements(v) x where not public.shared_fits(x.value, '{"id": "id!", "text": "text!", "done": "flag?"}')) then return false; end if;
+    end if;
+  end loop;
+  return true;
+end $$;
+create or replace function public.shared_camp_ok(d jsonb) returns boolean language sql immutable set search_path = '' as $$
+  select public.shared_ok(d) and public.shared_fits(d, '{"name": "text!", "color": "color!", "segments": "ids!", "destinations": "ids", "start": "day!", "end": "day!",
+    "overrides": "days?", "leadgen": "part?", "subs": "subs"}');
+$$;
+create or replace function public.shared_task_ok(d jsonb) returns boolean language sql immutable set search_path = '' as $$
+  select public.shared_ok(d) and public.shared_fits(d, '{"text": "text", "desc": "text?", "due": "day or empty?", "segments": "ids", "subtasks": "subtasks", "sub": "id or empty?",
+    "done": "flag?", "urgent": "flag?", "archived": "flag?", "showSegs": "flag?", "rich": "flag?", "example": "flag?", "createdAt": "number?", "doneAt": "number?", "doneBy": "id?"}');
 $$;
 -- a campaign without what lives elsewhere (its tasks, the personal bits)
 create or replace function public.shared_camp_data(d jsonb, id text) returns jsonb language sql immutable set search_path = '' as $$
@@ -486,21 +551,31 @@ begin
 exception when others then return '-infinity';
 end $$;
 
--- share one of my campaigns with a team I am in: it moves from my own rows to the shared ones, with its tasks [{id, pos, data}]
-create or replace function public.share_campaign(cid text, team uuid, data jsonb, tasks jsonb) returns void
+-- share one of my campaigns with a team I am in: it moves from my own rows to the shared ones, with its tasks [{id, pos, data}].
+-- seen = the newest updated_at my page knows of these rows: when another computer of mine has changed one since, nothing happens (P0409)
+drop function if exists public.share_campaign(text, uuid, jsonb, jsonb); -- (an earlier version)
+create or replace function public.share_campaign(cid text, team uuid, data jsonb, tasks jsonb, seen timestamptz default null) returns void
 language plpgsql security definer set search_path = '' as $$
 #variable_conflict use_column
-declare uid uuid := auth.uid(); com uuid := public.my_company(); e record; n text;
+declare uid uuid := auth.uid(); com uuid := public.my_company(); e record; n text; ids text[];
 begin
   if com is null then raise exception 'Join a company first.'; end if;
-  if cid is null or length(cid) not between 1 and 100 or cid = 'general' or not public.shared_ok(share_campaign.data)
+  if cid is null or cid !~ '^[A-Za-z0-9_:.-]{1,100}$' or cid = 'general' or not public.shared_camp_ok(share_campaign.data)
      or jsonb_typeof(coalesce(share_campaign.tasks, '[]')) <> 'array' then raise exception 'This campaign can''t be shared.'; end if;
   if jsonb_array_length(coalesce(share_campaign.tasks, '[]')) > 2000 then raise exception 'This campaign has too many tasks to share.'; end if;
+  ids := array(select x.value ->> 'id' from jsonb_array_elements(coalesce(share_campaign.tasks, '[]')) x where x.value ->> 'id' is not null);
   perform 1 from public.companies where id = com for no key update;
   perform 1 from public.teams where id = share_campaign.team and company_id = com for key share;
   if not found or public.my_company() is distinct from com
      or not exists (select 1 from public.team_members where team_id = share_campaign.team and user_id = uid) then
     raise exception 'You aren''t in that team.';
+  end if;
+  -- my own rows of it, held until they are gone
+  perform 1 from public.campaigns where user_id = uid and id = cid for update;
+  perform 1 from public.tasks t where t.user_id = uid and (t.campaign_id = cid or t.id = any (ids)) order by t.id for update;
+  if exists (select 1 from public.campaigns where user_id = uid and id = cid and updated_at > seen)
+     or exists (select 1 from public.tasks t where t.user_id = uid and (t.campaign_id = cid or t.id = any (ids)) and t.updated_at > seen) then
+    raise exception 'It just changed on another computer. Try again.' using errcode = 'P0409';
   end if;
   insert into public.shared_campaigns (id, company_id, team_id, owner, data, updated_by)
     values (cid, com, share_campaign.team, uid, public.shared_camp_data(share_campaign.data, cid), uid) on conflict do nothing;
@@ -508,12 +583,12 @@ begin
   -- its tasks, plus any that only my own rows know (added on another computer a moment ago)
   for e in
     select x.value ->> 'id' as id, public.shared_pos(x.value -> 'pos', x.ordinality::integer - 1) as pos, x.value -> 'data' as data,
-           jsonb_typeof(x.value -> 'id') = 'string' and length(x.value ->> 'id') between 1 and 100 and public.shared_ok(x.value -> 'data') as fine
+           jsonb_typeof(x.value -> 'id') = 'string' and x.value ->> 'id' ~ '^[A-Za-z0-9_:.-]{1,100}$' and public.shared_task_ok(x.value -> 'data') as fine
       from jsonb_array_elements(coalesce(share_campaign.tasks, '[]')) with ordinality x
     union all
-    select t.id, t.pos, t.data, public.shared_ok(t.data) and length(t.id) between 1 and 100 from public.tasks t
+    select t.id, t.pos, t.data, public.shared_task_ok(t.data) and t.id ~ '^[A-Za-z0-9_:.-]{1,100}$' from public.tasks t
       where t.user_id = uid and t.campaign_id = cid
-        and t.id <> all (array(select x.value ->> 'id' from jsonb_array_elements(coalesce(share_campaign.tasks, '[]')) x where x.value ->> 'id' is not null))
+        and t.id <> all (ids)
     order by 1
   loop
     if e.fine is not true then raise exception 'One of its tasks can''t be shared.'; end if;
@@ -602,7 +677,7 @@ begin
 
   for e in select x.value from jsonb_array_elements(camps) x loop
     i := e ->> 'id'; at := public.shared_at(e -> 'at');
-    if not i = any (mine) or not public.shared_ok(e -> 'data') then no := array_append(no, i); continue; end if;
+    if not i = any (mine) or not public.shared_camp_ok(e -> 'data') then no := array_append(no, i); continue; end if;
     select * into c from public.shared_campaigns where id = i;
     if c.updated_at is distinct from at then st_c := array_append(st_c, to_jsonb(c)); continue; end if;
     update public.shared_campaigns set data = public.shared_camp_data(e -> 'data', i), updated_by = uid where id = i returning * into c;
@@ -612,7 +687,7 @@ begin
   -- (by id: two people adding the same tasks wait for each other in one order)
   for e in select x.value from jsonb_array_elements(tasks) with ordinality x order by x.value ->> 'id', x.ordinality loop
     i := e ->> 'id'; target := e ->> 'campaign_id'; at := public.shared_at(e -> 'at');
-    if target is null or not target = any (mine) or length(i) not between 1 and 100 or not public.shared_ok(e -> 'data') then
+    if target is null or not target = any (mine) or i !~ '^[A-Za-z0-9_:.-]{1,100}$' or not public.shared_task_ok(e -> 'data') then
       no := array_append(no, i); continue;
     end if;
     select * into t from public.shared_tasks where id = i;
@@ -672,13 +747,13 @@ drop trigger if exists pass_on_shared on public.members;
 create trigger pass_on_shared after delete on public.members for each row when (old.role <> 'pending') execute function public.pass_on_shared();
 
 do $$ declare f text; begin
-  foreach f in array array['my_shared()', 'can_see_shared(text)', 'add_catalog(text, text, text, text, text)', 'share_campaign(text, uuid, jsonb, jsonb)',
+  foreach f in array array['my_shared()', 'can_see_shared(text)', 'add_catalog(text, text, text, text, text)', 'share_campaign(text, uuid, jsonb, jsonb, timestamptz)',
     'unshare_campaign(text)', 'delete_shared(text)', 'hand_over(text, uuid)', 'save_shared(jsonb, jsonb, jsonb)'] loop
     execute format('revoke execute on function public.%s from public, anon', f);
     execute format('grant execute on function public.%s to authenticated', f);
   end loop;
   -- (only for the functions above: Supabase gives every new function to everybody, so this has to be said)
-  foreach f in array array['shared_people(text)', 'can_manage_shared(text)', 'lock_shared(text)', 'shared_ok(jsonb)', 'shared_camp_data(jsonb, text)',
+  foreach f in array array['shared_people(text)', 'can_manage_shared(text)', 'lock_shared(text)', 'shared_ok(jsonb)', 'shared_fits(jsonb, jsonb)', 'shared_camp_ok(jsonb)', 'shared_task_ok(jsonb)', 'shared_camp_data(jsonb, text)',
     'shared_task_data(jsonb, text, text, jsonb)', 'shared_pos(jsonb, integer)', 'shared_at(jsonb)', 'touch_shared()', 'pass_on_shared()'] loop
     execute format('revoke execute on function public.%s from public, anon, authenticated', f);
   end loop;
