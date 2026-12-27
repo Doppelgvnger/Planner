@@ -2381,7 +2381,7 @@ span.who{pointer-events:none}
         <button type="button" class="ed-x" id="ed-close" title="Close" aria-label="Close">×</button>
       </div>
       <div class="field">Description
-        <div class="rt-field"><div class="rt" id="ed-desc" data-placeholder="Notes, links…"></div></div>
+        <div class="rt-field"><div class="rt" id="ed-desc" data-placeholder="Notes, links…"></div><p class="td-meta" id="ed-both" role="status" hidden></p></div>
       </div>
       <label class="field">Campaign <select id="ed-campaign"></select></label>
       <div class="field" id="ed-who-row" hidden>Assigned to <button type="button" class="who-field" id="ed-who" aria-haspopup="listbox" aria-expanded="false"></button></div>
@@ -2467,7 +2467,7 @@ span.who{pointer-events:none}
       <div class="chips" id="td-segs"></div>
     </fieldset>
     <div class="field">Description
-      <div class="rt-field"><div class="rt" id="td-desc" data-placeholder="Notes, links…"></div></div>
+      <div class="rt-field"><div class="rt" id="td-desc" data-placeholder="Notes, links…"></div><p class="td-meta" id="td-both" role="status" hidden></p></div>
     </div>
     <fieldset>
       <legend>Subtasks <span class="opt" id="td-sub-count"></span></legend>
@@ -5080,7 +5080,7 @@ cboard.addEventListener('click', e => {
     t.archived = true;
     if (reduceMotion) return commit();
     row.animate([{ opacity: 1 }, { opacity: 0, transform: 'translateX(28px) scale(.96)' }], MOTION.leave)
-      .finished.then(() => withFlip(commit));
+      .finished.then(() => { row.leftAlready = true; withFlip(commit); });
     return;
   }
   const row = e.target.closest('.task');
@@ -5303,6 +5303,14 @@ function rtLinkify(el) {
 // colours picked on the wheel lately (text and highlight separately), offered next to the presets
 const RT_RECENT = 'planner.rtcolors.v1';
 const rtRecent = () => { try { return { tc: [], hl: [], ...JSON.parse(localStorage.getItem(RT_RECENT)) }; } catch (e) { return { tc: [], hl: [] }; } };
+// where a cursor at `pos` of the old text belongs in the new one: behind the same words, counted from the side that didn't change
+function caretIn(old, now, pos) {
+  let p = 0, e = 0;
+  const most = Math.min(old.length, now.length);
+  while (p < most && old[p] === now[p]) p++;
+  while (e < most - p && old.at(-1 - e) === now.at(-1 - e)) e++;
+  return pos <= p ? pos : pos >= old.length - e ? now.length - (old.length - pos) : p;
+}
 // set up a field: show(html) fills it; onChange(html) on every edit; it edits on click (links still open) and
 // folds its formatting bar in while editing
 // fixedBar: the bar is always there (a page for writing, like Notes) instead of folding in while editing
@@ -5477,6 +5485,21 @@ function richField(el, onChange, { fixedBar = false } = {}) {
     });
   });
   return {
+    // new text while somebody is in the field: the cursor stays where it was in the words
+    put(html) {
+      if (!el.isContentEditable || !el.contains(document.activeElement)) return this.show(html);
+      const s = getSelection(), old = el.textContent, r = s.rangeCount && el.contains(s.anchorNode) ? s.getRangeAt(0) : null;
+      const at = r && [[r.startContainer, r.startOffset], [r.endContainer, r.endOffset]].map(([n, i]) => { const x = document.createRange(); x.setStart(el, 0); x.setEnd(n, i); return x.toString().length; });
+      el.innerHTML = html;
+      if (!at) return;
+      const spot = pos => {
+        const walk = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+        let left = caretIn(old, el.textContent, pos), last = null;
+        for (let n; (n = walk.nextNode()); left -= n.length) { if (left <= n.length) return [n, left]; last = n; }
+        return last ? [last, last.length] : [el, 0];
+      };
+      s.setBaseAndExtent(...spot(at[0]), ...spot(at[1]));
+    },
     show(html) {
       el.contentEditable = 'false';
       el.innerHTML = html;
@@ -5517,6 +5540,8 @@ function openTask(cid, tid, sub = '', top = false) {
   if (!tdTask) $td('name').focus();
   tdSnap = taskSnap(); // what "unchanged" looks like, for closing by clicking outside
   tdGone = null;
+  tdBoth = false;
+  $td('both').hidden = true;
   tdBase = tdTask && tdFields(); // what my changes are measured against when somebody else changes it meanwhile
 }
 function syncTdArchive() { $td('archive').hidden = !tdTask || !$td('done').checked; }
@@ -5590,6 +5615,7 @@ tdForm.addEventListener('submit', e => {
   const prev = { due: t.due, urgent: t.urgent, done: t.done, sub: t.sub || '' };
   if (fields.done && !t.done) fields.doneAt = Date.now();
   const src = tdTask ? campaignOfTask(tdTask) : null, dst = listById(cid) || general; // (its campaign is gone meanwhile)
+  if (tdTask && tdBoth && losesWords(tidyDesc(fields.desc), tidyDesc(descHTML(t)))) { trashTheirs(t, src, changedAt(t.id)); saveTrash(); }
   shut(tdDlg);
   withFlip(() => {
     Object.assign(t, fields);
@@ -5794,6 +5820,16 @@ function flipBoard(update, target = () => null, source = null, { tasks = 'move' 
     Object.assign(el.style, { position: 'fixed', left: `${r.left}px`, top: `${r.top}px`, width: `${r.width}px`, height: `${r.height}px`, margin: '0', zIndex: '40', pointerEvents: 'none' });
     document.body.appendChild(el);
     el.animate([{ opacity: 0, transform: 'scale(.97)' }], { ...MOTION.leave, fill: 'forwards' }).finished.then(() => el.remove());
+  }
+  // a task that is gone (deleted, archived) fades out where it was; one whose whole column left went with it
+  const view = cboard.getBoundingClientRect();
+  for (const [k, { el, r }] of before) {
+    if (k[0] !== 't' || seen.has(k) || el.isConnected || el === source || el.leftAlready || !r.height) continue;
+    const t = taskByTid(k.slice(1)), left = Math.max(0, view.left - r.left), right = Math.max(0, r.right - view.right);
+    if ((t && !t.archived) || left + right >= r.width || !seen.has(`c${el.closest('.ccol')?.dataset.id}`)) continue;
+    Object.assign(el.style, { position: 'fixed', left: `${r.left}px`, top: `${r.top}px`, width: `${r.width}px`, height: `${r.height}px`, margin: '0', zIndex: '40', pointerEvents: 'none', clipPath: left + right ? `inset(0 ${right}px 0 ${left}px)` : '' });
+    document.body.appendChild(el);
+    el.animate([{ opacity: getComputedStyle(el).opacity }, { opacity: 0 }], { ...MOTION.leave, fill: 'forwards' }).finished.then(() => el.remove());
   }
   const rects = new Map(after);
   return el => rects.get(el);
@@ -7213,6 +7249,7 @@ function openEditor(t) {
   if (was && edTask && edTask !== t && !reduceMotion) {
     for (const el of tkEd.children) el.animate([{ opacity: .25, offset: 0 }], { duration: 200, easing: 'ease-out' });
   }
+  if (edTask !== t) $ed('both').hidden = true;
   edTask = t;
   tkEd.hidden = false;
   fillEditor();
@@ -7326,7 +7363,7 @@ $ed('subs').addEventListener('input', e => {
 });
 $ed('subs').addEventListener('focusout', e => {
   // an emptied subtask goes away when you leave it (after the click that left it has landed)
-  if (!e.target.matches('.sub-text') || e.target.value.trim()) return;
+  if (keeping || !e.target.matches('.sub-text') || e.target.value.trim()) return;
   const sub = edSubOf(e.target), t = edTask;
   afterPointer(() => {
     if (edTask !== t || !t.subtasks.includes(sub) || sub.text.trim()) return;
@@ -9446,7 +9483,7 @@ function part(u, ids) {
   return out;
 }
 // lostTasks collects what I added or changed in a shared campaign I don't see any more
-function mergeAll(b, m, t, ids, lostTasks) {
+function mergeAll(b, m, t, ids, lostTasks, both) {
   const camps = new Map(), tasks = new Map(), lost = new Set(), away = new Set();
   const three = (tbl, id) => { // (all in the same ids, or a market would look like two)
     const v = [b, m, t].map(u => u[tbl].get(id)), mixed = v.some(x => x?.cat) && v.some(x => x && !x.cat);
@@ -9463,7 +9500,10 @@ function mergeAll(b, m, t, ids, lostTasks) {
   for (const id of new Set([...t.tasks.keys(), ...m.tasks.keys()])) {
     const [was, mine, theirs] = three('tasks', id);
     let x = mine || theirs;
-    if (mine && theirs) x = { ...merge3(was, mine, theirs), by: theirs.by, at: theirs.at };
+    if (mine && theirs) {
+      x = { ...merge3(was, mine, theirs), by: theirs.by, at: theirs.at };
+      if (bothWrote(was?.data, mine.data, theirs.data)) both.push([theirs.data, t.campaigns.get(theirs.campaign_id)?.data || general, changedAt(id)]);
+    }
     else if (was && sameRow(was, x) && !(theirs && away.has(was.campaign_id))) continue;
     const home = x.campaign_id;
     if (lost.has(home)) {
@@ -9495,7 +9535,7 @@ function takeIn() {
   if (saveTimer) { clearTimeout(saveTimer); saveTimer = null; save(); }
   readCloudMeta();
   base = readBase();
-  const acc = accountRows(), docs = new Map(acc.docs), lost = [];
+  const acc = accountRows(), docs = new Map(acc.docs), lost = [], both = [];
   let mine = null, was = null;
   if (cloud.dirty.some(k => LISTS.includes(k))) {
     for (const k of LISTS) if (!cloud.dirty.includes(k)) { base[k] = localStorage.getItem(k); cloud.dirty.push(k); } // (sent meanwhile by an older version of the page in another tab, which knows fewer lists)
@@ -9508,7 +9548,7 @@ function takeIn() {
   }
   const su = parsed(docs.get(SETUP_STORE)?.value), ids = idMap(su?.segments || SEGMENTS, su?.dests || DESTS);
   const tw = twins(acc, mine, was), theirs = unite(acc, tw);
-  const rows = { ...part(mine ? mergeAll(unite(was, tw), unite(mine, tw), theirs, ids, lost) : theirs, ids), docs };
+  const rows = { ...part(mine ? mergeAll(unite(was, tw), unite(mine, tw), theirs, ids, lost, both) : theirs, ids), docs };
   const clash = acc.late.length ? takeLate(acc.late, rows, ids) : [];
   if (acc.late.length) cloud.dirty.push(...LISTS.filter(k => !cloud.dirty.includes(k))); // (into the shared one, and the copies go)
   const changed = applyCloud(rowsText(rows));
@@ -9518,7 +9558,7 @@ function takeIn() {
   if (changed.includes(SETUP_STORE)) tell(SETUP_STORE);
   if (adoptCatalog() && !changed.some(k => LISTS.includes(k))) changed.push(SHARED_STORE);
   for (const key of changed) if (key !== SETUP_STORE) tell(key);
-  afterTaking(lost, ids, clash);
+  afterTaking(lost, ids, clash, both);
   return rows;
 }
 const rowsText = rows => cloudToLocal(Object.fromEntries(Object.entries(rows).map(([tbl, m]) => [tbl, [...m].map(([id, r]) => ({ [rowKey(tbl)]: id, ...r }))])));
@@ -10331,7 +10371,7 @@ function adoptCatalog() {
   return n > 0;
 }
 // the end of takeIn: what I had added to a campaign I don't see any more goes to my Trash, and my own view of the shared ones is kept up
-function afterTaking(lost, ids, clash) {
+function afterTaking(lost, ids, clash, both) {
   for (const [x, c] of lost) {
     const { sub, ...t } = ownTask(swapIds(x.data, ids.toLocal));
     trash.unshift({ type: 'task', t, cid: 'general', cname: c.name, color: c.color, at: Date.now() }); // (Restore puts it into General)
@@ -10340,7 +10380,11 @@ function afterTaking(lost, ids, clash) {
     if (trash.some(y => y.at === at && (y.t || y.c)?.id === x.id)) continue; // (another tab or computer of mine did it)
     trash.unshift(tbl === 'tasks' ? { type: 'task', t: ownTask(swapIds(x, ids.toLocal)), cid: 'general', cname: c.name, color: c.color, at } : { c: { ...swapIds(x, ids.toLocal), tasks: [] }, at, pos: -1 });
   }
-  if (lost.length || clash.length) saveTrash();
+  for (const [x, c, at] of both) {
+    trashTheirs(swapIds(x, ids.toLocal), c, at);
+    if (edTask?.id === x.id) sayBoth($ed('both'), x.id, true);
+  }
+  if (lost.length || clash.length || both.length) saveTrash();
   saveView(allFresh && sharedOn ? { campaigns: cloudRows.shared_campaigns, tasks: cloudRows.shared_tasks } : null);
   allFresh = false;
   // a campaign that isn't shared any more is back in this planner's ids: that's how it is kept from now on
@@ -11037,12 +11081,57 @@ else {
 // Open editors hold the old objects, so they're found again by id.
 // ---------- somebody else's change while I'm at it: in the open dialogs and the editor, and gliding in the lists ----------
 // An open form keeps what it showed at first (base). A change from elsewhere goes into every field I haven't touched; one
-// that both of us changed stays mine. The field with the cursor waits until I leave it.
+// that both of us changed stays mine (of a description their version goes to my Trash). A list that is open waits until it's closed.
+let tdBoth = false, keeping = false, composing = false; // tdBoth: somebody else changed the description that I'm changing
 let tdBase = null, tdGone = null, dlgBase = null, lateFields = false; // tdGone: the open task was deleted meanwhile
 const TASK_FIELDS = { text: 'name', done: 'done', urgent: 'urgent', due: 'due', showSegs: 'segs-show', place: 'campaign', segments: 'segs', desc: 'desc', subtasks: 'subs', who: 'who' };
-function cursorIn(...els) {
-  const a = dp ? dp.f : wp ? wp.at() : document.activeElement;
-  return !!a && els.some(el => el.contains(a)) && !!(dp || wp || a.matches('input:not([type=checkbox], [type=radio]), select, [contenteditable="true"]'));
+for (const [type, on] of [['compositionstart', true], ['compositionend', false]]) addEventListener(type, () => { composing = on; }, true);
+function busyIn(...els) {
+  const f = document.activeElement, a = dp ? dp.f : wp ? wp.at() : composing || f?.matches('select') ? f : null;
+  return !!a && els.some(el => el.contains(a));
+}
+// the cursor is in a row of a list that isn't there any more: it waits too (what is typed there brings the row back)
+const rowGone = (f, sel, list, id) => !!f?.matches(sel) && !list.some(x => x.id === id(f));
+const inSub = f => f.closest('.subtask').dataset.sid;
+// new text in a field; with the cursor in it, that stays behind the same words
+function setText(el, v) {
+  const at = el === document.activeElement && [el.selectionStart, el.selectionEnd].map(p => caretIn(el.value, v, p));
+  el.value = v;
+  if (at) el.setSelectionRange(...at);
+}
+// a list of fields is drawn anew: the cursor goes back into the same one
+function keepCursor(box, sel, id, draw) {
+  const f = document.activeElement;
+  if (!box.contains(f) || !f.matches(sel)) return draw();
+  const key = id(f), old = f.value, at = [f.selectionStart, f.selectionEnd];
+  keeping = true;
+  draw();
+  const el = [...box.querySelectorAll(sel)].find(x => id(x) === key);
+  if (el) { el.focus({ preventScroll: true }); el.setSelectionRange(...at.map(p => caretIn(old, el.value, p))); }
+  keeping = false;
+}
+// both changed the same description: does mine leave out words of theirs?
+const wordsOf = html => noteText({ body: html }).replace(/\s+/g, ' ').trim();
+const losesWords = (mine, theirs) => mine !== theirs && !wordsOf(mine).includes(wordsOf(theirs));
+function bothWrote(was, mine, theirs) {
+  const [b, m, t] = [was, mine, theirs].map(x => x?.desc || '');
+  if (m === t || b === m || b === t) return false;
+  const [B, M, T] = [was, mine, theirs].map(x => tidyDesc(descHTML(x || {})));
+  return B !== M && B !== T && losesWords(M, T);
+}
+const changedAt = id => +new Date(stamp(cloudRows.shared_tasks.get(id) || cloudRows.tasks.get(id)) || Date.now());
+// their version, as a task of its own in my Trash; one that only grew takes the place of the one before
+function trashTheirs({ sub, ...t }, c, at) {
+  if (trash.some(y => y.at === at && y.t?.id === t.id)) return;
+  const old = trash.findIndex(y => y.both && y.t.id === t.id && wordsOf(descHTML(t)).includes(wordsOf(descHTML(y.t))));
+  if (old > -1) trash.splice(old, 1);
+  trash.unshift({ type: 'task', both: true, t: ownTask(structuredClone(t)), cid: 'general', cname: c.name, color: c.color, at });
+}
+function sayBoth(el, id, saved) {
+  const by = cloudRows.shared_tasks.get(id)?.updated_by, p = by && by !== user?.id && co?.profiles.get(by), name = p && (p.first_name || '').trim();
+  el.textContent = name ? `${name} changed this too. ${saved ? 'Their version is in your Trash.' : 'If you save, their version goes to your Trash.'}`
+    : `It was also changed elsewhere. ${saved ? 'That version is in your Trash.' : 'If you save, that version goes to your Trash.'}`;
+  foldTo(el, true);
 }
 // a description the way it reads after somebody was in the field, so that merely looking is no change
 function tidyDesc(html) {
@@ -11080,7 +11169,7 @@ function catchUp(was, mine, now, held) {
 }
 const flashField = el => { if (el.offsetParent) el.animate([{ opacity: .25, offset: 0 }], MOTION.enter); };
 function putTask($, k, v) {
-  if (k === 'text') $('name').value = v;
+  if (k === 'text') setText($('name'), v);
   else if (k === 'done') $('done').checked = v;
   else if (k === 'urgent') $('urgent').classList.toggle('on', v);
   else if (k === 'due') $('due').value = v;
@@ -11088,7 +11177,9 @@ function putTask($, k, v) {
 }
 const marketsShown = ($, c) => same(boxesOf($('segs')), SEGMENTS.map(s => s.id).filter(s => c.segments.includes(s)));
 function refreshTask(all = false) {
-  const t = tdTask, mine = tdFields(), clean = taskSnap() === tdSnap, next = catchUp(tdBase, mine, storedTask(t, campaignOfTask(t)), k => !all && cursorIn($td(TASK_FIELDS[k])));
+  const t = tdTask, mine = tdFields(), clean = taskSnap() === tdSnap, now = storedTask(t, campaignOfTask(t));
+  if (now.desc !== tdBase.desc && mine.desc !== tdBase.desc && losesWords(mine.desc, now.desc)) { tdBoth = true; if (!all) sayBoth($td('both'), t.id, false); }
+  const next = catchUp(tdBase, mine, now, k => !all && (busyIn($td(TASK_FIELDS[k])) || (k === 'subtasks' && rowGone(document.activeElement, '#td-subs .sub-text', now.subtasks, inSub))));
   const d = tdDraft, fields = next || mine, moved = k => next && !same(next[k], mine[k]);
   const [cid, sub] = moved('place') ? next.place.split('|') : [d.cid, d.sub];
   tdDraft = { ...structuredClone(t), cid, sub, urgent: fields.urgent, segments: moved('segments') ? next.segments : d.segments, subtasks: moved('subtasks') ? next.subtasks : d.subtasks };
@@ -11096,11 +11187,11 @@ function refreshTask(all = false) {
   const c = listById(cid);
   for (const k in fields) if (moved(k)) {
     putTask($td, k, next[k]);
-    if (k === 'desc') tdDesc.show(cleanRich(next.desc));
-    if (k === 'subtasks') renderSubs();
+    if (k === 'desc') tdDesc.put(cleanRich(next.desc));
+    if (k === 'subtasks') keepCursor($td('subs'), '.sub-text', inSub, renderSubs);
     if (k !== 'who' || c?.shared) flashField($td(TASK_FIELDS[k]));
   }
-  if (!cursorIn($td('campaign'))) {
+  if (!busyIn($td('campaign'))) {
     $td('campaign').innerHTML = campaignOptions(cid, sub);
     if (!c) $td('campaign').selectedIndex = -1; // (the one it was going to is gone)
   }
@@ -11111,14 +11202,15 @@ function refreshTask(all = false) {
 }
 // the Tasks editor writes every change at once, so there is nothing to merge: what it shows just follows the task
 function refreshEditor() {
-  const t = edTask, c = campaignOfTask(t), now = storedTask(t, c), shown = shownTask($ed), held = k => cursorIn($ed(TASK_FIELDS[k]));
+  const t = edTask, c = campaignOfTask(t), now = storedTask(t, c), shown = shownTask($ed), f = document.activeElement;
+  const held = k => busyIn($ed(TASK_FIELDS[k])) || (k === 'text' && f === $ed('name') && !shown.text) || (k === 'subtasks' && rowGone(f, '#ed-subs .sub-text', now.subtasks, inSub));
   for (const k in shown) {
     if (k === 'segments' ? same(now[k], shown[k]) && marketsShown($ed, c) : same(now[k], shown[k])) continue;
     if (held(k)) { lateFields = true; continue; }
     putTask($ed, k, now[k]);
-    if (k === 'desc') edDesc.show(descHTML(t));
+    if (k === 'desc') edDesc.put(descHTML(t));
     if (k === 'segments') renderEdSegs(t, c);
-    if (k === 'subtasks') renderEdSubs();
+    if (k === 'subtasks') keepCursor($ed('subs'), '.sub-text', inSub, renderEdSubs);
     flashField($ed(TASK_FIELDS[k]));
   }
   edSeen = tidyDesc($ed('desc').innerHTML);
@@ -11143,16 +11235,16 @@ function storedCampaign(c) {
     leadgen: c.leadgen ? part(c.leadgen) : null, subs: c.subs.map(s => ({ id: s.id, name: s.name.trim(), ...part(s) })) };
 }
 function refreshCampaign(all = false) {
-  const c = campaigns.find(x => x.id === editingId), mine = dlgFields(), clean = campaignSnap() === dlgSnap;
-  // the parts under the market list are drawn from each other: with the cursor in one of them they all wait
-  const inParts = !all && cursorIn(subList, mainEd.list, lgBody), inDates = !all && cursorIn(form.start, form.end);
-  const held = k => !all && (k === 'name' ? cursorIn(form.name) : k === 'color' ? !cw.hidden : k === 'destinations' ? false : inParts || (inDates && ['start', 'end', 'overrides'].includes(k)));
-  const next = catchUp(dlgBase, mine, storedCampaign(c), held);
+  const c = campaigns.find(x => x.id === editingId), mine = dlgFields(), clean = campaignSnap() === dlgSnap, now = storedCampaign(c);
+  // the parts under the market list are drawn from each other: with a calendar open in one of them they all wait
+  const inParts = !all && (busyIn(subList, mainEd.list, lgBody) || rowGone(document.activeElement, '.sub-name', now.subs, f => subOfEl(f).id)), inDates = !all && busyIn(form.start, form.end);
+  const held = k => !all && (k === 'name' ? busyIn(form.name) : k === 'color' ? !cw.hidden : k === 'destinations' ? false : inParts || (inDates && ['start', 'end', 'overrides'].includes(k)));
+  const next = catchUp(dlgBase, mine, now, held);
   dlgShared = !!c.shared;
   syncShareLine();
   if (!next) return;
   const moved = k => !same(next[k], mine[k]), tick = (name, ids) => form.querySelectorAll(`[name=${name}]`).forEach(i => { i.checked = ids.includes(i.value); });
-  for (const k of ['name', 'start', 'end']) if (moved(k)) { form[k].value = next[k]; flashField(form[k]); }
+  for (const k of ['name', 'start', 'end']) if (moved(k)) { if (k === 'name') setText(form.name, next.name); else form[k].value = next[k]; flashField(form[k]); }
   if (moved('segments')) { tick('seg', next.segments); flashField(document.getElementById('seg-chips')); }
   if (moved('destinations')) { tick('dest', next.destinations); flashField(document.getElementById('dest-chips')); }
   if (moved('color')) { renderSwatches(next.color); flashField(swatches); }
@@ -11175,8 +11267,10 @@ function refreshCampaign(all = false) {
   if (lg) lgExcluded = new Set(next.segments.filter(s => !lg.segments.includes(s)));
   if (['segments', 'start', 'end', 'overrides', 'leadgen'].some(moved)) { mainEd.render(); renderLeadgen(); }
   if (moved('segments') || moved('subs')) {
-    subDrafts = next.subs.map(s => ({ id: s.id, name: s.name, start: s.start, end: s.end, excluded: new Set(next.segments.filter(x => !s.segments.includes(x))), ed: { draft: structuredClone(s.overrides) } }));
-    renderSubCampaigns();
+    keepCursor(subList, '.sub-name', f => subOfEl(f).id, () => {
+      subDrafts = next.subs.map(s => ({ id: s.id, name: s.name, start: s.start, end: s.end, excluded: new Set(next.segments.filter(x => !s.segments.includes(x))), ed: { draft: structuredClone(s.overrides) } }));
+      renderSubCampaigns();
+    });
     if (moved('subs')) flashField(subList);
   }
   syncSelAll();
@@ -11209,14 +11303,19 @@ function refreshOpen() {
   }
   if (edTask) {
     const t = taskByTid(edTask.id), name = edTask.text;
-    if (t) { edTask = t; refreshEditor(); return; }
+    if (t) {
+      edTask = t;
+      // (typed a moment ago and not saved yet: another tab's save must not take it out of my hands)
+      if (saveTimer && tkEd.contains(document.activeElement)) document.activeElement.dispatchEvent(new Event('input', { bubbles: true }));
+      return refreshEditor();
+    }
     closeEditor();
     whenFree(() => ask({ title: 'This task is gone', text: `“${name}” was deleted, or you don’t have its campaign any more.`, ok: 'OK', danger: false }));
   }
 }
 let dlgGone = false;
 const GONE_SHARED = 'This campaign was deleted, or is no longer shared with you.';
-// what waited for the cursor comes in when it leaves
+// what waited comes in when the list is closed or the row is left
 for (const el of [tdForm, form, tkEd]) el.addEventListener('focusout', () => { if (lateFields) afterPointer(() => setTimeout(() => { if (lateFields) refreshOpen(); })); });
 // The lists glide to a change from elsewhere, once however many came together. Under someone who is typing, or while a dialog
 // is on its way in or out, they are simply redrawn.
