@@ -3773,7 +3773,8 @@ let monthsShown = 3;
 const destFilter = new Set(DESTS.map(d => d.id));
 const viewEnd = () => new Date(viewStart.getFullYear(), viewStart.getMonth() + monthsShown, 0);
 // nothing ticked in the filter shows everything
-const isShown = c => !destFilter.size || c.destinations.some(d => destFilter.has(d));
+// (a campaign whose destinations aren't in the setup is always shown: no button could bring it back)
+const isShown = c => !destFilter.size || c.destinations.some(d => destFilter.has(d)) || !c.destinations.some(d => DESTS.some(x => x.id === d));
 // a market's own dates if it was moved, otherwise the campaign's
 const datesIn = (c, seg) => c.overrides?.[seg] || c;
 // same for the lead gen; null if this market has no lead gen
@@ -9865,6 +9866,7 @@ async function startCloud(u) {
     meId = user.id;
     listen();
     applyRemote(true);
+    if (onbDlg.open && localHasPlanner()) shut(onbDlg); // (signed in in another tab: the setup steps would write new markets over the account's)
     if (cloud.dirty.length) schedulePush(0); else setCloud('saved');
     return;
   }
@@ -11890,7 +11892,8 @@ addEventListener('storage', e => {
     if (currentView === 'notes') renderNotes(); return; }
   if (e.key === SETUP_STORE) {
     try {
-      const n = JSON.parse(e.newValue), had = new Set(DESTS.map(d => d.id)), twins = () => JSON.stringify([...SEGMENTS, ...DESTS].map(x => [x.id, x.co])), was = twins();
+      const n = JSON.parse(e.newValue) || JSON.parse(JSON.stringify(SETUP_DEFAULT)), had = // (none any more: another account's planner came, and it never changed the standard markets)
+        new Set(DESTS.map(d => d.id)), twins = () => JSON.stringify([...SEGMENTS, ...DESTS].map(x => [x.id, x.co])), was = twins();
       SEGMENTS.splice(0, SEGMENTS.length, ...n.segments);
       DESTS.splice(0, DESTS.length, ...n.dests);
       Object.assign(setup, { destLabel: n.destLabel, pet: n.pet });
