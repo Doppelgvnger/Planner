@@ -1372,11 +1372,8 @@
   .pet-btn.egg { background: #c6eee9; }
   .pet-btn .pet-mon { display: block; width: 30px; height: 30px; border-radius: 50%; overflow: hidden; }
   .pet-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-  .pet-cnt {
-    position: absolute; right: -6px; top: -5px; min-width: 17px; height: 17px; padding: 0 5px; border-radius: 9px;
-    background: var(--danger); color: var(--on-danger); box-shadow: 0 0 0 2px var(--surface);
-    font-size: 11px; font-weight: 600; font-style: normal; line-height: 17px; text-align: center;
-  }
+  .pet-cnt { position: absolute; right: -8px; top: -7px; width: 19px; height: 19px; display: grid; place-items: center; } /* a doughnut = food is waiting (no number and no red: that is the bell's) */
+  .pet-cnt svg { display: block; width: 100%; height: 100%; }
   .pet-cnt[hidden] { display: none; }
   .pet-fly { position: fixed; left: 0; top: 0; z-index: 60; pointer-events: none; }
   .pet-fly svg, .pet-held svg { display: block; }
@@ -8509,11 +8506,11 @@ function mountFace() {
 const faceMood = () => restate(petFace);
 function petCount(bump) {
   const n = Math.max(0, pet.pantry.length - inFlight);
-  petCnt.textContent = n;
+  if (!petCnt.firstChild) petCnt.innerHTML = foodSVG('donut', 19);
   petCnt.hidden = !n;
   petBtn.setAttribute('aria-label', `${pet.name || 'Your monster'}${n ? ` (${plural(n, 'snack')} waiting)` : ''}`);
   petBtn.title = petBtn.getAttribute('aria-label');
-  if (bump && n && !reduceMotion) flip(6, i => { petCnt.style.fontSize = i < 5 ? `${along([7, 11, 14, 13, 12, 11], i)}px` : ''; });
+  if (bump && n && !reduceMotion) flip(6, i => { petCnt.style.padding = i < 5 ? `${along([5, 2, 0, 0, 1, 0], i)}px` : ''; });
 }
 
 // eyes follow the pointer anywhere on the page; the loop runs only while something moves
@@ -12664,7 +12661,9 @@ window.CRAY = { over: (name, make) => { window[name] = make(window[name]); } };
     if (r.state === 'egg') return was(r);
     if (!r.last) { r.last = BASE[r.state]; r.idle = { ...BASE[r.state] }; }
     const s = styleNow(), a = reduceMotion ? { ...BASE[r.state], m: r.act?.m, lid: r.act?.lid } : r.act || r.idle, k = reduceMotion ? 0 : s.amp, sad = a.f === 'sad', v = x => (x || 0) * k, c2 = x => Math.round((x || 0) * 1000) / 1000;
-    const pose = { q: v(a.q), up: v(a.up), b: v(a.b) + r.lean, e: v(a.e), a: (a.a || [0, 0]).map(v), ck: a.ck || 0, fat: Math.max(r.fat, a.fat || 0), hat: v(a.hat), m: a.m || (r.m % 1 ? mouthMix(GAPE[Math.floor(r.m)], GAPE[Math.ceil(r.m)], r.m % 1) : GAPE[r.m]), look: r.look, boil: s.boil && !reduceMotion && !r.face ? r.boil : 0 };
+    // (never exactly zero while it moves: a pose of nothing is drawn the other way, as at rest, and for that one drawing the crayon jumped;
+    //  arms are rounded, because 2e-16 is read as 2 and 16)
+    const pose = { q: v(a.q) || k * 1e-4, up: v(a.up), b: v(a.b) + r.lean, e: v(a.e), a: (a.a || [0, 0]).map(x => c2(v(x))), ck: a.ck || 0, fat: Math.max(r.fat, a.fat || 0), hat: v(a.hat), m: a.m || (r.m % 1 ? mouthMix(GAPE[Math.floor(r.m)], GAPE[Math.ceil(r.m)], r.m % 1) : GAPE[r.m]), look: r.look, boil: s.boil && !reduceMotion && !r.face ? r.boil : 0 };
     const at = r.face ? {} : { sit: c2(a.sit), tip: c2(a.tip), hug: c2(a.hug), pil: c2(a.pil), f: a.f || '' }; if (!r.face) pose.e += 20 * (a.f === 'sleep' ? 0 : Math.min(at.sit, 1 - at.tip)) * (r.state === 'sad' || sad ? 1 : 0) * (parts(pet.mon).ears ? 1 : 0);
     r.shown = r.face ? a.f || 'happy' : 'happy'; r.now = { ...a, m: pose.m };
     const key = JSON.stringify([r.shown, pose, at, pet.mon, r.face || hatNow()]); if (key === r.key) return; r.key = key;
