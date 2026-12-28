@@ -2184,6 +2184,7 @@ span.who{pointer-events:none}
 #tm .add-row{display:grid;gap:2px}.tm-in{display:flex;align-items:center;gap:6px;min-width:0;padding:0 8px 6px;font-size:13px;color:var(--ink-3)}.tm-to{flex:1;min-width:0;border:0;padding:3px 0;background:none;color:var(--ink);font:600 13px/18px Inter,sans-serif}
 #tm:not(.people) .t-handle,#tm .task.done .t-handle{display:none}#tm.people .task:not(.done){user-select:none;-webkit-user-select:none}
 #tm.people .who:not(.none){opacity:0}#tm.people .task:hover .who,#tm.people .task:has(:focus-visible) .who,#tm.people .who[aria-expanded="true"]{opacity:1}/* the column says whose it is; the face is there to change it */
+@media(hover:none){#tm.people .who{pointer-events:none}}/* (an unseen button takes no taps; the task's window has the same field) */
 .tm-pick{display:flex;align-items:center;gap:6px}#tm-team{max-width:260px;border:0;padding:4px 0;background:none;color:var(--ink);font:600 15px/20px Inter,sans-serif;cursor:pointer}.tm-pick[hidden]{display:none}
 @media(max-width:720px){.tm-col{width:82vw;scroll-snap-align:start}#tm:not(.dragging){scroll-snap-type:x mandatory}#tab-team:not([hidden]),.tab:has(~#tab-team:not([hidden])){padding:6px 4px}.tabs:has(#tab-team:not([hidden])){gap:1px;padding-inline:0}}
 .sh-tag{padding:3px 5px;border-radius:4px;background:var(--ink-blue);color:var(--surface);font:700 9.5px/1 Inter,sans-serif;letter-spacing:.04em;pointer-events:none}
@@ -11248,7 +11249,7 @@ async function removeShared(c) {
 function shareRefresh() {
   if (dlg.open) syncShareLine();
   if (shDlg.open && !sh.busy) renderShare();
-  if (!campaigns.some(c => c.shared)) return;
+  if (!campaigns.some(c => c.shared) && currentView !== 'team') return;
   if (midDrag()) return setTimeout(shareRefresh, 500);
   redrawSoon();
 }
@@ -11396,9 +11397,9 @@ function tmColHTML(col) {
     </div>
     <ul class="tasks"><li class="add-row"><button class="t-add-btn">${week ? '+ Add a task due today' : '+ Add task'}</button></li>
       ${shown.map(row).join('')}
-      ${shown.length ? '' : `<li class="tm-none">${open.length ? 'Nothing due this week.' : nothing}</li>`}
-      ${rest ? `<li><button class="t-add-btn tm-more">${rest} more, later or without a date</button></li>` : ''}
-      ${done.length ? `<li class="done-sep"></li>${done.map(row).join('')}` : ''}
+      ${shown.length ? '' : `<li class="tm-none" data-key="none ${esc(id)}">${open.length ? 'Nothing due this week.' : nothing}</li>`}
+      ${rest ? `<li data-key="more ${esc(id)}"><button class="t-add-btn tm-more">${rest} more, later or without a date</button></li>` : ''}
+      ${done.length ? `<li class="done-sep" data-key="sep ${esc(id)}"></li>${done.map(row).join('')}` : ''}
     </ul></section>`;
 }
 function renderTeam() {
@@ -11419,8 +11420,8 @@ function renderTeam() {
   syncTmScrollbar();
 }
 tmTeam.addEventListener('change', () => {
+  closeTmAdd();
   tmv.team = tmTeam.value;
-  tmAdd = null;
   saveTmv();
   renderTeam();
   tmEl.scrollLeft = 0;
@@ -11431,10 +11432,11 @@ for (const k of ['by', 'when']) document.getElementById(`tm-${k}`).addEventListe
   if (v && v !== tmv[k]) tmSet(k, v);
 });
 function tmSet(k, v) {
+  closeTmAdd(); // (what is typed belongs to the columns it was typed in)
   tmv[k] = v;
   saveTmv();
   if (k === 'when') return tmFlip(renderTeam);
-  tmAdd = null; // other columns altogether: they fade in, like another tab
+  // other columns altogether: they fade in, like another tab
   renderTeam();
   tmEl.scrollLeft = 0;
   tmEl.animate([{ opacity: 0, offset: 0 }], MOTION.enter);
@@ -11464,41 +11466,58 @@ tmEl.addEventListener('click', e => {
   openTask(c.id, t.id);
 });
 // adding: a field on top of the column. In a person's column it also asks for the campaign, and the task is theirs
-let tmAdd = null; // { col, text } of the open field; survives a redraw
+// tmAdd = { col, text, to, held } of the open field; survives a redraw. held: its person or campaign went away meanwhile, so the field
+// moved to the first column and nothing is added by itself any more, only by Enter
+let tmAdd = null;
 function openTmAdd(col, fresh = true) {
-  if (fresh && tmAdd && tmAdd.col !== col) closeTmAdd();
-  const row = tmEl.querySelector(`.tm-col[data-col="${CSS.escape(col)}"] .add-row`), camps = teamCampaigns(teamNow()).filter(c => !col || tmv.by === 'campaigns' || sharing.people(c).includes(col));
-  if (!row || !camps.length) return void (tmAdd = null);
-  tmAdd = { col, text: tmAdd?.col === col ? tmAdd.text : '' };
-  if (!camps.some(c => c.id === tmv.to)) tmv.to = camps[0].id;
-  row.innerHTML = `<input class="t-add" placeholder="Task name, then Enter" autocomplete="off" aria-label="New task">`
-    + (tmv.by === 'people' && camps.length > 1 ? `<label class="tm-in">in <select class="tm-to" aria-label="Campaign">${camps.map(c => `<option value="${esc(c.id)}"${c.id === tmv.to ? ' selected' : ''}>${esc(c.name)}${isEnded(c) ? ' (ended)' : ''}</option>`).join('')}</select></label>` : '');
-  row.firstChild.value = tmAdd.text;
+  if (!teamNow()) return void (tmAdd = null); // (the team is gone meanwhile)
+  if (fresh && tmAdd) { if (tmAdd.held) return tmEl.querySelector('.t-add')?.focus(); closeTmAdd(); }
+  const people = tmv.by === 'people', all = teamCampaigns(teamNow()), add = tmAdd || { col, text: '', to: tmv.to, held: false };
+  const rowOf = id => tmEl.querySelector(`.tm-col[data-col="${CSS.escape(id)}"] .add-row`);
+  if (!all.length) return void (tmAdd = null);
+  if (!rowOf(add.col)) Object.assign(add, { col: people ? '' : all[0].id, held: !!add.text });
+  const camps = all.filter(c => !add.col || !people || sharing.people(c).includes(add.col));
+  if (people && !camps.some(c => c.id === add.to)) {
+    if (!fresh && add.text && add.to) Object.assign(add, { to: '', held: true });
+    else if (!add.held) add.to = camps[0]?.id || '';
+  }
+  tmAdd = add;
+  const row = rowOf(add.col), field = `<input class="t-add" placeholder="Task name, then Enter" autocomplete="off" aria-label="New task">`
+    + (people && (camps.length > 1 || add.held) ? `<label class="tm-in" data-key="in"><span>in</span> <select class="tm-to" aria-label="Campaign">${add.to ? '' : '<option value="" selected disabled>Choose a campaign</option>'}${camps.map(c => `<option value="${esc(c.id)}"${c.id === add.to ? ' selected' : ''}>${esc(c.name)}${isEnded(c) ? ' (ended)' : ''}</option>`).join('')}</select></label>` : '');
+  const put = () => { row.innerHTML = field; };
+  if (fresh) tmFlip(put); else put();
+  row.firstChild.value = add.text;
   row.firstChild.focus({ preventScroll: true });
   if (fresh) row.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: reduceMotion ? 'auto' : 'smooth' });
 }
 // what is typed becomes a task; stay: the field is there for the next one
 function putTmAdd(stay) {
-  const { col, text } = tmAdd, people = tmv.by === 'people', c = campaigns.find(x => x.id === (people ? tmv.to : col));
-  tmAdd = stay ? { col, text: '' } : null;
-  if (!text.trim() || !c?.shared) return renderTeam();
-  const t = normTask({ text: text.trim(), due: tmv.when === 'week' ? toISO(today) : '' });
+  const { col, to } = tmAdd, text = tmAdd.text.trim(), people = tmv.by === 'people', c = campaigns.find(x => x.id === (people ? to : col));
+  if (text && (!c?.shared || (people && col && !sharing.people(c).includes(col)))) { // nowhere to put it any more: it stays in the field
+    tmAdd.held = true;
+    tmFlip(renderTeam);
+    if (people && !tmAdd?.to) tmEl.querySelector('.tm-to')?.focus({ preventScroll: true });
+    return;
+  }
+  tmAdd = stay ? { col, text: '', to, held: false } : null;
+  if (!text) return tmFlip(renderTeam);
+  const t = normTask({ text, due: tmv.when === 'week' ? toISO(today) : '' });
   if (people && col) t.who = col;
   placeTop(c, t);
   commit();
 }
-const closeTmAdd = () => { if (tmAdd) putTmAdd(false); };
+const closeTmAdd = () => { if (tmAdd && !tmAdd.held) putTmAdd(false); };
 tmEl.addEventListener('input', e => { if (tmAdd && e.target.matches('.t-add')) tmAdd.text = e.target.value; });
 tmEl.addEventListener('change', e => {
   if (!e.target.matches('.tm-to')) return;
-  tmv.to = e.target.value;
+  tmAdd.to = tmv.to = e.target.value;
   saveTmv();
   e.target.closest('.add-row').firstChild.focus({ preventScroll: true });
 });
 tmEl.addEventListener('keydown', e => {
   if (!e.target.closest('.add-row') || !tmAdd || e.isComposing) return;
   if (e.key === 'Enter' && e.target.matches('.t-add')) { e.preventDefault(); if (tmAdd.text.trim()) putTmAdd(true); }
-  else if (e.key === 'Escape') { tmAdd = null; renderTeam(); }
+  else if (e.key === 'Escape') { tmAdd = null; tmFlip(renderTeam); }
 });
 // pressing or tabbing elsewhere adds what is typed (once that click has landed); the campaign list next to the field is not elsewhere
 addEventListener('pointerdown', e => { if (tmAdd && !e.target.closest?.('#tm .add-row')) { const a = tmAdd; afterPointer(() => { if (tmAdd === a) closeTmAdd(); }); } });
@@ -11508,16 +11527,20 @@ tmEl.addEventListener('focusout', e => { if (tmAdd && e.relatedTarget && !pointe
 let tmDrag = null; // by the whole card with a mouse, by its handle on a touch screen (the rest scrolls)
 tmEl.addEventListener('pointerdown', e => {
   const item = e.target.closest('.task:not(.done)');
-  if (!item || e.button !== 0 || tmv.by !== 'people' || e.target.closest('button, input') || (e.pointerType === 'touch' && !e.target.closest('.t-handle'))) return;
+  endTmDrag({}); // (one whose end was never seen)
+  if (!item || e.button !== 0 || e.ctrlKey || tmv.by !== 'people' || e.target.closest('button, input') || (e.pointerType === 'touch' && !e.target.closest('.t-handle'))) return;
   tmDrag = { item, x0: e.clientX, y0: e.clientY };
 });
 const tmTakes = (col, t) => { const c = campaignOfTask(t), id = col.dataset.col; return !!c && (!id || sharing.people(c).includes(id)); };
 window.addEventListener('pointermove', e => {
   const d = tmDrag;
   if (!d) return;
+  if (e.pointerType !== 'touch' && !(e.buttons & 1)) return endTmDrag({}); // let go where the page couldn't see it: nothing is moved
   Object.assign(d, { x: e.clientX, y: e.clientY });
   if (!d.ghost) {
     if (Math.hypot(d.x - d.x0, d.y - d.y0) < 6) return; // a click, not a drag (yet)
+    if (!d.item.isConnected) d.item = tmEl.querySelector(`.task[data-tid="${CSS.escape(d.item.dataset.tid)}"]`); // (drawn anew since the press)
+    if (!d.item) return void (tmDrag = null);
     const r = d.item.getBoundingClientRect(), ghost = d.item.cloneNode(true);
     ghost.classList.add('t-ghost');
     Object.assign(ghost.style, { left: `${r.left}px`, top: `${r.top}px`, width: `${r.width}px` });
@@ -11561,6 +11584,7 @@ function endTmDrag(e) {
   spot.classList.add('placeholder');
   landGhost(d.ghost, spot.getBoundingClientRect()).then(() => { d.ghost.remove(); spot.classList.remove('placeholder'); });
 }
+window.addEventListener('keydown', e => { if (e.key === 'Escape' && tmDrag?.ghost) { e.preventDefault(); endTmDrag({}); } });
 window.addEventListener('pointerup', endTmDrag);
 window.addEventListener('pointercancel', endTmDrag);
 
@@ -11841,7 +11865,7 @@ function redrawSoon() {
     redrawAsked = false;
     // a board quick-add field would be rebuilt (and lose its text): redraw once it's left
     const f = document.activeElement;
-    if (f?.matches('#cboard .t-add, #tm .t-add, .tm-to')) return f.addEventListener('blur', () => setTimeout(renderAll), { once: true });
+    if (f?.matches('#cboard .t-add, #tm .t-add, .tm-to')) return f.addEventListener('blur', () => afterPointer(() => setTimeout(renderAll)), { once: true });
     const busy = performance.now() - typedAt < 1000 || [...document.querySelectorAll('dialog[open]')].some(d => d.getAnimations().some(a => a.playState === 'running'));
     const glide = !busy && { campaigns: flipBoard, tasks: tkFlip, calendar: calFlip, timeline: morphTimeline, team: tmFlip }[currentView];
     if (glide) glide(renderAll); else renderAll();
