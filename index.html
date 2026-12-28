@@ -2221,6 +2221,10 @@ span.who{pointer-events:none}
 #gate .field input:-webkit-autofill{-webkit-text-fill-color:var(--ink);caret-color:var(--ink)}
 #gate .field::after{content:'';position:absolute;left:0;right:0;bottom:-2px;height:8px;background:var(--line_) 0 0/240px 8px repeat-x;pointer-events:none}
 #gate .field[hidden]{height:0;margin:0;opacity:0;visibility:hidden;overflow:hidden}
+#auth-name-row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 14px;height:64px;margin:0 0 14px}
+#gate #auth-name-row .field{margin:0}
+#gate #auth-name-row[hidden]{height:0;margin:0;opacity:0;visibility:hidden;overflow:hidden}
+@media(min-width:901px) and (min-height:730px){#gate form{min-height:446px}} /* (with room for the names, so that nothing above the form moves) */
 #auth-msg{display:block;min-height:40px;margin:-4px 0 8px;font-size:13px;line-height:19px;font-weight:500;color:var(--ink);text-wrap:pretty}
 #auth-msg.bad{color:var(--danger)}
 #auth-submit{width:100%;height:44px;font-size:15px}
@@ -2236,8 +2240,8 @@ span.who{pointer-events:none}
 :root[data-gate=busy] #gate form>:not(.gt-busy){opacity:0;visibility:hidden}
 :root[data-gate=busy] #gate .gt-busy{opacity:1;visibility:visible}
 @media(prefers-reduced-motion:no-preference){
-#gate .field{transition:height var(--dur-fold) var(--ease-fold),margin var(--dur-fold) var(--ease-fold),opacity var(--dur-leave) var(--ease-out),visibility var(--dur-fold)}
-#gate form>:not(.gt-busy,.field){transition:opacity var(--dur-leave) var(--ease-out),visibility var(--dur-leave)}
+#gate .field,#auth-name-row{transition:height var(--dur-fold) var(--ease-fold),margin var(--dur-fold) var(--ease-fold),opacity var(--dur-leave) var(--ease-out),visibility var(--dur-fold)}
+#gate form>:not(.gt-busy,.field,#auth-name-row){transition:opacity var(--dur-leave) var(--ease-out),visibility var(--dur-leave)}
 .gt-busy{transition:opacity var(--dur-enter) var(--ease-out) .1s}
 }
 /* the street, from its first house to the edge of the window; three friends in front of it */
@@ -2295,6 +2299,7 @@ span.who{pointer-events:none}
     <form id="auth-form" method="post" novalidate onsubmit="return false">
       <h2 id="auth-title">Sign in</h2>
       <p id="auth-lead">Your planner, on any computer you sign in on.</p>
+      <div id="auth-name-row" hidden><label class="field">First name <input id="auth-first" name="given-name" autocomplete="given-name" maxlength="40"></label><label class="field">Last name <input id="auth-last" name="family-name" autocomplete="family-name" maxlength="40"></label></div>
       <label class="field" id="auth-email-row">Email <input type="email" id="auth-email" name="email" autocomplete="username" autocapitalize="none" spellcheck="false"></label>
       <label class="field" id="auth-pass-row"><span id="auth-pass-word">Password</span> <input type="password" id="auth-pass" name="password" autocomplete="current-password"></label>
       <p id="auth-msg" aria-live="polite"></p>
@@ -2325,6 +2330,7 @@ function authShow(mode, sentTo = '') {
     up: { join: 'You were invited to plan with your colleagues. Create an account (or sign in) to join them.', old: 'The planner you made in this browser moves into your account. Then it opens on any computer.' }[gateWhy] || 'Your planner is kept in your account, so it opens on any computer.',
     forgot: 'We’ll email you a link to choose a new password.', reset: 'Type the new password for your account.',
     sent: `We sent a link to ${sentTo}. Click it to ${from === 'up' ? 'finish creating your account' : 'choose a new password'}.` }[mode];
+  $a('name-row').hidden = mode !== 'up';
   $a('email-row').hidden = mode === 'reset' || mode === 'sent';
   $a('pass-row').hidden = mode === 'forgot' || mode === 'sent';
   $a('pass').autocomplete = mode === 'in' ? 'current-password' : 'new-password';
@@ -9986,7 +9992,7 @@ async function startCloud(u) {
   user = u;
   coSig = null;
   if (here() && gated) return location.reload();
-  if (here()) { syncAcct(); loadProfile(); loadCompany(true); setCloud('saving'); } else gate('busy');
+  if (here()) { syncAcct(); profileIn = loadProfile(); loadCompany(true); setCloud('saving'); } else gate('busy');
   let rows;
   const face = here() ? null : sb.from('profiles').select('*').eq('id', u.id).maybeSingle().then(r => r.data, () => null); // (so that the top bar opens with it)
   try { rows = await pullAll(); } catch (e) {
@@ -10183,6 +10189,20 @@ function paintAv(el, p, textEl = el) {
   textEl.textContent = p.avatar ? '' : initialsOf(p);
   el.classList.add('av-on');
 }
+// the name typed when the account was created becomes the profile at the first sign-in; false = there is none, ask
+async function nameFromSignUp(u) {
+  const m = u.user_metadata || {}, name = k => String(m[k] || '').trim().slice(0, 40), base = profile?.username || usernameFromEmail(u.email);
+  if (!name('first_name')) return false;
+  for (let n = 1; n < 10; n++) {
+    const row = { id: u.id, first_name: name('first_name'), last_name: name('last_name'), username: n === 1 ? base : `${base.slice(0, 22)}${n}`, avatar: profile?.avatar || null, color: profile?.color || defaultColor(u.id) };
+    const { error } = await sb.from('profiles').upsert(row, { onConflict: 'id' });
+    if (user !== u) return true;
+    if (!error) { profile = { ...blankProfile(), ...row }; return true; }
+    if (error.code !== '23505') return false; // (23505: that username is taken)
+  }
+  return false;
+}
+let profileIn = Promise.resolve(); // done once the name is known, or its question is waiting in line
 async function loadProfile() {
   const u = user, cached = readJSON(PROFILE_CACHE);
   if (cached?.id === u.id) { profile = cached; syncAcct(); }
@@ -10190,10 +10210,12 @@ async function loadProfile() {
   if (user !== u) return;
   if (error) return console.warn('profile:', error.message); // offline, or the profiles table isn't set up yet
   profile = data ? { ...blankProfile(), ...data } : null;
+  const named = profile?.first_name || await nameFromSignUp(u);
+  if (user !== u) return;
   if (ours()) try { localStorage.setItem(PROFILE_CACHE, JSON.stringify(profile)); } catch (e) {}
   syncAcct();
   // no name yet: ask for one, once nothing else is on screen (the setup steps, a question, the tour)
-  if (!profile?.first_name) whenFree(() => { if (user === u && !profile?.first_name) openProfile(true); });
+  if (!named) whenFree(() => { if (user === u && !profile?.first_name) openProfile(true); });
 }
 // things that pop up after signing in (the name, joining a company) wait their turn: one at a time, never over
 // another dialog or the tour. fn may return a promise; the next waits for it.
@@ -10323,7 +10345,7 @@ function gate(mode, sentTo) {
   document.getElementById('gate-out').hidden = true;
   authShow(mode, sentTo);
   if (mode === 'reset') document.getElementById('auth-email').value = sentTo || '';
-  if (mode !== 'sent' && matchMedia('(pointer: fine)').matches) document.getElementById(mode === 'reset' ? 'auth-pass' : 'auth-email').focus();
+  if (mode !== 'sent' && matchMedia('(pointer: fine)').matches) document.getElementById({ reset: 'auth-pass', up: 'auth-first' }[mode] || 'auth-email').focus();
 }
 if (authEarly === 'sent') setTimeout(() => document.getElementById('auth-form').requestSubmit());
 authEarly = false;
@@ -10338,6 +10360,8 @@ document.getElementById('auth-form').addEventListener('submit', async e => {
     if (authMode !== mode) return; // (they went on to something else meanwhile)
     msg.textContent = t; msg.classList.toggle('bad', !!bad);
   };
+  const [first_name, last_name] = ['first', 'last'].map(k => document.getElementById(`auth-${k}`).value.trim());
+  if (mode === 'up' && !first_name) { document.getElementById('auth-first').focus(); return say('Type your first name.', true); }
   if (mode !== 'reset' && !/^\S+@\S+\.\S+$/.test(email)) return say('Enter your email address.', true);
   if (mode !== 'forgot' && password.length < 8) return say('The password needs at least 8 characters.', true);
   const btn = document.getElementById('auth-submit');
@@ -10346,7 +10370,7 @@ document.getElementById('auth-form').addEventListener('submit', async e => {
   if (!sb) try { await loadCloud(); } catch (e) { btn.disabled = false; return say('Couldn’t reach Markd. Check your connection and try again.', true); }
   const site = location.origin + location.pathname;
   const { data, error } = mode === 'in' ? await sb.auth.signInWithPassword({ email, password })
-    : mode === 'up' ? await sb.auth.signUp({ email, password, options: { emailRedirectTo: site } })
+    : mode === 'up' ? await sb.auth.signUp({ email, password, options: { emailRedirectTo: site, data: { first_name, last_name } } }) // (the name waits in the account until the first sign-in, see nameFromSignUp)
     : mode === 'forgot' ? await sb.auth.resetPasswordForEmail(email, { redirectTo: site })
     : await sb.auth.updateUser({ password });
   btn.disabled = false;
@@ -10415,7 +10439,7 @@ async function loadCompany(first) {
   teamTab();
   shareRefresh();
   loadNotices();
-  if (first) { coListen(); coInvites(); }
+  if (first) { coListen(); profileIn.finally(() => user === u && coInvites()); } // (the name's question comes before joining)
 }
 // changes by colleagues (someone joins, is let in, teams change) arrive live; the company is read again
 function coListen() {
@@ -10452,6 +10476,11 @@ function coInvites() {
   });
 }
 async function coJoin(code) {
+  if (!profile?.first_name) { // colleagues must see who it is
+    if (!profDlg.open) openProfile(true);
+    await new Promise(done => profDlg.addEventListener('close', done, { once: true }));
+    if (!profile?.first_name) return;
+  }
   const { error } = await sb.rpc('join_company', { code });
   if (error) return ask({ title: 'Couldn’t join', text: rpcErr(error), ok: 'OK', danger: false });
   await loadCompany();
@@ -10462,6 +10491,7 @@ async function openCompany() {
   coRenaming = null;
   openDlg(coDlg);
   renderCompany();
+  if (co?.me) loadCompany(); // (names and photos that changed since: they don't arrive live)
   if (!co?.me) {
     document.getElementById('co-new-name').focus();
     const d = await myDomain();
