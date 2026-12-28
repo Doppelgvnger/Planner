@@ -9623,7 +9623,7 @@ async function fetchAll() {
   let got;
   for (let again = false; ; again = true) {
     const [own, shared] = await Promise.all([Promise.all(OWN.map(tbl => fetchRows(tbl, uid))), fetchShared()]);
-    if (user?.id !== uid) throw Error('signed out');
+    if (user?.id !== uid || !hasSession()) throw Error('signed out'); // (without a session the answer is "nothing", not an error)
     got = [...own, ...shared];
     for (const r of [...got[0], ...got[3]]) known.delete(r.id);
     if (!known.size || again) break; // (a campaign in neither place may have been moving from one to the other just now: look again)
@@ -10084,7 +10084,7 @@ function addOld(next, old, mine, examples) {
       if (t.done) done.push(t.id);
       const i = list.findIndex(x => x.id === t.id);
       if (i < 0) { if (!gone.has(t.id)) { const id = taken.has(t.id) ? uid() : t.id; taken.add(id); if (t.done) done.push(id); list.push({ ...t, id }); } continue; }
-      if (['text', 'desc'].some(k => t[k] && t[k] !== list[i][k])) lost.push({ type: 'task', t: { ...t, id: uid() }, cid: c.id, cname: c.name, color: c.color, at: Date.now() + lost.length });
+      if (['text', 'desc'].some(k => t[k] && t[k] !== list[i][k]) && !bin.some(x => x.t?.text === t.text && x.t.desc === t.desc)) lost.push({ type: 'task', t: { ...t, id: uid() }, cid: c.id, cname: c.name, color: c.color, at: Date.now() + lost.length });
       list[i] = merge3(undefined, list[i], t);
     }
   };
@@ -10101,7 +10101,7 @@ function addOld(next, old, mine, examples) {
     if (!real(n) || gone.has(n.id)) continue;
     const twin = notesNow.find(y => y.id === n.id);
     if (!twin) notesNow.push(n);
-    else if (n.body !== twin.body || n.title !== twin.title) notesNow.splice(notesNow.indexOf(twin) + 1, 0, { ...n, id: uid() }); // (written on in both places: both stay)
+    else if (!notesNow.some(y => y.body === n.body && y.title === n.title)) notesNow.splice(notesNow.indexOf(twin) + 1, 0, { ...n, id: uid() }); // (written on in both places: both stay)
   }
   const old2 = (mine(TRASH_STORE) || []).filter(x => !gone.has((x.c || x.t || x.n)?.id)).map(x => (x.c ? { ...x, c: swapIds(x.c, to) } : x.t ? { ...x, t: swapIds(x.t, to) } : x));
   for (const [k, v, was] of [[SETUP_STORE, setupNow, SETUP_DEFAULT], [STORE, camps, []], [GENERAL_STORE, gen, []], ['planner.notes.v1', notesNow, []], [TRASH_STORE, [...lost, ...bin, ...old2], []]])
