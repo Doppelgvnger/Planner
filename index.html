@@ -2122,6 +2122,25 @@ span.who{pointer-events:none}
 .wp hr{height:1px;margin:6px 8px;border:0;background:var(--line)}
 .wp-note{margin:6px 8px 4px;color:var(--ink-3);font-size:12px;font-weight:400}
 .wp.sheet{left:0!important;right:0;top:auto!important;bottom:0;width:auto;max-width:none;padding:12px 12px calc(12px + env(safe-area-inset-bottom));border-width:1px 0 0;border-radius:14px 14px 0 0;box-shadow:0 -12px 40px rgba(var(--sh),.18)}.wp.sheet .wp-i{height:44px}
+/* the bell and its list */
+.bell{--b-bell:url(data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAADgAAACoBAMAAABHzjBuAAAAD1BMVEUAAAAAAAAAAAAAAAAAAABPDueNAAAABXRSTlMAWZ7W/3mDXncAAAHeSURBVHja7ZhbcoMwDEVN0AKYThZAJ14A08kCRND+15S6JOCHdHlMQj9a/8UnkrGRdC2c+/UhiAkfDU8AkoSBmEgHmGo7MWVdGm1Ihc9J0vxOc1Sa0vz/0lQwZMXJCphMLMDOhudsL8neSAYE5TUw/QmhexOkT2TZAHhN4DV3K3aOJGFUxFQcKUXURME7hXpbSXPxSVLMSZKMFdCp7Lnm6ePn5xfKs4cbNjKbtXCPztAqCuGcyKwY8GFQqRlNW1ClWvc/0KA0S16nKx1Y0l7zCgLB28oxZwVDXSlZPdqQJTo8FlukKwqsJm9bRYfeIjouPvL8iTLRATDXlQxKBvv1utIgyHbYLcBmNwRuCUMsihxLuH0mtaIrrLvxSWiHQPbhonRbqw77Rcdpbns7jUBFYFt0zo97nwlrSx7CIS5dU/eKzmDvppY/Ih0M+xX0ut8CF1+nblw9I3fYKB2j05tYLYkstyReVQc2FXZ3S0IbWpJGyU1D1iWFsCXpM9gidVjbWCx1HXwE7NNHaBFMLW9JIHqwprsIhOA9xM0NKfrOkZJwceOaPwZImRecZclwLtqOHf1K+bHgIS1Kgfffu+sqs8SDe2qYJxuKM8sJjVkPypCpd4RkJZiC27g/pJe5A2zP+wIL850hAAAAAElFTkSuQmCC);position:relative;flex:none;width:28px;height:28px;margin:-3px -5px;padding:0;border:0;background:none;color:var(--ink-2);cursor:pointer}.bell[hidden]{display:none}
+.bell::before{content:'';position:absolute;inset:0;background:currentColor;-webkit-mask:var(--b-bell) 0 var(--fy,0%)/100% 300% no-repeat;mask:var(--b-bell) 0 var(--fy,0%)/100% 300% no-repeat}
+.bell::after{content:'';position:absolute;right:2px;top:2px;width:9px;height:9px;border-radius:50%;background:var(--red);box-shadow:0 0 0 2px var(--surface);opacity:0;transition:opacity .2s}.bell.new::after{opacity:1}
+@media(max-width:480px){.top-tools:has(.bell:not([hidden])){gap:11px}}/* or the tools fall under the logo */
+.bell[aria-expanded="true"]{color:var(--ink)}@media(hover:hover){.bell:hover{color:var(--ink)}}
+.bl{width:min(360px,calc(100vw - 16px));max-height:min(520px,calc(100dvh - 80px));padding:8px;overflow-y:auto;overscroll-behavior:contain;opacity:0;transition:opacity var(--dur-leave) var(--ease-out),transform var(--dur-leave) var(--ease-out),overlay var(--dur-leave) allow-discrete,display var(--dur-leave) allow-discrete}
+.bl:popover-open{opacity:1;transition-duration:var(--dur-enter)}@starting-style{.bl:popover-open{opacity:0}}
+.bl h2{margin:6px 8px 8px;font:600 14px/1.3 Inter,sans-serif}
+.bl-g,.bl-i{display:flex;gap:10px;box-sizing:border-box;width:100%;padding:8px;border:0;border-radius:5px;background:none;color:inherit;font:400 13.5px/1.4 Inter,sans-serif;text-align:left}
+.bl-g>.face{margin-top:1px}.bl-t{flex:1;min-width:0;overflow-wrap:anywhere}.bl-t b{font-weight:600}.bl-t small{display:block;margin-top:1px;color:var(--ink-3);font-size:12px}
+.bl-t q{quotes:none;font-weight:600}.bl-t q,.bl-i>span{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+.bl button{cursor:pointer}@media(hover:hover){.bl button:hover{background:var(--rub)}}.bl button:focus-visible{outline:2px solid var(--ink);outline-offset:-2px}
+.bl-i{margin-left:32px;width:calc(100% - 32px);padding:5px 8px}.bl-i>span{flex:1;min-width:0;overflow-wrap:anywhere}.bl-i time{flex:none;color:var(--ink-2);font-variant-numeric:tabular-nums}
+.bl .fresh::after{content:'';flex:none;width:8px;height:8px;margin:6px 0 0;border-radius:50%;background:#85aae8}
+.bl-i[hidden]{display:none}.bl-more{color:var(--ink-3)}
+.bl.sheet{right:0!important;width:auto;max-height:80dvh;opacity:1;transform:translateY(100%)}.bl.sheet:popover-open{transform:none}@starting-style{.bl.sheet:popover-open{transform:translateY(100%)}}
+.bl.sheet .bl-g{padding-block:11px}.bl.sheet .bl-i{padding-block:11px}
+@media(prefers-reduced-motion:reduce){.bl.sheet{opacity:0;transform:none}.bl.sheet:popover-open{opacity:1}@starting-style{.bl.sheet:popover-open{opacity:0;transform:none}}}
 .who-field{display:flex;align-items:center;gap:9px;box-sizing:border-box;width:100%;min-width:0;height:40px;padding:0 12px;border:0;background:var(--line_) left bottom/240px 8px repeat-x;color:var(--ink);font:400 14px/20px Inter,sans-serif;text-align:left;cursor:pointer}
 .who-field span:not(.face){flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #td-who-row[hidden],#ed-who-row[hidden]{display:none}
@@ -2165,6 +2184,7 @@ span.who{pointer-events:none}
     <button class="link subtle" id="open-auth" hidden>Sign in</button>
     <button class="link subtle" id="open-backup">Backup</button>
     <button class="link subtle" id="open-settings">Settings</button>
+    <button type="button" class="bell" id="bell" hidden aria-label="Notifications" title="Notifications" popovertarget="bell-pop"></button>
     <button type="button" class="acct-btn" id="acct-btn" hidden aria-label="Your account"><span class="acct-ini"></span><i class="acct-dot"></i></button>
     <button type="button" class="tour-q" id="open-tour" title="Take the tour" aria-label="Take the tour">?</button>
     <button type="button" class="pet-btn" id="open-pet" aria-label="Your monster"><i class="pet-cnt" id="pet-cnt" hidden></i></button>
@@ -9750,6 +9770,7 @@ function applyRemote(fresh) {
   if (netBusy || midDrag()) { applyTimer = setTimeout(applyRemote, 300, fresh); return; }
   if (fresh !== true && inBoth()) return resyncSoon(0); // (on its way from the own ones to the shared ones or back)
   takeIn();
+  paintBell();
   if (cloud.dirty.length) schedulePush(300);
 }
 // after the live connection dropped (sleep, no network) something may have been missed: fetch everything once
@@ -9870,6 +9891,7 @@ async function signOut(quiet) {
   coDomain = null;
   coChannel?.unsubscribe();
   coChannel = null;
+  closeBell();
   await sb.auth.signOut();
   setCloud('off');
   syncAcct();
@@ -10146,6 +10168,7 @@ async function loadCompany(first) {
   renderCompany();
   coLoaded();
   shareRefresh();
+  loadNotices();
   if (first) { coListen(); coInvites(); }
 }
 // changes by colleagues (someone joins, is let in, teams change) arrive live; the company is read again
@@ -10872,6 +10895,134 @@ window.addEventListener('scroll', e => { if (wp && !wpEl.contains(e.target)) pla
 window.addEventListener('resize', () => { if (wp) placePeople(); });
 document.addEventListener('close', e => { if (wp && e.target.contains?.(wpEl)) closePeople(true); }, true);
 
+// ---------- notices: the bell ----------
+// The database writes them (tell_… in dev/supabase.sql) and says only who, what and when. Here they are put into words, with the names
+// of things as I see them now; one about something I don't see (any more) is left out.
+const bellBtn = document.getElementById('bell'), bellPop = document.createElement('div');
+bellPop.id = 'bell-pop';
+bellPop.setAttribute('role', 'dialog');
+bellPop.setAttribute('aria-label', 'Notifications');
+bellPop.setAttribute('popover', 'auto');
+if ('popover' in HTMLElement.prototype) document.body.append(bellPop); // (without it there is no bell)
+const bellOpen = () => bellPop.isConnected && bellPop.matches(':popover-open');
+let notices = null, bellChannel = null, bellTimer = 0; // null = not read yet, or no company: no bell
+async function loadNotices() {
+  const u = user;
+  if (!co?.me || co.me.role === 'pending') return closeBell();
+  const { data, error } = await sb.from('notices').select('*').gte('at', new Date(Date.now() - 30 * 864e5).toISOString()).order('at', { ascending: false }).limit(200);
+  if (user !== u || !co?.me || error) return; // (offline, or a database without them yet)
+  notices = data;
+  paintBell();
+  if (bellChannel) return;
+  bellChannel = sb.channel(`notices-${u.id}`);
+  bellChannel.on('postgres_changes', { event: '*', schema: 'public', table: 'notices', filter: `user_id=eq.${u.id}` }, bellSoon);
+  let joined = false;
+  bellChannel.subscribe(status => {
+    if (status !== 'SUBSCRIBED') return;
+    if (joined) bellSoon();
+    joined = true;
+  });
+}
+const bellSoon = () => { clearTimeout(bellTimer); bellTimer = setTimeout(() => user && loadNotices(), 300); };
+function closeBell() {
+  bellChannel?.unsubscribe();
+  bellChannel = notices = null;
+  clearTimeout(bellTimer);
+  if (bellOpen()) bellPop.hidePopover();
+  paintBell();
+}
+// what a notice is about, or null
+function noticeOf(n) {
+  if (!co?.me) return null;
+  if (n.kind === 'assigned' || n.kind === 'due') {
+    const t = taskByTid(n.ref), c = t && campaignOfTask(t);
+    return c?.shared && sharing.who(t, c) === user.id ? { t, c } : null;
+  }
+  if (n.kind === 'shared' || n.kind === 'owner') {
+    const c = campaigns.find(x => x.id === n.ref);
+    return c?.shared && (n.kind === 'shared' || sharing.isOwner(c)) ? { c } : null;
+  }
+  if (n.kind === 'team') {
+    const team = co.teams.find(t => t.id === n.ref);
+    return team && co.tm.some(x => x.team_id === n.ref && x.user_id === user.id) ? { team } : null;
+  }
+  return n.kind === 'join' && co.me.role === 'admin' && co.members.some(m => m.user_id === n.ref && m.role === 'pending') ? {} : null;
+}
+function paintBell() {
+  const fresh = (notices || []).some(n => !n.seen && noticeOf(n));
+  bellBtn.hidden = !notices || !bellPop.isConnected;
+  bellBtn.classList.toggle('new', fresh);
+  bellBtn.setAttribute('aria-label', fresh ? 'Notifications: something new' : 'Notifications');
+}
+function ago(ts) {
+  const d = new Date(ts), min = Math.floor((Date.now() - d) / 6e4), days = diffDays(dayOf(d), dayOf(new Date()));
+  return min < 1 ? 'just now' : min < 60 ? `${min} min ago` : days < 1 ? `${Math.floor(min / 60)} h ago` : days === 1 ? 'yesterday' : fmt(d);
+}
+// the same person giving me several tasks (or moving several dates) on one day is one entry with the tasks under it
+function drawBell() {
+  const groups = [];
+  for (const n of notices) {
+    const about = noticeOf(n);
+    if (!about) continue;
+    const key = about.t ? [n.kind, n.actor, n.seen, dayOf(new Date(n.at)).getTime()].join() : null, g = key && groups.find(x => x.key === key);
+    if (g) g.list.push({ n, ...about }); else groups.push({ key, list: [{ n, ...about }] });
+  }
+  const day = t => fmt(fromISO(t.due)), name = t => esc(t.text || 'Untitled');
+  bellPop.innerHTML = '<h2>Notifications</h2>' + (groups.map(({ list }) => {
+    const [{ n, t, c, team }] = list, many = list.length, known = n.actor && co.profiles.has(n.actor), who = `<b>${known ? esc(personOf(n.actor)) : 'Someone'}</b>`;
+    const text = many > 1 ? (n.kind === 'due' ? `${who} changed the dates of ${many} of your tasks` : `${who} assigned you ${many} tasks`)
+      : n.kind === 'assigned' ? `${who} assigned you <q>${name(t)}</q>`
+      : n.kind === 'due' ? (!t.due ? `${who} took the date off <q>${name(t)}</q>` : `${who} ${n.was ? `moved your task to ${day(t)}` : `set a date, ${day(t)}, for your task`} <q>${name(t)}</q>`)
+      : n.kind === 'shared' ? `${who} shared <b>${esc(c.name)}</b> with ${esc(teamOf(c))}`
+      : n.kind === 'owner' ? `<b>${esc(c.name)}</b> is yours now: you’re its owner`
+      : n.kind === 'team' ? `${who} added you to <b>${esc(team.name)}</b>`
+      : `${who} asks to join ${esc(co.company.name)}`;
+    const camps = t ? [...new Set(list.map(x => x.c.name))] : [], small = [camps.length === 1 ? esc(camps[0]) : '', ago(n.at)].filter(Boolean).join(' · ');
+    const key = x => `data-k="${esc(x.kind)}" data-r="${esc(x.ref)}"`, fresh = n.seen ? '' : ' fresh';
+    const head = `${known ? smallFace(n.actor) : '<span class="face s blank" aria-hidden="true"></span>'}<span class="bl-t">${text}<small>${small}</small></span>`;
+    if (many === 1) return `<button type="button" class="bl-g${fresh}" ${key(n)}>${head}</button>`;
+    return `<div class="bl-g${fresh}">${head}</div>${list.map((x, i) => `<button type="button" class="bl-i" ${key(x.n)}${i > 2 && many > 4 ? ' hidden' : ''}><span>${name(x.t)}</span>${n.kind === 'due' ? `<time>${x.t.due ? day(x.t) : 'no date'}</time>` : ''}</button>`).join('')}${many > 4 ? `<button type="button" class="bl-i bl-more">${many - 3} more</button>` : ''}`;
+  }).join('') || '<p class="wp-note">Nothing here yet. When a colleague gives you a task, moves its date or shares a campaign with you, you’ll see it here.</p>');
+}
+bellPop.addEventListener('beforetoggle', e => {
+  if (e.newState !== 'open') return;
+  const r = bellBtn.getBoundingClientRect();
+  bellPop.className = `wp bl${innerWidth <= 560 ? ' sheet' : ''}`;
+  bellPop.style.top = `${Math.round(r.bottom + 8)}px`;
+  bellPop.style.right = `${Math.round(Math.max(8, document.documentElement.clientWidth - r.right - 8))}px`;
+  drawBell();
+  bellPop.scrollTop = 0;
+  // the list keeps its dots while it is open; the bell's own goes, here and on my other computers
+  if (!notices.some(n => !n.seen)) return;
+  sb.rpc('read_notices', { upto: notices[0].at }).then(({ error }) => error && console.warn('notices:', error.message));
+  notices.forEach(n => { n.seen = true; });
+  paintBell();
+});
+bellPop.addEventListener('click', e => {
+  const b = e.target.closest('button');
+  if (!b) return;
+  if (b.matches('.bl-more')) {
+    let x = b.previousElementSibling, first = x;
+    for (; x.hidden; x = x.previousElementSibling) { x.hidden = false; first = x; }
+    b.remove();
+    return first.focus({ preventScroll: true });
+  }
+  const { k, r } = b.dataset, about = noticeOf({ kind: k, ref: r });
+  bellPop.hidePopover();
+  if (!about) return ask({ title: 'It’s not here any more', text: 'It was changed or deleted a moment ago.', ok: 'OK', danger: false });
+  if (about.t) { seeTask(about.t, about.c); return openTask(about.c.id, about.t.id); }
+  if (about.c) return openDialog(about.c.id);
+  coTab = k === 'team' ? 'teams' : 'people';
+  openCompany();
+});
+window.addEventListener('keydown', e => {
+  if (e.key !== 'Escape' || !bellOpen()) return;
+  e.preventDefault();
+  e.stopPropagation(); // (only the list closes)
+  bellPop.hidePopover();
+}, true);
+window.addEventListener('resize', () => { if (bellOpen()) bellPop.hidePopover(); });
+
 // ---------- who does a task: the face on its row, the field in the task dialog and in the editor ----------
 const mineFirst = ids => [...ids].sort((a, b) => (b === user?.id) - (a === user?.id));
 function whoPicker(c, value, at, keys, pick) {
@@ -11514,7 +11665,7 @@ if(currentView==='home')showView('home');
 <script>
 (() => { // the line boil. One control at a time: the one under the mouse, or, after Tab and arrows, the one in focus
 const root=document.documentElement,still=matchMedia('(prefers-reduced-motion:reduce)');
-const H=`.btn,.tab,.zoom button,.link,.td-quick button,.set-quick button,.up-item,.tk-nav,.toggle,.tk-merge,.chip,.swatch:not(.add),.dlg-x,.ed-x,.tour-q,.brand,.hm-row button,.hscroll-thumb,.dp button`,FY=['0%','50%','100%'];let over=null,el=null,n=0,t=0,x,y;
+const H=`.btn,.tab,.zoom button,.link,.td-quick button,.set-quick button,.up-item,.tk-nav,.toggle,.tk-merge,.chip,.swatch:not(.add),.dlg-x,.ed-x,.tour-q,.bell,.brand,.hm-row button,.hscroll-thumb,.dp button`,FY=['0%','50%','100%'];let over=null,el=null,n=0,t=0,x,y;
 const live=()=>{ // who should boil now
   if(document.hidden||still.matches)return null;
   if(over&&!over.isConnected)over=document.querySelector(':hover:is('+H+')'); // the list was drawn again under a resting pointer
