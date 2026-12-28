@@ -2,7 +2,7 @@
 Campaign planner for the user's girlfriend (marketing project manager, uses it on a Mac in a browser tab). UI in English; the user writes in Russian. HTML/CSS/JS in one file (`index.html`) plus drawings in `art/`, no build, no backend. Git repo `Doppelgvnger/Planner`, branch `main`, lives in `~/GIT/Planner` (`~/Claude Code/Projects/Planner` is a symlink to it).
 
 ## Run / deploy
-- Live: https://markd.day/ (since 2026-12-28; the old doppelgvnger.github.io/Planner/ redirects there). GitHub Pages from `main` root, address in `CNAME` (never delete it); `git push` deploys in ~1 min. DNS at Spaceship: four A records + `www` to GitHub, the rest is mail (Resend), leave it. Supabase > Authentication > URL Configuration holds the address the mails lead to.
+- Live: https://markd.day/ (since 2026-12-28; the old doppelgvnger.github.io/Planner/ redirects there). GitHub Pages from `main` root, address in `CNAME` (never delete it); `git push` deploys in ~1 min. DNS at Spaceship: four A records + `www` to GitHub, TXT `_github-pages-challenge-Doppelgvnger` (keeps the domain verified for this GitHub account, never delete it), the rest is mail (Resend), leave it. Supabase > Authentication > URL Configuration holds the address the mails lead to.
 - Local: serve the folder over http (`python3 -m http.server`): from `file://` browsers refuse masks from files, so houses, titles and furniture lose parts. Test in headless Firefox with a temp profile (on the Mac `firefox` = `/Applications/Firefox.app/Contents/MacOS/firefox`): `firefox -headless -no-remote -profile <tmp> --window-size=W,H --screenshot out.png <url>`; seed data by injecting a `<script>` that writes localStorage into a scratch copy.
 
 ## Workflow
