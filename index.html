@@ -10380,7 +10380,7 @@ const coDlg = document.getElementById('co-dlg'), JOIN_STORE = 'planner.join.v1',
 let co = null, coChannel = null, coTab = 'people', coTimer = 0, coRenaming = null, coDomain = null;
 // my email's domain if it's a company's own (gmail.com and the like don't count), asked once per sign-in
 const myDomain = () => (coDomain ||= sb.rpc('my_domain').then(r => r.data || null, () => null));
-// an invite link (…/Planner/?join=CODE) is remembered until the person has signed in
+// an invite link (markd.day/?join=CODE) is remembered until the person has signed in
 (() => {
   const q = new URLSearchParams(location.search), code = q.get('join');
   if (!code) return;
@@ -11527,7 +11527,7 @@ function cloudInit() {
     recovering = false;
     gate('in');
     const msg = document.getElementById('auth-msg');
-    msg.textContent = 'That link is old or was asked for in another browser. Just created your account? Sign in.';
+    msg.textContent = 'That link is old or was asked for in another browser. Just created your account? Sign in. Forgot your password? Ask for a new link.';
     msg.classList.add('bad');
   });
 }
