@@ -765,3 +765,119 @@ do $$ begin
   begin alter publication supabase_realtime add table public.shared_campaigns; exception when duplicate_object then null; end;
   begin alter publication supabase_realtime add table public.shared_tasks; exception when duplicate_object then null; end;
 end $$;
+
+-- ---------- notices: what happened that concerns me (the bell) ----------
+-- Written here, by the change itself, so they come even when nobody's page is open. One row per person, kind and thing: the same thing
+-- happening again brings its row back up instead of adding another. Never about what I did myself. Names are not kept here: the page
+-- looks them up in what the person may see, and hides a notice whose task, campaign or team is out of their sight.
+create table if not exists public.notices (
+  user_id uuid not null references auth.users (id) on delete cascade,
+  kind text not null check (kind in ('assigned', 'due', 'shared', 'owner', 'team', 'join')),
+  ref text not null, -- the task (assigned, due), campaign (shared, owner), team (team) or person (join)
+  actor uuid references auth.users (id) on delete set null,
+  was text, -- (due) the date before
+  at timestamptz not null default clock_timestamp(),
+  seen boolean not null default false,
+  primary key (user_id, kind, ref)
+);
+alter table public.notices enable row level security;
+drop policy if exists "own rows" on public.notices;
+create policy "own rows" on public.notices for select to authenticated using (user_id = (select auth.uid()));
+revoke all on public.notices from anon, authenticated;
+grant select on public.notices to authenticated;
+
+create or replace function public.tell(who uuid, kind text, ref text, was text default null) returns void language plpgsql security definer set search_path = '' as $$
+#variable_conflict use_column
+begin
+  if tell.who is null or tell.who = auth.uid() then return; end if;
+  insert into public.notices as n (user_id, kind, ref, actor, was) values (tell.who, tell.kind, tell.ref, auth.uid(), tell.was)
+    on conflict (user_id, kind, ref) do update set actor = excluded.actor, at = excluded.at, seen = false,
+      was = case when n.seen then excluded.was else n.was end; -- (moved twice before I looked: from the date I knew)
+end $$;
+
+-- a task is given to somebody, or the date of theirs moves
+create or replace function public.tell_task() returns trigger language plpgsql security definer set search_path = '' as $$
+declare w text := new.data ->> 'who'; b text; d text := coalesce(new.data ->> 'due', ''); o text; u uuid;
+begin
+  if tg_op = 'INSERT' then
+    if new.created_at < now() then return null; end if; -- (not new: it moved here from another campaign)
+  else
+    b := old.data ->> 'who'; o := coalesce(old.data ->> 'due', '');
+    if b is not distinct from w and o = d then return null; end if;
+    if b is distinct from w then delete from public.notices where user_id::text = b and kind in ('assigned', 'due') and ref = new.id; end if;
+  end if;
+  if w is null or new.data -> 'done' = 'true' or new.data -> 'archived' = 'true' then return null; end if;
+  select p into u from public.shared_people(new.campaign_id) p where p::text = w;
+  if u is null then return null; end if;
+  if tg_op = 'INSERT' or b is distinct from w then perform public.tell(u, 'assigned', new.id); return null; end if;
+  -- back on the date they know, or they moved it themselves: nothing to tell any more
+  delete from public.notices where user_id = u and kind = 'due' and ref = new.id and (u = auth.uid() or (not seen and was = d));
+  if not found and not exists (select 1 from public.notices where user_id = u and kind = 'assigned' and ref = new.id and not seen) then
+    perform public.tell(u, 'due', new.id, o);
+  end if;
+  return null;
+end $$;
+drop trigger if exists tell on public.shared_tasks;
+create trigger tell after insert or update of data on public.shared_tasks for each row execute function public.tell_task();
+
+-- a campaign is shared with my team, or becomes mine
+create or replace function public.tell_campaign() returns trigger language plpgsql security definer set search_path = '' as $$
+begin
+  if tg_op = 'INSERT' then
+    perform public.tell(m.user_id, 'shared', new.id) from public.team_members m where m.team_id = new.team_id order by m.user_id;
+  elsif new.owner is distinct from old.owner then
+    delete from public.notices where user_id = old.owner and kind = 'owner' and ref = new.id;
+    perform public.tell(new.owner, 'owner', new.id);
+  end if;
+  return null;
+end $$;
+drop trigger if exists tell on public.shared_campaigns;
+create trigger tell after insert or update of owner on public.shared_campaigns for each row execute function public.tell_campaign();
+
+create or replace function public.tell_team() returns trigger language plpgsql security definer set search_path = '' as $$
+begin
+  perform public.tell(new.user_id, 'team', new.team_id::text);
+  return null;
+end $$;
+drop trigger if exists tell on public.team_members;
+create trigger tell after insert on public.team_members for each row execute function public.tell_team();
+
+-- somebody asks to join: the admins hear of it, until one of them has answered. Whoever leaves takes no notices along
+create or replace function public.tell_member() returns trigger language plpgsql security definer set search_path = '' as $$
+begin
+  if tg_op = 'INSERT' then
+    perform public.tell(m.user_id, 'join', new.user_id::text) from public.members m where m.company_id = new.company_id and m.role = 'admin' order by m.user_id;
+  elsif old.role = 'pending' then
+    delete from public.notices where kind = 'join' and ref = old.user_id::text;
+  else
+    delete from public.notices n using (select x.user_id, x.kind, x.ref from public.notices x where x.user_id = old.user_id for update skip locked) g
+      where n.user_id = g.user_id and n.kind = g.kind and n.ref = g.ref;
+  end if;
+  return null;
+end $$;
+drop trigger if exists tell_new on public.members;
+drop trigger if exists tell_let_in on public.members;
+drop trigger if exists tell_gone on public.members;
+create trigger tell_new after insert on public.members for each row when (new.role = 'pending') execute function public.tell_member();
+create trigger tell_let_in after update of role on public.members for each row when (old.role = 'pending' and new.role <> 'pending') execute function public.tell_member();
+create trigger tell_gone after delete on public.members for each row execute function public.tell_member();
+
+-- I have opened the bell: everything up to the newest one I was shown is seen, and what is older than 30 days goes.
+-- (skip locked: one that is being written this moment is news again anyway, and nobody waits for anybody)
+create or replace function public.read_notices(upto timestamptz) returns void language plpgsql security definer set search_path = '' as $$
+begin
+  update public.notices n set seen = true
+    from (select x.kind, x.ref from public.notices x where x.user_id = auth.uid() and not x.seen and x.at <= upto for update skip locked) g
+    where n.user_id = auth.uid() and n.kind = g.kind and n.ref = g.ref;
+  delete from public.notices n
+    using (select x.kind, x.ref from public.notices x where x.user_id = auth.uid() and x.at < now() - interval '30 days' for update skip locked) g
+    where n.user_id = auth.uid() and n.kind = g.kind and n.ref = g.ref;
+end $$;
+
+do $$ declare f text; begin
+  foreach f in array array['tell(uuid, text, text, text)', 'tell_task()', 'tell_campaign()', 'tell_team()', 'tell_member()', 'read_notices(timestamptz)'] loop
+    execute format('revoke execute on function public.%s from public, anon, authenticated', f);
+  end loop;
+  grant execute on function public.read_notices(timestamptz) to authenticated;
+  begin alter publication supabase_realtime add table public.notices; exception when duplicate_object then null; end;
+end $$;
