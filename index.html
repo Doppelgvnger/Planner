@@ -2128,7 +2128,7 @@ span.who{pointer-events:none}
 .bell::before{content:'';position:absolute;inset:0;background:currentColor;-webkit-mask:var(--b-bell) 0 var(--fy,0%)/100% 300% no-repeat;mask:var(--b-bell) 0 var(--fy,0%)/100% 300% no-repeat}
 .bell::after{content:'';position:absolute;right:2px;top:2px;width:9px;height:9px;border-radius:50%;background:var(--red);box-shadow:0 0 0 2px var(--surface);opacity:0;transition:opacity .2s}.bell.new::after{opacity:1}
 @media(max-width:480px){.top-tools:has(.bell:not([hidden])){gap:11px}}/* or the tools fall under the logo */
-.bell[aria-expanded="true"]{color:var(--ink)}@media(hover:hover){.bell:hover{color:var(--ink)}}
+.bell.on{color:var(--ink)}@media(hover:hover){.bell:hover{color:var(--ink)}}
 .bl{width:min(360px,calc(100vw - 16px));max-height:min(520px,calc(100dvh - 80px));padding:8px;overflow-y:auto;overscroll-behavior:contain;opacity:0;transition:opacity var(--dur-leave) var(--ease-out),transform var(--dur-leave) var(--ease-out),overlay var(--dur-leave) allow-discrete,display var(--dur-leave) allow-discrete}
 .bl:popover-open{opacity:1;transition-duration:var(--dur-enter)}@starting-style{.bl:popover-open{opacity:0}}
 .bl h2{margin:6px 8px 8px;font:600 14px/1.3 Inter,sans-serif}
@@ -10906,12 +10906,13 @@ bellPop.setAttribute('aria-label', 'Notifications');
 bellPop.setAttribute('popover', 'auto');
 if ('popover' in HTMLElement.prototype) document.body.append(bellPop); // (without it there is no bell)
 const bellOpen = () => bellPop.isConnected && bellPop.matches(':popover-open');
-let notices = null, bellChannel = null, bellTimer = 0; // null = not read yet, or no company: no bell
+let notices = null, bellChannel = null, bellTimer = 0, bellReads = 0; // null = not read yet, or no company: no bell
 async function loadNotices() {
-  const u = user;
+  const u = user, reads = bellReads;
   if (!co?.me || co.me.role === 'pending') return closeBell();
   const { data, error } = await sb.from('notices').select('*').gte('at', new Date(Date.now() - 30 * 864e5).toISOString()).order('at', { ascending: false }).limit(200);
   if (user !== u || !co?.me || error) return; // (offline, or a database without them yet)
+  if (reads !== bellReads) return bellSoon(); // (asked before I opened the bell: it doesn't know what I have seen since)
   notices = data;
   paintBell();
   if (bellChannel) return;
@@ -10934,10 +10935,10 @@ function closeBell() {
 }
 // what a notice is about, or null
 function noticeOf(n) {
-  if (!co?.me) return null;
+  if (!user || !co?.me) return null;
   if (n.kind === 'assigned' || n.kind === 'due') {
     const t = taskByTid(n.ref), c = t && campaignOfTask(t);
-    return c?.shared && sharing.who(t, c) === user.id ? { t, c } : null;
+    return c?.shared && sharing.who(t, c) === user.id && !(n.kind === 'due' && n.was === t.due) ? { t, c } : null; // (moved back: no news)
   }
   if (n.kind === 'shared' || n.kind === 'owner') {
     const c = campaigns.find(x => x.id === n.ref);
@@ -10968,24 +10969,25 @@ function drawBell() {
     const key = about.t ? [n.kind, n.actor, n.seen, dayOf(new Date(n.at)).getTime()].join() : null, g = key && groups.find(x => x.key === key);
     if (g) g.list.push({ n, ...about }); else groups.push({ key, list: [{ n, ...about }] });
   }
-  const day = t => fmt(fromISO(t.due)), name = t => esc(t.text || 'Untitled');
+  const day = t => fmt(fromISO(t.due)), name = t => esc(t.text || 'Untitled'), cut = v => esc([...v].length > 60 ? `${[...v].slice(0, 59).join('')}…` : v);
   bellPop.innerHTML = '<h2>Notifications</h2>' + (groups.map(({ list }) => {
-    const [{ n, t, c, team }] = list, many = list.length, known = n.actor && co.profiles.has(n.actor), who = `<b>${known ? esc(personOf(n.actor)) : 'Someone'}</b>`;
+    const [{ n, t, c, team }] = list, many = list.length, known = n.actor && co.profiles.has(n.actor), who = `<b>${known ? cut(personOf(n.actor)) : 'Someone'}</b>`;
     const text = many > 1 ? (n.kind === 'due' ? `${who} changed the dates of ${many} of your tasks` : `${who} assigned you ${many} tasks`)
       : n.kind === 'assigned' ? `${who} assigned you <q>${name(t)}</q>`
       : n.kind === 'due' ? (!t.due ? `${who} took the date off <q>${name(t)}</q>` : `${who} ${n.was ? `moved your task to ${day(t)}` : `set a date, ${day(t)}, for your task`} <q>${name(t)}</q>`)
-      : n.kind === 'shared' ? `${who} shared <b>${esc(c.name)}</b> with ${esc(teamOf(c))}`
-      : n.kind === 'owner' ? `<b>${esc(c.name)}</b> is yours now: you’re its owner`
-      : n.kind === 'team' ? `${who} added you to <b>${esc(team.name)}</b>`
-      : `${who} asks to join ${esc(co.company.name)}`;
-    const camps = t ? [...new Set(list.map(x => x.c.name))] : [], small = [camps.length === 1 ? esc(camps[0]) : '', ago(n.at)].filter(Boolean).join(' · ');
+      : n.kind === 'shared' ? `${who} shared <b>${cut(c.name)}</b> with ${cut(teamOf(c))}`
+      : n.kind === 'owner' ? `<b>${cut(c.name)}</b> is yours now: you’re its owner`
+      : n.kind === 'team' ? `${who} added you to <b>${cut(team.name)}</b>`
+      : `${who} asks to join ${cut(co.company.name)}`;
+    const camps = t ? [...new Set(list.map(x => x.c.name))] : [], small = [camps.length === 1 ? cut(camps[0]) : '', ago(n.at)].filter(Boolean).join(' · ');
     const key = x => `data-k="${esc(x.kind)}" data-r="${esc(x.ref)}"`, fresh = n.seen ? '' : ' fresh';
-    const head = `${known ? smallFace(n.actor) : '<span class="face s blank" aria-hidden="true"></span>'}<span class="bl-t">${text}<small>${small}</small></span>`;
+    const head = `${known ? smallFace(n.actor) : '<span class="face s blank" aria-hidden="true"></span>'}<span class="bl-t"${n.seen ? '' : ' aria-description="New"'}>${text}<small>${small}</small></span>`;
     if (many === 1) return `<button type="button" class="bl-g${fresh}" ${key(n)}>${head}</button>`;
     return `<div class="bl-g${fresh}">${head}</div>${list.map((x, i) => `<button type="button" class="bl-i" ${key(x.n)}${i > 2 && many > 4 ? ' hidden' : ''}><span>${name(x.t)}</span>${n.kind === 'due' ? `<time>${x.t.due ? day(x.t) : 'no date'}</time>` : ''}</button>`).join('')}${many > 4 ? `<button type="button" class="bl-i bl-more">${many - 3} more</button>` : ''}`;
   }).join('') || '<p class="wp-note">Nothing here yet. When a colleague gives you a task, moves its date or shares a campaign with you, you’ll see it here.</p>');
 }
 bellPop.addEventListener('beforetoggle', e => {
+  bellBtn.classList.toggle('on', e.newState === 'open');
   if (e.newState !== 'open') return;
   const r = bellBtn.getBoundingClientRect();
   bellPop.className = `wp bl${innerWidth <= 560 ? ' sheet' : ''}`;
@@ -10994,9 +10996,12 @@ bellPop.addEventListener('beforetoggle', e => {
   drawBell();
   bellPop.scrollTop = 0;
   // the list keeps its dots while it is open; the bell's own goes, here and on my other computers
-  if (!notices.some(n => !n.seen)) return;
-  sb.rpc('read_notices', { upto: notices[0].at }).then(({ error }) => error && console.warn('notices:', error.message));
-  notices.forEach(n => { n.seen = true; });
+  // (one whose task hasn't arrived yet isn't shown, so it stays new)
+  const shown = notices.filter(n => !n.seen && noticeOf(n));
+  if (!shown.length) return;
+  bellReads++;
+  sb.rpc('read_notices', { upto: shown[0].at, which: shown.map(n => `${n.kind} ${n.ref}`) }).then(({ error }) => error && console.warn('notices:', error.message));
+  shown.forEach(n => { n.seen = true; });
   paintBell();
 });
 bellPop.addEventListener('click', e => {
@@ -11011,7 +11016,7 @@ bellPop.addEventListener('click', e => {
   const { k, r } = b.dataset, about = noticeOf({ kind: k, ref: r });
   bellPop.hidePopover();
   if (!about) return ask({ title: 'It’s not here any more', text: 'It was changed or deleted a moment ago.', ok: 'OK', danger: false });
-  if (about.t) { seeTask(about.t, about.c); return openTask(about.c.id, about.t.id); }
+  if (about.t) { closeEditor(); seeTask(about.t, about.c); return openTask(about.c.id, about.t.id); }
   if (about.c) return openDialog(about.c.id);
   coTab = k === 'team' ? 'teams' : 'people';
   openCompany();
@@ -11272,7 +11277,7 @@ function cloudInit() {
     if (event === 'PASSWORD_RECOVERY') return setTimeout(() => openAuth('reset'), 0);
     const u = session?.user || null;
     if (u && u.id !== user?.id) setTimeout(() => startCloud(u), 0);
-    if (!u && user && event === 'SIGNED_OUT') { user = null; syncAcct(); setCloud('off'); }
+    if (!u && user && event === 'SIGNED_OUT') { user = null; closeBell(); syncAcct(); setCloud('off'); }
   });
 }
 if (window.supabase) cloudInit();

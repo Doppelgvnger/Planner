@@ -651,7 +651,7 @@ language plpgsql security definer set search_path = '' as $$
 #variable_conflict use_column
 declare
   uid uuid := auth.uid(); mine text[]; sees text[]; e jsonb; i text; target text; at timestamptz; moved boolean;
-  c public.shared_campaigns; t public.shared_tasks;
+  c public.shared_campaigns; t public.shared_tasks; was jsonb;
   ok_c jsonb[] := '{}'; ok_t jsonb[] := '{}'; ok_g text[] := '{}'; st_c jsonb[] := '{}'; st_t jsonb[] := '{}'; st_g jsonb[] := '{}'; no text[] := '{}';
 begin
   if uid is null then raise exception 'Sign in first.'; end if;
@@ -704,10 +704,12 @@ begin
     moved := t.campaign_id <> target and exists (select public.shared_people(t.campaign_id) except select public.shared_people(target));
     if moved then
       -- it leaves the sight of some people: they only hear of a row that is deleted, so it is deleted and added again
+      was := t.data;
       delete from public.shared_tasks where id = i;
       insert into public.shared_tasks (id, campaign_id, pos, data, created_by, created_at, updated_at, updated_by)
         values (i, target, public.shared_pos(e -> 'pos', t.pos), e -> 'data', t.created_by, t.created_at,
           greatest(clock_timestamp(), t.updated_at + interval '1 microsecond'), uid) returning * into t;
+      perform public.tell_change(t, was);
     else
       update public.shared_tasks set campaign_id = target, pos = public.shared_pos(e -> 'pos', t.pos), data = e -> 'data', updated_by = uid
         where id = i returning * into t;
@@ -771,6 +773,7 @@ end $$;
 -- happening again brings its row back up instead of adding another. Never about what I did myself. Names are not kept here: the page
 -- looks them up in what the person may see, and hides a notice whose task, campaign or team is out of their sight.
 create table if not exists public.notices (
+  id uuid primary key default gen_random_uuid(), -- (says nothing: everybody's realtime hears the key of a deleted row)
   user_id uuid not null references auth.users (id) on delete cascade,
   kind text not null check (kind in ('assigned', 'due', 'shared', 'owner', 'team', 'join')),
   ref text not null, -- the task (assigned, due), campaign (shared, owner), team (team) or person (join)
@@ -778,7 +781,7 @@ create table if not exists public.notices (
   was text, -- (due) the date before
   at timestamptz not null default clock_timestamp(),
   seen boolean not null default false,
-  primary key (user_id, kind, ref)
+  unique (user_id, kind, ref)
 );
 alter table public.notices enable row level security;
 drop policy if exists "own rows" on public.notices;
@@ -795,26 +798,33 @@ begin
       was = case when n.seen then excluded.was else n.was end; -- (moved twice before I looked: from the date I knew)
 end $$;
 
--- a task is given to somebody, or the date of theirs moves
-create or replace function public.tell_task() returns trigger language plpgsql security definer set search_path = '' as $$
-declare w text := new.data ->> 'who'; b text; d text := coalesce(new.data ->> 'due', ''); o text; u uuid;
+-- a task is given to somebody, or the date of theirs moves (was = the task before; null = a new one)
+create or replace function public.tell_change(t public.shared_tasks, was jsonb) returns void language plpgsql security definer set search_path = '' as $$
+declare w text := t.data ->> 'who'; b text := was ->> 'who'; d text := coalesce(t.data ->> 'due', ''); o text := coalesce(was ->> 'due', ''); u uuid;
 begin
-  if tg_op = 'INSERT' then
-    if new.created_at < now() then return null; end if; -- (not new: it moved here from another campaign)
-  else
-    b := old.data ->> 'who'; o := coalesce(old.data ->> 'due', '');
-    if b is not distinct from w and o = d then return null; end if;
-    if b is distinct from w then delete from public.notices where user_id::text = b and kind in ('assigned', 'due') and ref = new.id; end if;
+  if was is not null and b is not distinct from w and o = d then return; end if;
+  if b is distinct from w then delete from public.notices where user_id::text = b and kind in ('assigned', 'due') and ref = t.id; end if;
+  if w is null or t.data -> 'done' = 'true' or t.data -> 'archived' = 'true' then return; end if;
+  select p into u from public.shared_people(t.campaign_id) p where p::text = w;
+  if u is null then return; end if;
+  if b is distinct from w then
+    -- (a new one they have heard of already was deleted and put back)
+    if was is null and exists (select 1 from public.notices where user_id = u and kind = 'assigned' and ref = t.id) then return; end if;
+    perform public.tell(u, 'assigned', t.id);
+    return;
   end if;
-  if w is null or new.data -> 'done' = 'true' or new.data -> 'archived' = 'true' then return null; end if;
-  select p into u from public.shared_people(new.campaign_id) p where p::text = w;
-  if u is null then return null; end if;
-  if tg_op = 'INSERT' or b is distinct from w then perform public.tell(u, 'assigned', new.id); return null; end if;
   -- back on the date they know, or they moved it themselves: nothing to tell any more
-  delete from public.notices where user_id = u and kind = 'due' and ref = new.id and (u = auth.uid() or (not seen and was = d));
-  if not found and not exists (select 1 from public.notices where user_id = u and kind = 'assigned' and ref = new.id and not seen) then
-    perform public.tell(u, 'due', new.id, o);
+  delete from public.notices where user_id = u and kind = 'due' and ref = t.id and (u = auth.uid() or (not seen and notices.was = d));
+  -- (a task they haven't heard of yet shows its new date anyway)
+  if not found and not exists (select 1 from public.notices where user_id = u and kind = 'assigned' and ref = t.id and not seen and at > now() - interval '30 days') then
+    perform public.tell(u, 'due', t.id, o);
   end if;
+end $$;
+create or replace function public.tell_task() returns trigger language plpgsql security definer set search_path = '' as $$
+begin
+  -- (added again on its way to another campaign: save_shared knows what it was, and tells)
+  if tg_op = 'INSERT' and new.created_at < now() then return null; end if;
+  perform public.tell_change(new, case when tg_op = 'UPDATE' then old.data end);
   return null;
 end $$;
 drop trigger if exists tell on public.shared_tasks;
@@ -850,8 +860,7 @@ begin
   elsif old.role = 'pending' then
     delete from public.notices where kind = 'join' and ref = old.user_id::text;
   else
-    delete from public.notices n using (select x.user_id, x.kind, x.ref from public.notices x where x.user_id = old.user_id for update skip locked) g
-      where n.user_id = g.user_id and n.kind = g.kind and n.ref = g.ref;
+    delete from public.notices n using (select x.id from public.notices x where x.user_id = old.user_id for update skip locked) g where n.id = g.id;
   end if;
   return null;
 end $$;
@@ -862,22 +871,22 @@ create trigger tell_new after insert on public.members for each row when (new.ro
 create trigger tell_let_in after update of role on public.members for each row when (old.role = 'pending' and new.role <> 'pending') execute function public.tell_member();
 create trigger tell_gone after delete on public.members for each row execute function public.tell_member();
 
--- I have opened the bell: everything up to the newest one I was shown is seen, and what is older than 30 days goes.
+-- I have opened the bell: what I was shown (which = 'kind ref', upto = the newest) is seen, and what is older than 30 days goes.
 -- (skip locked: one that is being written this moment is news again anyway, and nobody waits for anybody)
-create or replace function public.read_notices(upto timestamptz) returns void language plpgsql security definer set search_path = '' as $$
+create or replace function public.read_notices(upto timestamptz, which text[]) returns void language plpgsql security definer set search_path = '' as $$
 begin
   update public.notices n set seen = true
-    from (select x.kind, x.ref from public.notices x where x.user_id = auth.uid() and not x.seen and x.at <= upto for update skip locked) g
-    where n.user_id = auth.uid() and n.kind = g.kind and n.ref = g.ref;
+    from (select x.id from public.notices x where x.user_id = auth.uid() and not x.seen and x.at <= upto and x.kind || ' ' || x.ref = any (which) for update skip locked) g
+    where n.id = g.id;
   delete from public.notices n
-    using (select x.kind, x.ref from public.notices x where x.user_id = auth.uid() and x.at < now() - interval '30 days' for update skip locked) g
-    where n.user_id = auth.uid() and n.kind = g.kind and n.ref = g.ref;
+    using (select x.id from public.notices x where x.user_id = auth.uid() and x.at < now() - interval '30 days' for update skip locked) g
+    where n.id = g.id;
 end $$;
 
 do $$ declare f text; begin
-  foreach f in array array['tell(uuid, text, text, text)', 'tell_task()', 'tell_campaign()', 'tell_team()', 'tell_member()', 'read_notices(timestamptz)'] loop
+  foreach f in array array['tell(uuid, text, text, text)', 'tell_change(public.shared_tasks, jsonb)', 'tell_task()', 'tell_campaign()', 'tell_team()', 'tell_member()', 'read_notices(timestamptz, text[])'] loop
     execute format('revoke execute on function public.%s from public, anon, authenticated', f);
   end loop;
-  grant execute on function public.read_notices(timestamptz) to authenticated;
+  grant execute on function public.read_notices(timestamptz, text[]) to authenticated;
   begin alter publication supabase_realtime add table public.notices; exception when duplicate_object then null; end;
 end $$;

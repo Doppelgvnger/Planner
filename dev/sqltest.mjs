@@ -528,7 +528,7 @@ check('the last one leaves once nothing is shared', !r.error && (await root(`sel
 await root(`delete from public.notices`);
 const NAME = id => Object.keys(U).find(k => U[k] === id) || id;
 const told = async who => (await as(who, `select * from public.notices order by at`)).rows.map(n => [n.kind, n.ref.length > 30 ? NAME(n.ref) : n.ref, NAME(n.actor), n.was, n.seen].filter(x => x !== null && x !== false).join(' ')).join(', ');
-const hush = async (...l) => { for (const w of l) await as(w, `select public.read_notices(clock_timestamp())`); };
+const hush = async (...l) => { for (const w of l) await as(w, `select public.read_notices(clock_timestamp(), (select array_agg(kind || ' ' || ref) from public.notices))`); };
 const put = async (who, id, data, more = {}) => { const t = await task(id); return save(who, [], [{ id, campaign_id: 'n1', pos: 0, at: t?.updated_at ?? null, data: { ...t?.data, ...data }, ...more }]); };
 await call('anna', 'create_company', 'Glow Co', true);
 for (const k of ['kat', 'mia', 'ann2']) await call(k, 'join_company', null);
@@ -589,16 +589,33 @@ check('whoever leaves takes nothing along, the next owner hears of it', !(await 
 await call('anna', 'hand_over', 'n1', U.kat);
 const old = (await root(`select at::text from public.notices where user_id = $1`, [U.kat]))[0].at;
 await put('anna', 'q1', { who: null }); await put('anna', 'q1', { who: U.kat });
-await as('kat', `select public.read_notices($1)`, [old]);
+await as('kat', `select public.read_notices($1, array['owner n1', 'assigned q1'])`, [old]);
 check('seen only up to the one I was shown', await told('kat') === 'owner n1 anna true, assigned q1 anna', await told('kat'));
 await root(`update public.notices set at = now() - interval '31 days' where kind = 'owner'`); await hush('anna');
+await as('kat', `select public.read_notices(now(), array['owner n1'])`);
+check('and only what I was shown', await told('kat') === 'assigned q1 anna', await told('kat')); // (that also took the old one away)
+await root(`insert into public.notices (user_id, kind, ref, at) values ($1, 'owner', 'old', now() - interval '31 days')`, [U.kat]); await hush('anna');
 check('opening mine leaves other people’s alone', (await root(`select 1 from public.notices where user_id = $1 and kind = 'owner'`, [U.kat])).length === 1);
 await hush('kat');
 check('older than 30 days: gone', await told('kat') === 'assigned q1 anna true', await told('kat'));
+await put('anna', 'q1', { due: '2026-05-01' });
+check('news again once I know the task', await told('kat') === 'assigned q1 anna true, due q1 anna ', await told('kat'));
+const q1 = await task('q1'); await save('anna', [], [], [{ id: 'q1', at: q1.updated_at }]); await save('anna', [], [{ id: 'q1', campaign_id: 'n1', at: null, data: q1.data }]);
+check('deleted and put back: not told twice', !!(await task('q1')) && await told('kat') === 'assigned q1 anna true, due q1 anna ', await told('kat'));
+await root(`delete from public.notices where kind = 'due'`); await root(`update public.notices set seen = false, at = now() - interval '40 days' where user_id = $1`, [U.kat]);
+await put('anna', 'q1', { due: '2026-05-02' });
+check('a task given long ago, never looked at: its new date is told', await told('kat') === 'assigned q1 anna, due q1 anna 2026-05-01', await told('kat'));
+await call('anna', 'add_to_team', N1, U.ann2); await call('anna', 'add_to_team', N2, U.ann2); await root(`delete from public.notices`);
+r = await put('anna', 'q1', { due: '2026-05-03' }, { campaign_id: 'n2' });
+check('moved where some can’t follow, with a new date: told', !r.error && (await task('q1')).campaign_id === 'n2' && await told('kat') === 'due q1 anna 2026-05-02', [r, await told('kat')]);
+r = await save('kat', [], [{ id: 'q1', campaign_id: 'n1', pos: 0, at: (await task('q1')).updated_at, data: { ...(await task('q1')).data, who: U.ann2 } }]);
+check('moved and given to somebody else: told, and the first one’s notice goes', await told('ann2') === 'assigned q1 kat' && !await told('kat'), [r, await told('ann2'), await told('kat')]);
+check('the key of a notice says nothing', (await root(`select a.attname from pg_index i join pg_attribute a on a.attrelid = i.indrelid and a.attnum = any (i.indkey) where i.indrelid = 'public.notices'::regclass and i.indisprimary`)).map(x => x.attname).join() === 'id');
+await put('anna', 'q1', { who: U.kat }); await hush('kat');
 check('only my own', (await as('mia', `select * from public.notices`)).rows.length === 0 && /permission denied/.test((await as(null, `select * from public.notices`)).error));
 for (const [n, sql] of [['insert', `insert into public.notices (user_id, kind, ref) values ('${U.kat}', 'team', 'x')`], ['update', `update public.notices set seen = false`], ['delete', `delete from public.notices`], ['tell', `select public.tell('${U.kat}', 'team', 'x')`]]) {
   r = await as('kat', sql); check('the app can’t ' + n, /permission denied/.test(r.error), r); }
-r = await as(null, `select public.read_notices(now())`); check('nor anybody signed out', /permission denied/.test(r.error), r);
+r = await as(null, `select public.read_notices(now(), '{}')`); check('nor anybody signed out', /permission denied/.test(r.error), r);
 await root(`delete from auth.users where id = $1`, [U.anna]);
 check('an account is deleted: what they did stays, without them', (await root(`select 1 from public.notices where user_id = $1 and kind = 'assigned' and actor is null`, [U.kat])).length === 1);
 await db.exec(base);
