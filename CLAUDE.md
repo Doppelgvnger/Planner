@@ -2,7 +2,7 @@
 Campaign planner for the user's girlfriend (marketing project manager, uses it on a Mac in a browser tab). UI in English; the user writes in Russian. HTML/CSS/JS in one file (`index.html`) plus drawings in `art/`, no build, no backend. Git repo `Doppelgvnger/Planner`, branch `main`, lives in `~/GIT/Planner` (`~/Claude Code/Projects/Planner` is a symlink to it).
 
 ## Run / deploy
-- Live: https://doppelgvnger.github.io/Planner/ — GitHub Pages from `main` root; `git push` deploys in ~1 min.
+- Live: https://markd.day/ (since 2026-12-28; the old doppelgvnger.github.io/Planner/ redirects there). GitHub Pages from `main` root, address in `CNAME` (never delete it); `git push` deploys in ~1 min. DNS at Spaceship: four A records + `www` to GitHub, the rest is mail (Resend), leave it. Supabase > Authentication > URL Configuration holds the address the mails lead to.
 - Local: serve the folder over http (`python3 -m http.server`): from `file://` browsers refuse masks from files, so houses, titles and furniture lose parts. Test in headless Firefox with a temp profile (on the Mac `firefox` = `/Applications/Firefox.app/Contents/MacOS/firefox`): `firefox -headless -no-remote -profile <tmp> --window-size=W,H --screenshot out.png <url>`; seed data by injecting a `<script>` that writes localStorage into a scratch copy.
 
 ## Workflow
@@ -20,7 +20,7 @@ Campaign planner for the user's girlfriend (marketing project manager, uses it o
 - Ticking works on press (not release), the lists move 200 ms later (`HOLD`), and while rows move a press goes to the box that was under the pointer (`aimed`).
 - The logo opens the street (`#home`, an easter egg): a house per tab, lit windows = load (`LIGHTS`); the sixth (Team) only for people in a team, the street is longer then (`--more`).
 - The sources of the drawings (generators, checks, prototype) are in `~/Claude Code/Projects/Markd` (see its CLAUDE.md; `real.py` + `serve.mjs` make a safe test copy of this page).
-- `dev/monsters.html` (live at /Planner/dev/monsters.html; over http only): playground to try every monster. Runs the real `index.html` in a frame with a throwaway localStorage and the account library cut out; it reaches the pet code by name (`run('pet.belly')`; also `play`, `stripOf`, `STYLES`, `petSlow`, `petStyle`; it shows each move's storyboard), so renaming those variables breaks it.
+- `dev/monsters.html` (live at markd.day/dev/monsters.html; over http only): playground to try every monster. Runs the real `index.html` in a frame with a throwaway localStorage and the account library cut out; it reaches the pet code by name (`run('pet.belly')`; also `play`, `stripOf`, `STYLES`, `petSlow`, `petStyle`; it shows each move's storyboard), so renaming those variables breaks it.
 - `dev/probe.js` — stutter detector for animations (dev only, not loaded by the app).
 - `index.html` — everything. Tabs: Calendar, Campaigns, Timeline, Tasks, Notes, Team (`showView`, open tab in URL hash). They share `campaigns`, the dialogs and the DTC/Sephora filter; `renderAll()` redraws only the visible tab (`showView` redraws a tab when shown).
 - Calendar tab: open dated tasks (shown campaigns + General, done hidden, no campaign bars) in Month (6-week grid, ≤3 chips then "+N more" → day popover with an add field) or Week (7 columns of cards, "+ Add"); click = task dialog, drag = new due date, added tasks go to General. `renderCalendar`, `calFlip` (= flipRows), `calState.mode` in `planner.calendar.v1`.
