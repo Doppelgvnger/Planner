@@ -6,16 +6,21 @@
 <title>Markd · Timeline</title>
 <script>/* apply the saved theme before anything paints, so a dark page never flashes light */ try { if (localStorage.getItem("planner.theme.v1") === "dark") document.documentElement.dataset.theme = "dark"; } catch (e) {}</script>
 <script>
-/* nobody signed in: the sign-in page (#gate) instead of the planner. "busy": somebody is, but their planner isn't in this browser yet, or a link from a mail is being opened */
+/* nobody signed in: the sign-in page (#gate) instead of the planner. "in", or "up" (create an account) for somebody invited or with a planner
+   made here without one; "busy": somebody is signed in, but their planner isn't in this browser yet, or a link from a mail is being opened */
+var gateWhy = '';
 (() => {
   if (window.NO_ACCOUNT) return; // (the tests and dev/monsters.html)
-  let gate = '';
+  let gate = 'in';
   try {
-    const key = Object.keys(localStorage).find(k => /^sb-.*-auth-token$/.test(k)), json = v => { try { return JSON.parse(v); } catch (e) { return null; } };
-    const owner = json(localStorage.getItem('planner.cloud.v1'))?.owner, me = key && json(localStorage.getItem(key))?.user?.id;
+    const at = k => localStorage.getItem(k), json = v => { try { return JSON.parse(v); } catch (e) { return null; } };
+    const key = Object.keys(localStorage).find(k => /^sb-.*-auth-token$/.test(k)), owner = json(at('planner.cloud.v1'))?.owner, me = key && json(at(key))?.user?.id;
+    gateWhy = /[?&]join=/.test(location.search) || at('planner.join.v1') ? 'join'
+      : !owner && !at('planner.had.v1') && ['timeline', 'general', 'notes'].some(k => json(at(`planner.${k}.v1`))?.length) ? 'old' : '';
+    if (gateWhy) gate = 'up';
     if (key) gate = !owner || (me && me !== owner) ? 'busy' : null;
     if (/[?&]code=/.test(location.search)) gate = 'busy';
-  } catch (e) {}
+  } catch (e) { gateWhy = 'blocked'; }
   if (gate !== null) document.documentElement.dataset.gate = gate;
 })();
 </script>
@@ -1096,7 +1101,7 @@
 
   @media (max-width: 720px) {
     :root { --label-w: 72px; --day-w: 30px; }
-    /* four tabs: the logo and Backup / Settings share the first line, the tabs get their own */
+    /* four tabs: the logo and Settings share the first line, the tabs get their own */
     .topbar { padding: 12px 16px; gap: 8px 14px; flex-wrap: wrap; }
     .topbar .tabs { order: 1; max-width: 100%; overflow-x: auto; scrollbar-width: none; }
     .topbar .tabs::-webkit-scrollbar { display: none; }
@@ -2222,11 +2227,17 @@ span.who{pointer-events:none}
 #auth-submit:disabled{opacity:.6;cursor:default}
 #auth-switch{margin:16px 0 0;font-size:14px;line-height:20px;color:var(--ink-2)}
 #auth-switch .link{font-size:14px}
-.gt-busy{position:absolute;left:0;top:0;margin:0;font-size:22px;line-height:28px;font-weight:600;letter-spacing:-.01em;opacity:0;visibility:hidden}
-#gate[data-busy] form>:not(.gt-busy){opacity:0;visibility:hidden}
-#gate[data-busy] .gt-busy{opacity:1;visibility:visible}
+.gt-busy{position:absolute;left:0;top:0;opacity:0;visibility:hidden}
+#gate-busy{margin:0 0 10px;font-size:22px;line-height:28px;font-weight:600;letter-spacing:-.01em}
+#auth-submit[hidden],#gate-out[hidden]{display:none}
+.set-row .bk-actions{align-items:center}
+#settings-dlg #bk-msg{display:block;min-height:20px;line-height:20px;text-align:right}
+@media(max-width:480px){#settings-dlg .set-row:has(.bk-actions){flex-wrap:wrap}.set-row .bk-actions{flex:1 0 100%;justify-content:space-between}}
+:root[data-gate=busy] #gate form>:not(.gt-busy){opacity:0;visibility:hidden}
+:root[data-gate=busy] #gate .gt-busy{opacity:1;visibility:visible}
 @media(prefers-reduced-motion:no-preference){
 #gate .field{transition:height var(--dur-fold) var(--ease-fold),margin var(--dur-fold) var(--ease-fold),opacity var(--dur-leave) var(--ease-out),visibility var(--dur-fold)}
+#gate form>:not(.gt-busy,.field){transition:opacity var(--dur-leave) var(--ease-out),visibility var(--dur-leave)}
 .gt-busy{transition:opacity var(--dur-enter) var(--ease-out) .1s}
 }
 /* the street, from its first house to the edge of the window; three friends in front of it */
@@ -2243,11 +2254,11 @@ span.who{pointer-events:none}
 .gt-h b{background:var(--hm-open) 0 100%/100% 200%;visibility:hidden}
 .gt-trio{position:absolute;bottom:-4px;left:calc(var(--street) - 270px);width:272px;height:150px;background:var(--trio) 0 0/100% 100% no-repeat}
 /* opening: the windows light up one after another, then the doors open, all in drawings */
-#gate[data-busy] .gt-h :is(i::after,b){visibility:visible}
-#gate[data-busy] .gt-h i::after{visibility:visible}
+:root[data-gate=busy] #gate .gt-h :is(i::after,b){visibility:visible}
+:root[data-gate=busy] #gate .gt-h i::after{visibility:visible}
 @media(prefers-reduced-motion:no-preference){
-#gate[data-busy] .gt-h i:not(.on)::after{animation:hm-on .12s step-end calc(var(--i)*90ms) backwards}
-#gate[data-busy] .gt-h b{animation:hm-on .12s step-end .9s backwards}
+:root[data-gate=busy] #gate .gt-h i:not(.on)::after{animation:hm-on .12s step-end calc(var(--i)*90ms) backwards}
+:root[data-gate=busy] #gate .gt-h b{animation:hm-on .12s step-end .9s backwards}
 }
 /* less room: the first house stays out, the friends stand beside the second one */
 @media(max-width:1240px){
@@ -2281,15 +2292,15 @@ span.who{pointer-events:none}
   <div class="gt-in">
     <i class="brand-logo" role="img" aria-label="Markd"><b></b><b></b></i>
     <p class="gt-what">A planner for marketing campaigns: dates, tasks and notes in one place.</p>
-    <form id="auth-form" method="post" novalidate>
+    <form id="auth-form" method="post" novalidate onsubmit="return false">
       <h2 id="auth-title">Sign in</h2>
-      <p id="auth-lead"></p>
+      <p id="auth-lead">Your planner, on any computer you sign in on.</p>
       <label class="field" id="auth-email-row">Email <input type="email" id="auth-email" name="email" autocomplete="username" autocapitalize="none" spellcheck="false"></label>
-      <label class="field" id="auth-pass-row">Password <input type="password" id="auth-pass" name="password" autocomplete="current-password"></label>
+      <label class="field" id="auth-pass-row"><span id="auth-pass-word">Password</span> <input type="password" id="auth-pass" name="password" autocomplete="current-password"></label>
       <p id="auth-msg" aria-live="polite"></p>
       <button type="submit" class="btn primary" id="auth-submit">Sign in</button>
-      <p id="auth-switch"></p>
-      <p class="gt-busy" id="gate-busy" role="status"></p>
+      <p id="auth-switch">New here? <button type="button" class="link" data-auth="up">Create an account</button> · <button type="button" class="link" data-auth="forgot">Forgot password?</button></p>
+      <div class="gt-busy"><p id="gate-busy" role="status"></p><button type="button" class="link" id="gate-out" hidden>Sign out</button></div>
     </form>
   </div>
   <div class="gt-art" aria-hidden="true">
@@ -2303,6 +2314,38 @@ span.who{pointer-events:none}
     <i class="gt-trio"></i>
   </div>
 </section>
+<script>
+// the sign-in page: sign in, create an account, forgotten password, a new password; "sent": look in your mail. (Here, so that the first paint is right)
+let authMode = 'in';
+function authShow(mode, sentTo = '') {
+  const from = authMode, $a = id => document.getElementById(`auth-${id}`), link = (to, text) => `<button type="button" class="link" data-auth="${to}">${text}</button>`;
+  authMode = mode;
+  $a('title').textContent = { in: 'Sign in', up: 'Create your account', forgot: 'Reset your password', reset: 'Choose a new password', sent: 'Check your email' }[mode];
+  $a('lead').textContent = { in: 'Your planner, on any computer you sign in on.',
+    up: { join: 'You were invited to plan with your colleagues. Create an account (or sign in) to join them.', old: 'The planner you made in this browser moves into your account. Then it opens on any computer.' }[gateWhy] || 'Your planner is kept in your account, so it opens on any computer.',
+    forgot: 'We’ll email you a link to choose a new password.', reset: 'Type the new password for your account.',
+    sent: `We sent a link to ${sentTo}. Click it to ${from === 'up' ? 'finish creating your account' : 'choose a new password'}.` }[mode];
+  $a('email-row').hidden = mode === 'reset' || mode === 'sent';
+  $a('pass-row').hidden = mode === 'forgot' || mode === 'sent';
+  $a('pass').autocomplete = mode === 'in' ? 'current-password' : 'new-password';
+  $a('pass-word').textContent = mode === 'in' ? 'Password' : 'Password (at least 8 characters)';
+  $a('submit').hidden = mode === 'sent';
+  $a('submit').textContent = { in: 'Sign in', up: 'Create account', forgot: 'Send the link', reset: 'Save password' }[mode] || '';
+  $a('switch').innerHTML = mode === 'in' ? `New here? ${link('up', 'Create an account')} · ${link('forgot', 'Forgot password?')}`
+    : mode === 'up' ? `Have an account? ${link('in', 'Sign in')}` : mode === 'reset' ? '' : link('in', 'Back to sign in');
+  $a('msg').textContent = '';
+  $a('msg').classList.remove('bad');
+}
+if (document.documentElement.dataset.gate === 'up') authShow('up');
+if (gateWhy === 'blocked') {
+  document.getElementById('auth-lead').textContent = 'Markd needs this browser’s storage to work. Allow it in the browser’s settings, then reload the page.';
+  for (const el of document.getElementById('auth-form').elements) el.disabled = true;
+}
+// (Enter before the rest of the page is here: it's sent as soon as it is)
+let authEarly = true;
+document.getElementById('auth-form').addEventListener('submit', e => { e.preventDefault(); if (authEarly) authEarly = 'sent'; });
+if (document.documentElement.dataset.gate === 'busy') document.getElementById('gate-busy').textContent = 'Opening your planner…';
+</script>
 
 <header class="topbar">
   <div class="brand"><i class="brand-logo" role="img" aria-label="Markd"><b></b><b></b></i></div>
@@ -2339,7 +2382,7 @@ span.who{pointer-events:none}
 </div>
 <div class="save-warn" id="save-warn" role="alert" hidden>
   Changes can't be saved in this browser right now (its storage is full or blocked).
-  <button class="link" id="save-warn-backup">Export a backup</button>
+  <button class="link" id="save-warn-backup">Download a backup</button>
 </div>
 
 <main>
@@ -6414,7 +6457,7 @@ document.getElementById('bk-export').addEventListener('click', () => {
   a.click();
   a.remove();
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);
-  showBkMsg(`Saved ${plural(campaigns.length, 'campaign')} and ${plural(countTasks(lists()), 'task')}.`);
+  showBkMsg(`Downloaded ${plural(campaigns.length, 'campaign')} and ${plural(countTasks(lists()), 'task')}.`);
 });
 
 document.getElementById('bk-import').addEventListener('click', () => bkFile.click());
@@ -6427,7 +6470,7 @@ bkFile.addEventListener('change', async () => {
   if (!b || b.app !== 'planner' || !Array.isArray(b.campaigns)) return showBkMsg('That file isn’t a Markd backup.', true);
   const ok = await ask({
     title: 'Replace everything with this backup?',
-    text: `The backup from ${fmt(new Date(b.exportedAt))} has ${plural(b.campaigns.length, 'campaign')} and ${plural(countTasks(b.campaigns.map(normCampaign)) + (b.general || []).length, 'task')}. What's here now will be replaced.`,
+    text: `The backup from ${fmt(new Date(b.exportedAt))} has ${plural(b.campaigns.length, 'campaign')} and ${plural(countTasks(b.campaigns.map(normCampaign)) + (b.general || []).length, 'task')}. Everything in your account now will be replaced, on all your computers.`,
     ok: 'Replace',
   });
   if (!ok) return;
@@ -6466,7 +6509,7 @@ bkFile.addEventListener('change', async () => {
   store(DENSE_STORE, dense ? '1' : '0');
   document.querySelectorAll('#density button').forEach(x => x.setAttribute('aria-pressed', (x.dataset.dense === '1') === dense));
   renderAll();
-  showBkMsg(`Imported ${plural(campaigns.length, 'campaign')} and ${plural(countTasks(lists()), 'task')}.`);
+  showBkMsg(`Restored ${plural(campaigns.length, 'campaign')} and ${plural(countTasks(lists()), 'task')}.`);
 });
 
 // ---------- settings: theme (applied early in <head>; this keeps the switch and custom colours in step) ----------
@@ -8272,7 +8315,7 @@ window.addEventListener('resize', () => {
   });
 });
 
-document.getElementById('save-warn-backup').addEventListener('click', openSettings);
+document.getElementById('save-warn-backup').addEventListener('click', () => document.getElementById('bk-export').click());
 
 // ---------- pet: the monster lives next to Settings and eats the tasks you finish ----------
 // A task that gets done (anywhere, once per task) becomes a snack: it flies from where you clicked to the face in the
@@ -9416,7 +9459,7 @@ const CLOUD_KEYS = [...CLOUD_DOCS, 'planner.timeline.v1', 'planner.general.v1', 
 const BASE_STORE = 'planner.base.v1';
 let cloud;
 const parsed = v => { try { return JSON.parse(v); } catch (e) { return null; } };
-const readJSON = k => parsed(localStorage.getItem(k));
+const readJSON = k => { try { return parsed(localStorage.getItem(k)); } catch (e) { return null; } };
 // An older version of the page, open in another tab, takes whatever is unsent as sent once it has saved, also the keys it doesn't
 // know. The marks and bases of the newer keys are kept where it doesn't look: { owner, dirty, base }
 const UNSENT_STORE = 'planner.unsent.v1', isNewer = k => k === SHARED_STORE || k === SHARED_VIEW;
@@ -9945,12 +9988,14 @@ async function startCloud(u) {
   if (here() && gated) return location.reload();
   if (here()) { syncAcct(); loadProfile(); loadCompany(true); setCloud('saving'); } else gate('busy');
   let rows;
+  const face = here() ? null : sb.from('profiles').select('*').eq('id', u.id).maybeSingle().then(r => r.data, () => null); // (so that the top bar opens with it)
   try { rows = await pullAll(); } catch (e) {
     if (user !== u || leaving) return;
-    if (gated) gateSay('Couldn’t reach your account. Trying again…'); else setCloud('offline');
+    if (gated) gateStuck('Couldn’t reach your account. Trying again…'); else setCloud('offline');
     setTimeout(() => { if (user === u && !leaving) startCloud(u); }, gated ? 4000 : 20000);
     return;
   }
+  const p = await face;
   if (user !== u || leaving) return;
   if (here()) {
     listen();
@@ -9961,7 +10006,9 @@ async function startCloud(u) {
     if (cloud.dirty.length) schedulePush(0); else setCloud('saved');
     return;
   }
-  if (ownerNow() !== u.id) try { moveIn(); } catch (e) { return gateSay('This browser’s storage is full or blocked, so your planner can’t open here. Your account has everything.'); }
+  const now = Object.keys(localStorage).find(k => /^sb-.*-auth-token$/.test(k));
+  if (!now || (readJSON(now)?.user?.id || u.id) !== u.id) return; // (signed out meanwhile)
+  if (ownerNow() !== u.id) try { moveIn(); if (p) keep(PROFILE_CACHE, p); } catch (e) { return gateStuck(`This browser’s storage is full, so your planner can’t open here. ${gateWhy === 'old' || (ownerNow() && readCloudMeta().dirty.length) ? 'Nothing is lost: what was made here is still in this browser.' : 'Your account has everything.'}`); }
   location.reload();
 }
 // What an account hadn't sent when somebody else signed in over it (its session had ended by itself) waits here for it.
@@ -9969,12 +10016,14 @@ const LEFT_STORE = 'planner.left.';
 // This browser has had an account before: a planner here that is nobody's is then a leftover (a tab with an old version of the page
 // saved after signing out), and not one made without an account
 const HAD_STORE = 'planner.had.v1';
-const ACCOUNT_KEYS = [...CLOUD_KEYS, CLOUD_STORE, BASE_STORE, UNSENT_STORE, 'planner.profile.v1', 'planner.teamview.v1', 'planner.coskip.v1'];
+// a new account, whose setup steps aren't done yet
+const NEW_STORE = 'planner.new.v1';
+const ACCOUNT_KEYS = [NEW_STORE, ...CLOUD_KEYS, CLOUD_STORE, BASE_STORE, UNSENT_STORE, 'planner.profile.v1', 'planner.teamview.v1', 'planner.coskip.v1'];
 // the account's planner takes the place of whatever is in this browser (all in one go, or not at all)
 function moveIn() {
   const { owner, dirty: unsent } = readCloudMeta(), left = LEFT_STORE + user.id, had = localStorage.getItem(HAD_STORE);
   const was = new Map([...ACCOUNT_KEYS, left, HAD_STORE, ...(owner ? [LEFT_STORE + owner] : [])].map(k => [k, localStorage.getItem(k)]));
-  const old = !owner && !had && (localHasPlanner() || was.get(SETUP_STORE)) ? { segments: [...SEGMENTS], dests: [...DESTS] } : null; // (made here without an account)
+  const old = !owner && !had && (localHasPlanner() || was.get(SETUP_STORE)) ? JSON.parse(JSON.stringify(setup)) : null; // (made here without an account)
   const acc = accountRows(), su = parsed(acc.docs.get(SETUP_STORE)?.value) || JSON.parse(JSON.stringify(SETUP_DEFAULT));
   SEGMENTS.splice(0, SEGMENTS.length, ...su.segments);
   DESTS.splice(0, DESTS.length, ...su.dests);
@@ -9983,9 +10032,14 @@ function moveIn() {
   if (back) { // changes of mine that waited here
     Object.assign(next, back.texts);
     bases = back.base;
-  } else if (old && cloudEmpty(cloudList())) { // it becomes the account's (but a monster the account has stays)
-    for (const k of CLOUD_KEYS) if (was.get(k) !== null && !(k === PET_STORE && parsed(theirs[k])?.mon)) next[k] = was.get(k);
-  } else if (old) addOld(next, old, k => parsed(was.get(k)));
+  } else if (old) {
+    const none = cloudEmpty(cloudList()), mine = k => parsed(was.get(k));
+    if (none) { // it becomes the account's (but a monster the account has stays)
+      next[SETUP_STORE] = JSON.stringify(old);
+      for (const k of CLOUD_KEYS) if (![SETUP_STORE, TRASH_STORE, 'planner.notes.v1', ...LISTS].includes(k) && was.get(k) !== null && !(k === PET_STORE && parsed(theirs[k])?.mon)) next[k] = was.get(k);
+    }
+    addOld(next, old, mine, none);
+  }
   next[THEME_STORE] ??= was.get(THEME_STORE);
   const dirty = back ? back.dirty : CLOUD_KEYS.filter(k => (next[k] ?? null) !== (theirs[k] ?? null) && !(k in theirs && sameJSON(next[k], theirs[k])));
   try {
@@ -9994,10 +10048,11 @@ function moveIn() {
     for (const k of was.keys()) localStorage.removeItem(k);
     if (aside) localStorage.setItem(LEFT_STORE + owner, JSON.stringify(aside));
     localStorage.setItem(HAD_STORE, '1');
+    if (!old && !back && cloudEmpty(cloudList()) && !cloudRows.shared_campaigns.size && theirs[SETUP_STORE] == null) localStorage.setItem(NEW_STORE, '1');
     for (const k of CLOUD_KEYS) if (next[k] != null) localStorage.setItem(k, next[k]);
     localStorage.setItem(CLOUD_STORE, JSON.stringify({ owner: user.id, dirty: dirty.filter(k => !isNewer(k)) }));
   } catch (e) {
-    for (const [k, v] of was) if (v === null) localStorage.removeItem(k);
+    for (const k of was.keys()) localStorage.removeItem(k); // (all first: there has to be room)
     for (const [k, v] of was) if (v !== null) localStorage.setItem(k, v);
     throw e;
   }
@@ -10007,14 +10062,14 @@ function moveIn() {
   saveBase();
   saveCloudMeta();
 }
-// A planner made here without an account, and the account has one too: the account's counts, and the campaigns, General tasks and
-// notes it doesn't have are added to it (its markets and destinations found by their code or name, or added)
-function addOld(next, old, mine) {
+// A planner made here without an account goes into the account's: campaigns, General tasks and notes that are only here are added (their
+// markets and destinations found by code or name, or added). What both have is put together: the account's words count, tasks that are only
+// here come along, and words of mine that lose go to the Trash. examples: the sample ones too (the account has nothing else)
+function addOld(next, old, mine, examples) {
   const j = (k, or) => parsed(next[k]) || or, setupNow = j(SETUP_STORE, JSON.parse(JSON.stringify(SETUP_DEFAULT)));
-  const camps = j(STORE, []), gen = j(GENERAL_STORE, []), notesNow = j('planner.notes.v1', []), all = [...camps, ...j(SHARED_STORE, [])];
-  const gone = j('planner.trash.v1', []).map(x => (x.c || x.t || x.n)?.id), has = new Set([...all.map(c => c.id), ...notesNow.map(n => n.id), ...gone]);
-  const tasks = new Set([...all.flatMap(c => c.tasks || []), ...gen].map(t => t.id));
-  const word = x => String(x || '').trim().toLowerCase();
+  const camps = j(STORE, []), gen = j(GENERAL_STORE, []), notesNow = j('planner.notes.v1', []), bin = j(TRASH_STORE, []), sharedNow = j(SHARED_STORE, []);
+  const gone = new Set(bin.map(x => (x.c || x.t || x.n)?.id)), taken = new Set([...[...camps, ...sharedNow].flatMap(c => c.tasks || []), ...gen].map(t => t.id));
+  const word = x => String(x || '').trim().toLowerCase(), lost = [], done = [];
   const to = kind => id => {
     const list = kind === 'seg' ? setupNow.segments : setupNow.dests, key = kind === 'seg' ? 'code' : 'name', x = (kind === 'seg' ? old.segments : old.dests).find(y => y.id === id);
     if (!x) return id;
@@ -10022,16 +10077,37 @@ function addOld(next, old, mine) {
     if (!twin) { const { co, fresh, ...own } = x; list.push(twin = { ...own, id: list.some(y => y.id === id) ? uid() : id }); }
     return twin.id;
   };
-  const free = t => { const id = tasks.has(t.id) ? uid() : t.id; tasks.add(id); return { ...t, id }; };
-  const c = (mine(STORE) || []).filter(x => !x.example && !has.has(x.id)).map(x => { const y = swapIds(x, to); return { ...y, tasks: (y.tasks || []).map(free) }; });
-  const g = (mine(GENERAL_STORE) || []).filter(t => !t.example && !tasks.has(t.id) && !gone.includes(t.id)).map(t => free(swapIds(t, to)));
-  const n = (mine('planner.notes.v1') || []).filter(x => !x.example && !has.has(x.id));
-  if (c.length) next[STORE] = JSON.stringify([...camps, ...c]);
-  if (g.length) next[GENERAL_STORE] = JSON.stringify([...gen, ...g]);
-  if (n.length) next['planner.notes.v1'] = JSON.stringify([...notesNow, ...n]);
-  if (c.length || g.length) next[SETUP_STORE] = JSON.stringify(setupNow);
-  const p = j(PET_STORE, null), done = [...c.flatMap(x => x.tasks), ...g].filter(t => t.done).map(t => t.id);
-  if (p && done.length) next[PET_STORE] = JSON.stringify({ ...p, seen: [...(p.seen || []), ...done] }); // (tasks finished long ago are no snacks)
+  const real = x => examples || !x.example || x.tasks?.some(t => !t.example) || (x.body !== undefined && x.updatedAt !== x.createdAt);
+  // (a list of tasks into the account's: the same task twice is one, an id used elsewhere gets a new one)
+  const tasksIn = (list, own, c) => {
+    for (const t of own || []) {
+      if (t.done) done.push(t.id);
+      const i = list.findIndex(x => x.id === t.id);
+      if (i < 0) { if (!gone.has(t.id)) { const id = taken.has(t.id) ? uid() : t.id; taken.add(id); if (t.done) done.push(id); list.push({ ...t, id }); } continue; }
+      if (['text', 'desc'].some(k => t[k] && t[k] !== list[i][k])) lost.push({ type: 'task', t: { ...t, id: uid() }, cid: c.id, cname: c.name, color: c.color, at: Date.now() + lost.length });
+      list[i] = merge3(undefined, list[i], t);
+    }
+  };
+  for (const x of mine(STORE) || []) {
+    if (!real(x) || gone.has(x.id)) continue;
+    const c = swapIds(x, to), at = camps.findIndex(y => y.id === x.id);
+    if (at < 0) { const y = { ...c, id: sharedNow.some(z => z.id === c.id) ? uid() : c.id, tasks: [] }; tasksIn(y.tasks, c.tasks, y); camps.push(y); continue; }
+    const { tasks, ...rest } = c, { tasks: theirs = [], ...acc } = camps[at], list = [...theirs];
+    tasksIn(list, tasks, acc);
+    camps[at] = { ...merge3(undefined, acc, rest), tasks: list };
+  }
+  tasksIn(gen, (mine(GENERAL_STORE) || []).filter(t => examples || !t.example).map(t => swapIds(t, to)), { id: 'general', name: 'General' });
+  for (const n of mine('planner.notes.v1') || []) {
+    if (!real(n) || gone.has(n.id)) continue;
+    const twin = notesNow.find(y => y.id === n.id);
+    if (!twin) notesNow.push(n);
+    else if (n.body !== twin.body || n.title !== twin.title) notesNow.splice(notesNow.indexOf(twin) + 1, 0, { ...n, id: uid() }); // (written on in both places: both stay)
+  }
+  const old2 = (mine(TRASH_STORE) || []).filter(x => !gone.has((x.c || x.t || x.n)?.id)).map(x => (x.c ? { ...x, c: swapIds(x.c, to) } : x.t ? { ...x, t: swapIds(x.t, to) } : x));
+  for (const [k, v, was] of [[SETUP_STORE, setupNow, SETUP_DEFAULT], [STORE, camps, []], [GENERAL_STORE, gen, []], ['planner.notes.v1', notesNow, []], [TRASH_STORE, [...lost, ...bin, ...old2], []]])
+    if (!same(v, j(k, was))) next[k] = JSON.stringify(v);
+  const p = j(PET_STORE, null);
+  if (p && done.length) next[PET_STORE] = JSON.stringify({ ...p, seen: [...new Set([...(p.seen || []), ...done])] }); // (tasks finished long ago are no snacks)
 }
 // Signing out: what's unsent goes up, then the planner leaves this browser. One press; it asks only when something would be lost.
 async function signOut() {
@@ -10040,7 +10116,7 @@ async function signOut() {
   const btn = document.getElementById('acct-out');
   btn.disabled = true;
   btn.textContent = 'Signing out…';
-  try { await flush(); } catch (e) {}
+  await Promise.race([flush().catch(() => {}), pause(8000)]);
   if (ours() && readCloudMeta().dirty.length && await ask({ title: 'Some changes aren’t saved yet', text: `${navigator.onLine ? 'Your account can’t be reached right now' : 'You’re offline'}, so your latest changes are only in this browser. If you sign out now, they’re lost.`, ok: 'Sign out anyway', alt: 'Stay signed in' }) !== true) {
     leaving = false;
     btn.disabled = false;
@@ -10049,12 +10125,16 @@ async function signOut() {
     return;
   }
   user = null;
-  // (first the session, so that the other tabs don't fetch it all again; without a network it's enough to forget it here)
-  await Promise.race([sb.auth.signOut({ scope: 'local' }).catch(() => {}), pause(3000)]);
-  if (ours()) {
+  endSession(() => {
+    if (!ours()) return;
     for (const k of [CLOUD_STORE, ...ACCOUNT_KEYS]) if (k !== THEME_STORE) localStorage.removeItem(k);
     localStorage.setItem(HAD_STORE, '1');
-  }
+  });
+}
+// (first the session, so that the other tabs don't fetch it all again; without a network it's enough to forget it here)
+async function endSession(then) {
+  await Promise.race([sb?.auth.signOut({ scope: 'local' }).catch(() => {}), pause(sb ? 3000 : 0)]);
+  then?.();
   for (const k of Object.keys(localStorage)) if (/^sb-.*-auth-token/.test(k)) localStorage.removeItem(k);
   gated = true; // (nothing is saved on the way out)
   location.reload();
@@ -10141,7 +10221,7 @@ function openProfile(required = false) {
   const p = profile || blankProfile();
   profDraft = { avatar: p.avatar, color: p.color || defaultColor(user.id) };
   document.getElementById('prof-title').textContent = required ? 'What’s your name?' : 'Your profile';
-  document.getElementById('prof-lead').textContent = required ? 'So colleagues can tell who’s who. You can change it any time from your account.' : 'How colleagues see you in the planner.';
+  document.getElementById('prof-lead').textContent = required ? 'It’s shown on your account, and to colleagues if you join a company. You can change it any time.' : 'How colleagues see you in the planner.';
   document.getElementById('prof-x').hidden = document.getElementById('prof-cancel').hidden = required;
   document.getElementById('prof-first').value = p.first_name;
   document.getElementById('prof-last').value = p.last_name;
@@ -10227,59 +10307,56 @@ document.getElementById('prof-form').addEventListener('submit', async e => {
 });
 document.getElementById('prof-cancel').addEventListener('click', () => shut(profDlg));
 document.getElementById('prof-x').addEventListener('click', () => shut(profDlg));
-// the sign-in page: sign in, create an account, forgotten password, a new password
-let authMode = 'in';
-function authShow(mode) {
-  authMode = mode;
-  const $a = id => document.getElementById(`auth-${id}`);
-  $a('title').textContent = { in: 'Sign in', up: 'Create your account', forgot: 'Reset your password', reset: 'Choose a new password' }[mode];
-  $a('lead').textContent = { in: 'Your planner, on any computer you sign in on.', up: joinCode() ? 'You were invited to plan with your colleagues. Create an account (or sign in) to join them.'
-    : madeHere() ? 'The planner you made in this browser moves into your account. Then it opens on any computer.' : 'Your planner is kept in your account, so it opens on any computer.', forgot: 'We’ll email you a link to choose a new password.', reset: 'Type the new password for your account.' }[mode];
-  $a('email-row').hidden = mode === 'reset';
-  $a('pass-row').hidden = mode === 'forgot';
-  $a('pass').autocomplete = mode === 'in' ? 'current-password' : 'new-password';
-  $a('submit').textContent = { in: 'Sign in', up: 'Create account', forgot: 'Send the link', reset: 'Save password' }[mode];
-  $a('switch').innerHTML = mode === 'in' ? 'New here? <button type="button" class="link" data-auth="up">Create an account</button> · <button type="button" class="link" data-auth="forgot">Forgot password?</button>'
-    : mode === 'up' ? 'Have an account? <button type="button" class="link" data-auth="in">Sign in</button>'
-    : mode === 'forgot' ? '<button type="button" class="link" data-auth="in">Back to sign in</button>' : '';
-  $a('msg').textContent = '';
-  $a('msg').classList.remove('bad');
-}
-const madeHere = () => !ownerNow() && !localStorage.getItem(HAD_STORE) && localHasPlanner(); // a planner from before accounts were needed
 const gateEl = document.getElementById('gate'), gateSay = text => { document.getElementById('gate-busy').textContent = text; };
 // mode: 'in', 'up', 'forgot', 'reset', or 'busy' while the planner is on its way. Only a fresh load leaves this page
-function gate(mode) {
+function gate(mode, sentTo) {
+  const was = document.documentElement.dataset.gate;
+  if (!gated) saveTyped();
   gated = true;
   document.documentElement.dataset.gate = mode;
   document.title = 'Markd';
-  gateSay(mode === 'busy' ? 'Opening your planner…' : '');
-  gateEl.toggleAttribute('data-busy', mode === 'busy');
-  if (mode === 'busy') return;
-  authShow(mode);
-  if (matchMedia('(pointer: fine)').matches) document.getElementById(mode === 'reset' ? 'auth-pass' : 'auth-email').focus();
+  if (mode === 'busy') {
+    if (was !== 'busy') gateSay('Opening your planner…'); // (a new try keeps what it says)
+    if (gateEl.contains(document.activeElement)) document.activeElement.blur();
+    return;
+  }
+  document.getElementById('gate-out').hidden = true;
+  authShow(mode, sentTo);
+  if (mode === 'reset') document.getElementById('auth-email').value = sentTo || '';
+  if (mode !== 'sent' && matchMedia('(pointer: fine)').matches) document.getElementById(mode === 'reset' ? 'auth-pass' : 'auth-email').focus();
 }
+if (authEarly === 'sent') setTimeout(() => document.getElementById('auth-form').requestSubmit());
+authEarly = false;
+function gateStuck(text) { gateSay(text); document.getElementById('gate-out').hidden = false; }
+// away from an account that can't be opened: only the session goes, what is in the browser stays
+document.getElementById('gate-out').addEventListener('click', () => { leaving = true; endSession(); });
 gateEl.addEventListener('click', e => { const b = e.target.closest('[data-auth]'); if (b) gate(b.dataset.auth); });
 document.getElementById('auth-form').addEventListener('submit', async e => {
   e.preventDefault();
   const email = document.getElementById('auth-email').value.trim(), password = document.getElementById('auth-pass').value;
-  const msg = document.getElementById('auth-msg'), say = (t, bad) => { msg.textContent = t; msg.classList.toggle('bad', !!bad); };
-  if (authMode !== 'reset' && !/^\S+@\S+\.\S+$/.test(email)) return say('Enter your email address.', true);
-  if (authMode !== 'forgot' && password.length < 8) return say('The password needs at least 8 characters.', true);
+  const mode = authMode, msg = document.getElementById('auth-msg'), say = (t, bad) => {
+    if (authMode !== mode) return; // (they went on to something else meanwhile)
+    msg.textContent = t; msg.classList.toggle('bad', !!bad);
+  };
+  if (mode !== 'reset' && !/^\S+@\S+\.\S+$/.test(email)) return say('Enter your email address.', true);
+  if (mode !== 'forgot' && password.length < 8) return say('The password needs at least 8 characters.', true);
   const btn = document.getElementById('auth-submit');
   btn.disabled = true;
-  say(authMode === 'forgot' ? 'Sending…' : 'One moment…');
+  say(mode === 'forgot' ? 'Sending…' : 'One moment…');
   if (!sb) try { await loadCloud(); } catch (e) { btn.disabled = false; return say('Couldn’t reach Markd. Check your connection and try again.', true); }
   const site = location.origin + location.pathname;
-  const { data, error } = authMode === 'in' ? await sb.auth.signInWithPassword({ email, password })
-    : authMode === 'up' ? await sb.auth.signUp({ email, password, options: { emailRedirectTo: site } })
-    : authMode === 'forgot' ? await sb.auth.resetPasswordForEmail(email, { redirectTo: site })
+  const { data, error } = mode === 'in' ? await sb.auth.signInWithPassword({ email, password })
+    : mode === 'up' ? await sb.auth.signUp({ email, password, options: { emailRedirectTo: site } })
+    : mode === 'forgot' ? await sb.auth.resetPasswordForEmail(email, { redirectTo: site })
     : await sb.auth.updateUser({ password });
   btn.disabled = false;
-  if (error) return say(/invalid login/i.test(error.message) ? 'That email and password don’t match.' : /already registered/i.test(error.message) ? 'There’s already an account with this email. Sign in instead.' : error.message, true);
-  if (authMode === 'forgot') return say('Check your email for the link.');
-  if (authMode === 'up' && !data.session) return say('Check your email: click the link in it to finish creating your account.');
-  document.getElementById('auth-pass').value = '';
-  if (authMode === 'reset') { recovering = false; startCloud(data.user); }
+  const taken = 'There’s already an account with this email. Sign in instead.', e2 = error?.message || '';
+  if (error) return say(/invalid login/i.test(e2) ? 'That email and password don’t match.' : /already registered/i.test(e2) ? taken
+    : /not confirmed/i.test(e2) ? 'First click the link in the email we sent you.' : /rate limit|security purposes|too many/i.test(e2) || error.status === 429 ? 'Too many tries. Wait a minute and try again.'
+    : /fetch|network|load failed/i.test(e2) || error.status === 0 ? 'Couldn’t reach Markd. Check your connection and try again.' : e2, true);
+  if (mode === 'up' && data.user?.identities?.length === 0) return say(taken, true); // (how the account service puts it when mails are confirmed)
+  if (mode === 'forgot' || (mode === 'up' && !data.session)) { if (authMode === mode) gate('sent', email); return; }
+  if (mode === 'reset') { recovering = false; startCloud(data.user); }
   else gate('busy'); // (the session's arrival opens the planner, see cloudInit)
 });
 acctBtn.addEventListener('click', () => { setCloud(cloudState); openDlg(acctDlg); });
@@ -10745,9 +10822,18 @@ function stampNew() {
 }
 const pause = ms => new Promise(r => setTimeout(r, ms));
 const OFFLINE = 'You’re offline. Try again once you’re back online.';
+// what was typed a moment ago
+function saveTyped() {
+  if (!ntTimer && !saveTimer) return;
+  clearTimeout(saveTimer);
+  clearTimeout(ntTimer);
+  if (ntTimer) saveNotes();
+  saveTimer = ntTimer = null;
+  save();
+}
 // everything unsent goes up now (and the engine is free afterwards); throws when that doesn't work
 async function flush() {
-  if (ntTimer || saveTimer) { clearTimeout(saveTimer); clearTimeout(ntTimer); saveTimer = null; if (ntTimer) saveNotes(); ntTimer = null; save(); }
+  saveTyped();
   for (let bad = 0; bad < 4;) {
     if (!user || !navigator.onLine) throw Error(OFFLINE);
     if (netBusy) { await pause(60); continue; }
@@ -11421,18 +11507,20 @@ setDlg.addEventListener('close', () => {
 const hasSession = () => { try { return Object.keys(localStorage).some(k => /^sb-.*-auth-token$/.test(k)); } catch (e) { return false; } };
 // opened from a mail: a link to choose a new password (the library leaves a note about it), or one that doesn't work any more
 const linkCode = /[?&]code=/.test(location.search), linkBad = /[?#&]error(_code|_description)?=/.test(location.search + location.hash);
-let recovering = linkCode && Object.keys(localStorage).some(k => /^sb-.*-code-verifier$/.test(k) && /recovery/i.test(localStorage.getItem(k)));
+let recovering = linkCode && Object.keys(localStorage).some(k => /^sb-.*-auth-token-code-verifier$/.test(k) && /recovery/i.test(localStorage.getItem(k)));
 function cloudInit() {
   sb = window.supabase.createClient(SB_URL, SB_KEY, { auth: { flowType: 'pkce', persistSession: true, detectSessionInUrl: true } });
   syncAcct();
   sb.auth.onAuthStateChange((event, session) => {
     if (leaving) return;
-    if (event === 'PASSWORD_RECOVERY') { recovering = true; return gate('reset'); }
+    if (linkCode || linkBad) history.replaceState(null, '', location.pathname); // (used up: a reload must not try it again)
+    if (event === 'PASSWORD_RECOVERY' && !linkCode) return; // (it's for the tab the link was opened in)
+    if (event === 'PASSWORD_RECOVERY') { recovering = true; return gate('reset', session?.user?.email); }
     const u = session?.user || null;
     if (u) { if (u.id !== user?.id && !recovering) setTimeout(() => { if (!leaving) startCloud(u); }, 0); return; }
     // no session: signed out (here, in another tab, or by the server) means the sign-in page. One that only couldn't be renewed (offline) stays
     if (event !== 'SIGNED_OUT' && event !== 'INITIAL_SESSION') return;
-    if (linkCode || linkBad) history.replaceState(null, '', location.pathname);
+    user = gated ? null : user;
     if (!gated) { if (!hasSession()) location.reload(); return; }
     if (event !== 'INITIAL_SESSION' || !(linkCode || linkBad)) { if (document.documentElement.dataset.gate === 'busy') gate(firstMode()); return; }
     if (hasSession()) return location.reload();
@@ -11452,12 +11540,12 @@ const loadCloud = () => cloudLib ||= new Promise((res, rej) => {
   s.onerror = () => { cloudLib = null; s.remove(); rej(Error('offline')); }; // (a planner that is here opens all the same)
   document.head.appendChild(s);
 });
-const firstMode = () => (joinCode() || madeHere() ? 'up' : 'in');
-if (!window.NO_ACCOUNT) {
-  if (gated) gate(document.documentElement.dataset.gate || firstMode());
+const firstMode = () => (gateWhy ? 'up' : 'in');
+if (!window.NO_ACCOUNT && gateWhy !== 'blocked') {
+  if (gated) gate(document.documentElement.dataset.gate);
   const start = () => loadCloud().catch(() => {
     syncAcct();
-    if (document.documentElement.dataset.gate === 'busy') gateSay('Couldn’t reach your account. Trying again…');
+    if (document.documentElement.dataset.gate === 'busy') gateStuck('Couldn’t reach your account. Trying again…');
     setTimeout(start, 8000);
   });
   start();
@@ -12046,6 +12134,7 @@ function checkNewDay() {
   renderAll();
 }
 document.addEventListener('visibilitychange', () => { if (!document.hidden) checkNewDay(); });
+addEventListener('pageshow', e => { if (e.persisted && !window.NO_ACCOUNT && !gated && (!ours() || !hasSession())) location.reload(); }); // (Back must not show a planner that was signed out)
 addEventListener('focus', checkNewDay);
 (function atMidnight() {
   const n = new Date();
@@ -12055,7 +12144,7 @@ addEventListener('focus', checkNewDay);
 teamTab();
 showView(['campaigns', 'tasks', 'calendar', 'notes', 'home', ...(tabTeam.hidden ? [] : ['team'])].includes(location.hash.slice(1)) ? location.hash.slice(1) : 'timeline');
 document.getElementById('ex-banner').hidden = !hasExample();
-if (FIRST_VISIT && window.NO_ACCOUNT) onbStart(); // (with an account: see startCloud)
+if (window.NO_ACCOUNT ? FIRST_VISIT : !gated && localStorage.getItem(NEW_STORE) && !localStorage.getItem(SETUP_STORE)) onbStart();
 </script>
 <i class="o-pre" aria-hidden="true"></i>
 <template id="hm-t"><section class="view" id="view-home" aria-label="Home" hidden><div class="hm-hi"><span class="hm-day" role="img"></span><p></p></div><ul class="hm-row"><li style="--l:16"><button type="button" data-home="calendar" data-name="Calendar" style="--w:276;--h:444;background-image:var(--hm-calendar);--ln:var(--hm-calendar-l)"><i style="--x:36;--y:198;--s:24;--t:44;--v:var(--hm-on2);--o:var(--hm-off2);--i:0;--a:-2.4deg"></i><i style="--x:66;--y:198;--s:24;--t:44;--v:var(--hm-on0);--o:var(--hm-off1);--i:1;--a:0.0deg"></i><i style="--x:96;--y:198;--s:24;--t:44;--v:var(--hm-on1);--o:var(--hm-off0);--i:2;--a:2.4deg"></i><i style="--x:126;--y:198;--s:24;--t:44;--v:var(--hm-on2);--o:var(--hm-off2);--i:3;--a:-3.6deg"></i><i style="--x:156;--y:198;--s:24;--t:44;--v:var(--hm-on0);--o:var(--hm-off1);--i:4;--a:-1.2deg"></i><i style="--x:186;--y:198;--s:24;--t:44;--v:var(--hm-on1);--o:var(--hm-off0);--i:5;--a:1.2deg"></i><i style="--x:216;--y:198;--s:24;--t:44;--v:var(--hm-on2);--o:var(--hm-off2);--i:6;--a:3.6deg"></i><i style="--x:36;--y:262;--s:24;--t:44;--v:var(--hm-on0);--o:var(--hm-off1);--i:7;--a:-2.4deg"></i><i style="--x:66;--y:262;--s:24;--t:44;--v:var(--hm-on1);--o:var(--hm-off0);--i:8;--a:0.0deg"></i><i style="--x:96;--y:262;--s:24;--t:44;--v:var(--hm-on2);--o:var(--hm-off2);--i:9;--a:2.4deg"></i><i style="--x:126;--y:262;--s:24;--t:44;--v:var(--hm-on0);--o:var(--hm-off1);--i:10;--a:-3.6deg"></i><i style="--x:156;--y:262;--s:24;--t:44;--v:var(--hm-on1);--o:var(--hm-off0);--i:11;--a:-1.2deg"></i><i style="--x:186;--y:262;--s:24;--t:44;--v:var(--hm-on2);--o:var(--hm-off2);--i:12;--a:1.2deg"></i><i style="--x:216;--y:262;--s:24;--t:44;--v:var(--hm-on0);--o:var(--hm-off1);--i:13;--a:3.6deg"></i><b class="hm-door" style="--x:115.0;--y:350;--s:46;--t:84"></b><b class="hm-sign" style="--m:var(--hm-s-calendar);--s:134.6;--t:41.8;--x:70.7;--y:446.2"></b></button></li><li style="--l:256"><button type="button" data-home="campaigns" data-name="Campaigns" style="--w:236;--h:598;background-image:var(--hm-campaigns);--ln:var(--hm-campaigns-l)"><i style="--x:46;--y:206;--s:48;--t:48;--v:var(--hm-on0);--o:var(--hm-off0);--i:0;--a:-1.2deg"></i><i style="--x:142;--y:206;--s:48;--t:48;--v:var(--hm-on1);--o:var(--hm-off2);--i:1;--a:1.2deg"></i><i style="--x:46;--y:266;--s:48;--t:48;--v:var(--hm-on2);--o:var(--hm-off1);--i:2;--a:3.6deg"></i><i style="--x:142;--y:266;--s:48;--t:48;--v:var(--hm-on0);--o:var(--hm-off0);--i:3;--a:-2.4deg"></i><i style="--x:46;--y:326;--s:48;--t:48;--v:var(--hm-on1);--o:var(--hm-off2);--i:4;--a:0.0deg"></i><i style="--x:142;--y:326;--s:48;--t:48;--v:var(--hm-on2);--o:var(--hm-off1);--i:5;--a:2.4deg"></i><i style="--x:46;--y:386;--s:48;--t:48;--v:var(--hm-on0);--o:var(--hm-off0);--i:6;--a:-3.6deg"></i><i style="--x:142;--y:386;--s:48;--t:48;--v:var(--hm-on1);--o:var(--hm-off2);--i:7;--a:-1.2deg"></i><i style="--x:46;--y:446;--s:48;--t:48;--v:var(--hm-on2);--o:var(--hm-off1);--i:8;--a:1.2deg"></i><i style="--x:142;--y:446;--s:48;--t:48;--v:var(--hm-on0);--o:var(--hm-off0);--i:9;--a:3.6deg"></i><b class="hm-door" style="--x:95.0;--y:512;--s:46;--t:76"></b><b class="hm-sign" style="--m:var(--hm-s-campaigns);--s:154.9;--t:55.0;--x:40.6;--y:600.2"></b></button></li><li style="--l:450"><button type="button" data-home="timeline" data-name="Timeline" style="--w:408;--h:538;background-image:var(--hm-timeline);--ln:var(--hm-timeline-l)"><i style="--x:46;--y:194;--s:42;--t:68;--v:var(--hm-on2);--o:var(--hm-off2);--i:0;--a:-2.4deg"></i><i style="--x:100;--y:194;--s:42;--t:68;--v:var(--hm-on0);--o:var(--hm-off1);--i:1;--a:0.0deg"></i><i style="--x:154;--y:194;--s:42;--t:68;--v:var(--hm-on1);--o:var(--hm-off0);--i:2;--a:2.4deg"></i><i style="--x:208;--y:194;--s:42;--t:68;--v:var(--hm-on2);--o:var(--hm-off2);--i:3;--a:-3.6deg"></i><i style="--x:262;--y:194;--s:42;--t:68;--v:var(--hm-on0);--o:var(--hm-off1);--i:4;--a:-1.2deg"></i><i style="--x:316;--y:194;--s:42;--t:68;--v:var(--hm-on1);--o:var(--hm-off0);--i:5;--a:1.2deg"></i><i style="--x:46;--y:298;--s:42;--t:68;--v:var(--hm-on2);--o:var(--hm-off2);--i:6;--a:3.6deg"></i><i style="--x:100;--y:298;--s:42;--t:68;--v:var(--hm-on0);--o:var(--hm-off1);--i:7;--a:-2.4deg"></i><i style="--x:154;--y:298;--s:42;--t:68;--v:var(--hm-on1);--o:var(--hm-off0);--i:8;--a:0.0deg"></i><i style="--x:208;--y:298;--s:42;--t:68;--v:var(--hm-on2);--o:var(--hm-off2);--i:9;--a:2.4deg"></i><i style="--x:262;--y:298;--s:42;--t:68;--v:var(--hm-on0);--o:var(--hm-off1);--i:10;--a:-3.6deg"></i><i style="--x:316;--y:298;--s:42;--t:68;--v:var(--hm-on1);--o:var(--hm-off0);--i:11;--a:-1.2deg"></i><b class="hm-door" style="--x:173.0;--y:434;--s:62;--t:94"></b><b class="hm-sign" style="--m:var(--hm-s-timeline);--s:113.5;--t:40.5;--x:147.2;--y:541.9"></b></button></li><li style="--l:813"><button type="button" data-home="tasks" data-name="Tasks" style="--w:250;--h:516;background-image:var(--hm-tasks);--ln:var(--hm-tasks-l)"><i style="--x:47;--y:182;--s:40;--t:56;--v:var(--hm-on2);--o:var(--hm-off2);--i:0;--a:2.4deg"></i><i style="--x:109;--y:182;--s:40;--t:56;--v:var(--hm-on0);--o:var(--hm-off1);--i:1;--a:-3.6deg"></i><i style="--x:171;--y:182;--s:40;--t:56;--v:var(--hm-on1);--o:var(--hm-off0);--i:2;--a:-1.2deg"></i><i style="--x:47;--y:260;--s:40;--t:56;--v:var(--hm-on2);--o:var(--hm-off2);--i:3;--a:1.2deg"></i><i style="--x:109;--y:260;--s:40;--t:56;--v:var(--hm-on0);--o:var(--hm-off1);--i:4;--a:3.6deg"></i><i style="--x:171;--y:260;--s:40;--t:56;--v:var(--hm-on1);--o:var(--hm-off0);--i:5;--a:-2.4deg"></i><i style="--x:47;--y:338;--s:40;--t:56;--v:var(--hm-on2);--o:var(--hm-off2);--i:6;--a:0.0deg"></i><i style="--x:171;--y:338;--s:40;--t:56;--v:var(--hm-on0);--o:var(--hm-off1);--i:7;--a:2.4deg"></i><b class="hm-door" style="--x:103.0;--y:424;--s:46;--t:82"></b><b class="hm-sign" style="--m:var(--hm-s-tasks);--s:86.7;--t:38.3;--x:82.7;--y:522.1"></b></button></li><li style="--l:1022"><button type="button" data-home="notes" data-name="Notes" style="--w:246;--h:417;background-image:var(--hm-notes);--ln:var(--hm-notes-l)"><i style="--x:98;--y:95;--s:34;--t:46;--v:var(--hm-on2);--o:var(--hm-off2);--i:0;--a:2.4deg"></i><i style="--x:52;--y:205;--s:44;--t:60;--v:var(--hm-on0);--o:var(--hm-off1);--i:1;--a:-3.6deg"></i><i style="--x:150;--y:205;--s:44;--t:60;--v:var(--hm-on1);--o:var(--hm-off0);--i:2;--a:-1.2deg"></i><b class="hm-door" style="--x:99.0;--y:325;--s:46;--t:82"></b><b class="hm-sign" style="--m:var(--hm-s-notes);--s:87.6;--t:40.5;--x:78.2;--y:421.4"></b></button></li><li style="--l:1226"><button type="button" data-home="team" data-name="Team" style="--w:312;--h:376;background-image:var(--hm-team);--ln:var(--hm-team-l)"><i style="--x:57;--y:88;--s:26;--t:36;--v:var(--hm-on1);--o:var(--hm-off1);--i:0;--a:0.8deg"></i><i style="--x:143;--y:88;--s:26;--t:36;--v:var(--hm-on2);--o:var(--hm-off0);--i:1;--a:2.4deg"></i><i style="--x:229;--y:88;--s:26;--t:36;--v:var(--hm-on0);--o:var(--hm-off2);--i:2;--a:-1.6deg"></i><i style="--x:40;--y:180;--s:32;--t:56;--v:var(--hm-on1);--o:var(--hm-off1);--i:3;--a:0.0deg"></i><i style="--x:90;--y:180;--s:32;--t:56;--v:var(--hm-on2);--o:var(--hm-off0);--i:4;--a:2.4deg"></i><i style="--x:140;--y:180;--s:32;--t:56;--v:var(--hm-on0);--o:var(--hm-off2);--i:5;--a:-3.6deg"></i><i style="--x:190;--y:180;--s:32;--t:56;--v:var(--hm-on1);--o:var(--hm-off1);--i:6;--a:-1.2deg"></i><i style="--x:240;--y:180;--s:32;--t:56;--v:var(--hm-on2);--o:var(--hm-off0);--i:7;--a:1.2deg"></i><b class="hm-door" style="--x:47.0;--y:284;--s:46;--t:82"></b><b class="hm-door" style="--x:133.0;--y:284;--s:46;--t:82"></b><b class="hm-door" style="--x:219.0;--y:284;--s:46;--t:82"></b><b class="hm-sign" style="--m:var(--hm-s-team);--s:81.4;--t:42.2;--x:115.3;--y:377.7"></b></button></li><span class="hm-tree" aria-hidden="true"></span><span class="hm-star" aria-hidden="true"></span></ul></section></template>
