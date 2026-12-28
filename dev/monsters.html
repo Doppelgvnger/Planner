@@ -44,7 +44,7 @@ try { notes = JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) {}
 const run = code => w.eval(code); // (the app's own variables, by name)
 const msg = t => { $('msg').textContent = t; };
 const seed = { 'planner.setup.v1': { segments: [{ id: 'us', code: 'US', flag: '', name: 'United States' }], dests: [{ id: 'dtc', name: 'DTC', color: 'teal' }], destLabel: 'Destination', pet: true }, 'planner.general.v1': [{ id: 'g1', text: 'Test', done: false, segments: [], subtasks: [] }] };
-const shim = `<base href="../"><script>addEventListener('error',e=>{window.plannerError??=e.message+', строка '+e.lineno});{const m=new Map(Object.entries(${JSON.stringify(seed)}).map(([k,v])=>[k,JSON.stringify(v)]));
+const shim = `<base href="../"><script>window.NO_ACCOUNT=true;addEventListener('error',e=>{window.plannerError??=e.message+', строка '+e.lineno});{const m=new Map(Object.entries(${JSON.stringify(seed)}).map(([k,v])=>[k,JSON.stringify(v)]));
 Object.defineProperty(window,'localStorage',{value:{getItem:k=>m.has(k)?m.get(k):null,setItem:(k,v)=>{m.set(k,String(v))},removeItem:k=>{m.delete(k)},clear:()=>m.clear(),key:i=>[...m.keys()][i]??null,get length(){return m.size}}})}<\/script>
 <style>body>*:not(#pet-dlg){visibility:hidden!important}html,body{background:#fff!important;overflow:hidden}#pet-dlg{margin:0 auto!important;box-shadow:none!important}#pet-dlg::backdrop{background:#fff!important;backdrop-filter:none!important}#pet-dlg .dlg-x{display:none}</style>`;
 async function start() {
