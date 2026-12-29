@@ -402,7 +402,8 @@ var gateWhy = '';
     border: 0; border-radius: 18px; padding: 0; width: min(480px, calc(100vw - 32px));
     box-shadow: 0 24px 64px rgba(var(--sh), .22); color: var(--ink); background: var(--surface);
   }
-  dialog::backdrop { background: rgba(var(--sh), .28); backdrop-filter: blur(2px); }
+  dialog::backdrop { background: rgba(var(--sh), .46); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
+  :root[data-theme="dark"] dialog::backdrop { background: rgba(var(--sh), .64); }
   /* while a dialog is open the page behind it stays put (the gutter keeps the width the same with or without a scrollbar) */
   html { scrollbar-gutter: stable; }
   html:has(dialog[open]) { overflow: hidden; }
@@ -2252,8 +2253,8 @@ camp-field small{flex:none;color:var(--ink-3);font-size:13px;font-weight:400}cam
 }
 
 /* ======== the campaign dialog (list and form) ======== */
-/* ---- frame: head and foot stand still, the body is the only thing that scrolls; the top edge never moves ---- */
-#dlg{--top:max(17px,calc((100dvh - 772px)/2));width:min(880px,calc(100vw - 32px));margin:var(--top) auto auto;max-height:calc(100dvh - var(--top) - 17px);overflow:hidden}
+/* ---- frame: head and foot stand still, the body is the only thing that scrolls; it opens in the middle (placeDlg), then the top edge never moves ---- */
+#dlg{--top:17px;width:min(880px,calc(100vw - 32px));margin:var(--top) auto auto;max-height:calc(100dvh - var(--top) - 17px);overflow:hidden}
 #dlg[open]{display:flex;flex-direction:column}
 #dlg form{display:flex;flex-direction:column;gap:0;min-height:0;padding:0}
 #dlg [hidden],#dlg .ec-pal .cw[hidden]{display:none} /* (foldTo draws a hidden block by its own display while it folds) */
@@ -5193,6 +5194,12 @@ function syncShareLine() {
 shareBtn.addEventListener('click', () => { $('sh-unsaved').hidden = snapNow() === ec.snap; });
 
 // ---------- opening ----------
+// in the middle of the window; from there it only grows downwards (on a phone it stands at the top, the parts need the room)
+function placeDlg() {
+  dlg.style.removeProperty('--top');
+  if (!phone.matches) dlg.style.setProperty('--top', `${Math.max(17, Math.round((innerHeight - dlg.offsetHeight) / 2))}px`);
+}
+window.addEventListener('resize', () => { if (dlg.open) placeDlg(); });
 function openDialog(id, preset, seg = null, fromLg = false, subId = null) {
   editingId = id;
   const c = id ? campaigns.find(x => x.id === id) : {
@@ -5218,6 +5225,7 @@ function openDialog(id, preset, seg = null, fromLg = false, subId = null) {
   body.getAnimations().forEach(a => a.cancel());
   drawAll();
   openDlg(dlg);
+  placeDlg();
   // the cursor waits where she pressed; on a phone nowhere, or the keyboard would cover half of it
   if (phone.matches && id) { dlg.focus({ preventScroll: true }); if (b !== ec.camp) rowOf(b.key).scrollIntoView({ block: 'start' }); }
   else if (id && (seg || b !== ec.camp)) focusOn(field(b.key, 'start', b.own[seg] && segsOf(b).length > 1 ? seg : null));
