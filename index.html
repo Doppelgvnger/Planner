@@ -1357,7 +1357,7 @@ var gateWhy = '';
   .tk-bulk[hidden] { display: none; }
   .tk-bulk.leaving { pointer-events: none; }
   .tk-bulk .btn { padding: 6px 12px; font-size: 13px; }
-  .tk-bulk select, .tk-bulk input { border: 1px solid var(--line); border-radius: 10px; padding: 5px 8px; background: var(--surface); font-size: 13px; }
+  .tk-bulk input { border: 1px solid var(--line); border-radius: 10px; padding: 5px 8px; background: var(--surface); font-size: 13px; }
   .tk-bulk-n { margin-right: 4px; font-size: 13px; font-weight: 600; }
   .tk-bulk label { display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--ink-2); }
 
@@ -1648,7 +1648,7 @@ h1::before{content:'';position:absolute;left:0;top:0;width:100%;height:calc(var(
 .tk-merge{position:relative;border-color:transparent;box-shadow:none;color:var(--ink)}.tk-merge::before{content:'';position:absolute;inset:-5px;background:var(--ink);-webkit-mask:var(--bring) center/100% no-repeat;mask:var(--bring) center/100% no-repeat;pointer-events:none}
 .tk-addto{background:none;font-weight:600}
 /* ---- dialogs ---- */
-.td-quick button,.set-quick button,.rt,.tk-ed select{border-color:transparent;border-radius:0;background:var(--line_) left bottom/240px 8px repeat-x}
+.td-quick button,.set-quick button,.rt{border-color:transparent;border-radius:0;background:var(--line_) left bottom/240px 8px repeat-x}
 .nt-body.rt{background:none}.rt-bar,.rt-pal{border-color:transparent;border-radius:0;background:var(--line_) left bottom/240px 8px repeat-x}
 .mk-row.moved{background:none;font-weight:700}.lg-box,.sub-card{border-color:transparent;border-radius:0;border-image:var(--frame) 12/6px/0 stretch;background:none}
 .sub-name,.ed-name,.nt-title{border-bottom-color:transparent;background:var(--line_) left bottom/240px 8px repeat-x}
@@ -2133,10 +2133,25 @@ span.who{pointer-events:none}
 .wp-find{display:block;box-sizing:border-box;width:100%;margin-bottom:6px;padding:8px 8px 10px;border:0;background:var(--line_) left bottom/240px 8px repeat-x;color:var(--ink);font:400 14px/1.35 Inter,sans-serif;outline:none!important}.wp-find::placeholder{color:var(--ink-3);opacity:1}
 .wp-list{position:relative;max-height:min(312px,50vh);overflow-y:auto;overscroll-behavior:contain}
 .wp-i{display:flex;align-items:center;gap:10px;box-sizing:border-box;height:36px;padding:0 8px;border-radius:5px;cursor:pointer}.wp-i.cur{background:var(--rub)}
-.wp-i span:not(.face){flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.wp-i svg{flex:none}.wp-no{flex:none;border-color:var(--ink-3)}
+.wp-i span:not(.face,.dot){flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.wp-i svg{flex:none}.wp-no{flex:none;border-color:var(--ink-3)}
 .wp hr{height:1px;margin:6px 8px;border:0;background:var(--line)}
 .wp-note{margin:6px 8px 4px;color:var(--ink-3);font-size:12px;font-weight:400}
 .wp.sheet{left:0!important;right:0;top:auto!important;bottom:0;width:auto;max-width:none;padding:12px 12px calc(12px + env(safe-area-inset-bottom));border-width:1px 0 0;border-radius:14px 14px 0 0;box-shadow:0 -12px 40px rgba(var(--sh),.18)}.wp.sheet .wp-i{height:44px}
+/* the field and the list "which campaign is it in": .wp with rows of its own */
+camp-field{display:flex;align-items:center;gap:9px;box-sizing:border-box;min-width:0;height:40px;padding:0 12px;background:var(--line_) left bottom/240px 8px repeat-x;color:var(--ink);font:400 14px/20px Inter,sans-serif;cursor:pointer;-webkit-user-select:none;user-select:none}
+camp-field[hidden]{display:none}camp-field .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}camp-field .nm.none{color:var(--ink-3)}
+camp-field small{flex:none;color:var(--ink-3);font-size:13px;font-weight:400}camp-field svg{flex:none;color:var(--ink-3)}camp-field[aria-expanded="true"] svg{color:var(--ink)}
+@media(hover:hover){camp-field:hover svg{color:var(--ink)}}
+.tk-addto{height:28px;max-width:180px;gap:6px}.tk-addto .nm{max-width:130px}#tb-move{width:150px}#tb-move .none{color:var(--ink)}.tm-to{height:24px;gap:7px}
+.cp .dot,camp-field .dot{flex:none;width:14px;height:14px;border-radius:0;-webkit-mask:var(--dot) center/130% no-repeat;mask:var(--dot) center/130% no-repeat}
+.cp .dot.c-general,camp-field .dot.c-general{width:12px;height:12px;margin:0 1px;border-color:var(--ink-3);border-radius:50%;-webkit-mask:none;mask:none}
+.wp.cp:popover-open{max-height:calc(100dvh - 16px);display:flex;flex-direction:column}.cp .wp-find{flex:none}
+.cp-box{display:flex;flex-direction:column;flex:1;min-height:0}.cp .wp-list{flex:1;min-height:0;max-height:none;scroll-padding-top:30px}
+.cp .wp-i{height:auto;min-height:36px;padding-block:8px}.cp .wp-i .nm{white-space:normal;overflow:visible;overflow-wrap:anywhere}.cp .wp-i.cp-sub{padding-left:46px;color:var(--ink-2);font-weight:400}
+.cp .wp-i small{flex:none;color:var(--ink-3);font-size:12px;font-weight:400;font-variant-numeric:tabular-nums}.cp .wp-i.cur small{color:var(--ink-2)}.cp .wp-i>svg.chev{color:var(--ink-3)}
+.cp-cap{position:sticky;top:0;z-index:1;padding:9px 8px 5px;background:var(--surface);color:var(--ink-3);font-size:12px;font-weight:500}
+.cp-foot{flex:none;margin-top:6px;padding-top:6px;border-top:1px solid var(--line)}.cp-foot[hidden]{display:none}
+.cp.sheet .wp-i{height:auto;min-height:44px;padding-block:11px}.cp.sheet .wp-find{font-size:16px}
 /* the bell and its list */
 .bell{--b-bell:url(data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAADgAAACoBAMAAABHzjBuAAAAD1BMVEUAAAAAAAAAAAAAAAAAAABPDueNAAAABXRSTlMAWZ7W/3mDXncAAAHeSURBVHja7ZhbcoMwDEVN0AKYThZAJ14A08kCRND+15S6JOCHdHlMQj9a/8UnkrGRdC2c+/UhiAkfDU8AkoSBmEgHmGo7MWVdGm1Ihc9J0vxOc1Sa0vz/0lQwZMXJCphMLMDOhudsL8neSAYE5TUw/QmhexOkT2TZAHhN4DV3K3aOJGFUxFQcKUXURME7hXpbSXPxSVLMSZKMFdCp7Lnm6ePn5xfKs4cbNjKbtXCPztAqCuGcyKwY8GFQqRlNW1ClWvc/0KA0S16nKx1Y0l7zCgLB28oxZwVDXSlZPdqQJTo8FlukKwqsJm9bRYfeIjouPvL8iTLRATDXlQxKBvv1utIgyHbYLcBmNwRuCUMsihxLuH0mtaIrrLvxSWiHQPbhonRbqw77Rcdpbns7jUBFYFt0zo97nwlrSx7CIS5dU/eKzmDvppY/Ih0M+xX0ut8CF1+nblw9I3fYKB2j05tYLYkstyReVQc2FXZ3S0IbWpJGyU1D1iWFsCXpM9gidVjbWCx1HXwE7NNHaBFMLW9JIHqwprsIhOA9xM0NKfrOkZJwceOaPwZImRecZclwLtqOHf1K+bHgIS1Kgfffu+sqs8SDe2qYJxuKM8sJjVkPypCpd4RkJZiC27g/pJe5A2zP+wIL850hAAAAAElFTkSuQmCC);position:relative;flex:none;width:28px;height:28px;margin:-3px -5px;padding:0;border:0;background:none;color:var(--ink-2);cursor:pointer}.bell[hidden]{display:none}
 .bell::before{content:'';position:absolute;inset:0;background:currentColor;-webkit-mask:var(--b-bell) 0 var(--fy,0%)/100% 300% no-repeat;mask:var(--b-bell) 0 var(--fy,0%)/100% 300% no-repeat}
@@ -2584,7 +2599,7 @@ if (document.documentElement.dataset.gate === 'busy') document.getElementById('g
         </div>
         <div class="tk-addbar">
           <input class="tk-add" id="tk-add" placeholder="+ Add a task" autocomplete="off">
-          <select class="tk-addto" id="tk-addto" aria-label="Add to campaign" hidden></select>
+          <camp-field class="tk-addto" id="tk-addto" data-kind="quick" aria-label="Add to campaign" hidden></camp-field>
         </div>
         <div class="tk-list" id="tk-list"></div>
       </div>
@@ -2607,7 +2622,7 @@ if (document.documentElement.dataset.gate === 'busy') document.getElementById('g
       <div class="field">Description
         <div class="rt-field"><div class="rt" id="ed-desc" data-placeholder="Notes, links…"></div><p class="td-meta" id="ed-both" role="status" hidden></p></div>
       </div>
-      <label class="field">Campaign <select id="ed-campaign"></select></label>
+      <label class="field">Campaign <camp-field id="ed-campaign"></camp-field></label>
       <div class="field" id="ed-who-row" hidden>Assigned to <button type="button" class="who-field" id="ed-who" aria-haspopup="listbox" aria-expanded="false"></button></div>
       <div class="field">Due
         <div class="td-due">
@@ -2652,7 +2667,7 @@ if (document.documentElement.dataset.gate === 'busy') document.getElementById('g
     <button type="button" class="btn" data-bulk="done">Done</button>
     <button type="button" class="btn" data-bulk="urgent" id="tb-urgent">Urgent</button>
     <label>Due <date-field id="tb-due"></date-field></label>
-    <select id="tb-move" aria-label="Move to"></select>
+    <camp-field id="tb-move" aria-label="Move to" data-none="Move to…"></camp-field>
     <button type="button" class="btn danger" data-bulk="delete">Delete</button>
     <button type="button" class="ed-x" data-bulk="clear" title="Clear selection" aria-label="Clear selection">×</button>
   </div>
@@ -2667,7 +2682,7 @@ if (document.documentElement.dataset.gate === 'busy') document.getElementById('g
       <input class="td-name" id="td-name" placeholder="Task name" autocomplete="off">
       <button type="button" class="t-btn t-urgent" id="td-urgent" title="Mark as urgent">!</button>
     </div>
-    <label class="field">Campaign <select id="td-campaign"></select></label>
+    <label class="field">Campaign <camp-field id="td-campaign"></camp-field></label>
     <div class="field" id="td-who-row" hidden>Assigned to <button type="button" class="who-field" id="td-who" aria-haspopup="listbox" aria-expanded="false"></button></div>
     <div class="field">Due
       <div class="td-due">
@@ -4446,6 +4461,29 @@ class DateField extends HTMLElement {
   }
 }
 customElements.define('date-field', DateField);
+// ---------- a campaign: the field a task's campaign is picked in ----------
+// <camp-field>: .value is "campaign id|sub-campaign id" (data-kind: only the campaign's id) or ''; picking in its list (openCamps) fires 'change'.
+const chevron = d => `<svg class="chev" viewBox="0 0 12 12" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${{ r: 'M4.500 2L8.500 6 4.500 10', l: 'M7.500 2L3.500 6 7.500 10', d: 'M2 4.250L6 8.250 10 4.250' }[d]}"/></svg>`;
+const campDot = c => { const p = paint(c.color); return `<span class="dot ${c === general ? 'c-general' : p.cls}"${c === general ? '' : ` style="${p.style}"`}></span>`; };
+class CampField extends HTMLElement {
+  static formAssociated = true; // (a press on the label around it is a press on the field)
+  #v = null;
+  constructor() { super(); this.attachInternals?.(); }
+  connectedCallback() {
+    if (this.#v === null) this.value = this.getAttribute('value');
+    this.tabIndex = 0;
+    for (const [k, v] of [['role', 'combobox'], ['aria-haspopup', 'listbox'], ['aria-expanded', 'false']]) this.setAttribute(k, v);
+  }
+  get value() { return this.#v ?? ''; }
+  set value(v) {
+    const [cid, sid] = (v || '').split('|'), c = cid && listById(cid), sub = sid && c?.subs.find(s => s.id === sid);
+    this.#v = c ? v : '';
+    const name = c ? c.name + (sub ? ` › ${sub.name}` : '') : '';
+    this.innerHTML = (c ? `${campDot(c)}<span class="nm">${esc(name)}</span>${c !== general && isEnded(c) ? '<small>ended</small>' : ''}` : `<span class="nm none">${esc(this.dataset.none || 'Choose a campaign')}</span>`) + chevron('d');
+    this.title = name;
+  }
+}
+customElements.define('camp-field', CampField);
 
 const dpEl = document.createElement('div');
 dpEl.id = 'dp';
@@ -5128,10 +5166,6 @@ const renderAll = () => ({ timeline: render, campaigns: renderBoard, tasks: rend
 const taskById = (cid, tid) => listById(cid).tasks.find(t => t.id === tid);
 const taskOf = el => taskById(el.closest('.ccol').dataset.id, el.closest('.task').dataset.tid);
 const campaignOfTask = t => lists().find(c => c.tasks.includes(t));
-// "Move to" choices: General, each campaign, then its sub-campaigns as "Campaign › Sub"; values are "listId|subId"
-const campaignOptions = (cid, sub = '') => [general, ...activeOrder(), ...campaigns.filter(isEnded)]
-  .flatMap(x => [['', esc(x.name) + (x !== general && isEnded(x) ? ' (ended)' : '')], ...x.subs.map(s => [s.id, `${esc(x.name)} › ${esc(s.name)}`])]
-    .map(([sid, label]) => `<option value="${esc(x.id)}|${esc(sid)}"${x.id === cid && sid === sub ? ' selected' : ''}>${label}</option>`)).join('');
 
 // ---------- motion: tasks glide to their new place; going down they fall and bounce, going up they spring ----------
 const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -5760,7 +5794,7 @@ function openTask(cid, tid, sub = '', top = false) {
   $td('done').checked = tdDraft.done;
   $td('name').value = tdDraft.text;
   $td('urgent').classList.toggle('on', tdDraft.urgent);
-  $td('campaign').innerHTML = campaignOptions(cid, tdDraft.sub);
+  $td('campaign').value = `${cid}|${tdDraft.sub}`;
   $td('due').value = tdDraft.due;
   $td('segs-show').checked = tdDraft.showSegs;
   tdDesc.show(descHTML(tdDraft));
@@ -7185,7 +7219,7 @@ function renderTasks() {
   tkAddTo.hidden = !pickTarget || !targets.length;
   if (pickTarget) {
     if (!targets.some(c => c.id === tkv.addTo)) tkv.addTo = targets[0]?.id || '';
-    tkAddTo.innerHTML = targets.map(c => `<option value="${esc(c.id)}"${c.id === tkv.addTo ? ' selected' : ''}>${esc(c.name)}</option>`).join('');
+    tkAddTo.value = tkv.addTo;
   }
   // controls that just appeared fade in
   if (!reduceMotion) {
@@ -7489,6 +7523,7 @@ function openEditor(t) {
 }
 function closeEditor() {
   if (!edTask) return;
+  if (wp && tkEd.contains(wp.at())) closePeople(true);
   edTask = null;
   if (reduceMotion) { tkEd.hidden = true; return; }
   tkEd.animate([{ opacity: 1 }, { opacity: 0, transform: 'translateX(14px)' }], MOTION.leave)
@@ -7499,7 +7534,7 @@ function fillEditor() {
   $ed('done').checked = t.done;
   $ed('name').value = t.text;
   $ed('urgent').classList.toggle('on', t.urgent);
-  $ed('campaign').innerHTML = campaignOptions(c.id, secOf(c, t));
+  $ed('campaign').value = `${c.id}|${secOf(c, t)}`;
   $ed('due').value = t.due;
   $ed('segs-show').checked = t.showSegs;
   renderEdSegs(t, c);
@@ -7657,11 +7692,12 @@ const tkBulk = $tk('tk-bulk');
 const pickedTasks = () => [...picked].map(taskByTid).filter(Boolean);
 function renderBulk() {
   const show = picked.size >= 2;
+  if (!show && wp && tkBulk.contains(wp.at())) closePeople(true);
   if (show) {
     const ts = pickedTasks();
     $tk('tb-n').textContent = `${ts.length} selected`;
     $tk('tb-urgent').textContent = ts.every(t => t.urgent) ? 'Not urgent' : 'Urgent';
-    $tk('tb-move').innerHTML = `<option value="">Move to…</option>${campaignOptions(null)}`;
+    $tk('tb-move').value = '';
   }
   // the bar rises in from the bottom edge and sinks back out (it's centred with translateX(-50%))
   const shown = !tkBulk.hidden && !tkBulk.classList.contains('leaving');
@@ -11068,6 +11104,7 @@ function openPeople(o) {
   wp = { ...o, items: [], cur: 0 };
   const search = o.people.length >= 8;
   wpEl.className = `wp${sheet ? ' sheet' : ''}`;
+  wpEl.style.cssText = '';
   wpEl.innerHTML = `${search ? '<input class="wp-find" type="text" placeholder="Find a person" aria-label="Find a person" autocomplete="off" spellcheck="false" aria-controls="wp-list">' : ''}
     <div class="wp-list" id="wp-list" role="listbox" aria-label="People"></div>${o.note ? `<p class="wp-note">${esc(o.note)}</p>` : ''}`;
   (btn.closest('dialog') || document.body).append(wpEl);
@@ -11116,11 +11153,13 @@ function closePeople(now = false) {
   wp.at()?.setAttribute('aria-expanded', 'false');
   const sheet = wpEl.classList.contains('sheet') && !reduceMotion;
   wp = null;
+  if (lateFields) setTimeout(() => { if (lateFields) refreshOpen(); }); // what waited for it to close
   if (now) return wpEl.remove();
   wpFade = wpEl.animate(sheet ? [{ transform: 'translateY(100%)' }] : [{ opacity: 0 }], { ...MOTION.leave, fill: 'forwards' });
   wpFade.finished.then(() => closePeople(true), () => {});
 }
 function pickPerson(i) {
+  if (wp.act) return wp.act(i);
   const { pick, at, keys, items } = wp;
   if (i >= items.length) return;
   closePeople(keys);
@@ -11139,17 +11178,25 @@ wpEl.addEventListener('pointermove', e => {
   const el = e.target.closest('.wp-i');
   if (wp && el && +el.dataset.i !== wp.cur) { wp.cur = +el.dataset.i; markPerson(false); }
 });
-wpEl.addEventListener('input', e => { if (wp && e.target.matches('.wp-find')) { drawPeople(e.target.value); markPerson(); } });
+wpEl.addEventListener('input', e => { if (wp && e.target.matches('.wp-find')) { (wp.draw || drawPeople)(e.target.value); markPerson(); } });
 window.addEventListener('pointerdown', e => {
-  if (!wp || wpEl.contains(e.target) || wp.at()?.contains(e.target)) return;
+  const btn = wp?.at();
+  if (!wp || wpEl.contains(e.target) || (btn?.closest('label') || btn)?.contains(e.target)) return; // (a press on its label is a press on the field)
+  if (btn?.matches('.tm-to')) e.onlyList = true; // what is typed next to it stays
   closePeople();
   if (e.target.matches?.('dialog')) e.stopPropagation(); // on the dialog's backdrop: only the list closes
 }, true);
 window.addEventListener('keydown', e => {
-  if (!wp || e.isComposing || e.metaKey || e.ctrlKey || e.altKey) return;
+  if (e.isComposing || e.metaKey || e.ctrlKey || e.altKey) return;
+  if (!wp) {
+    const f = ['Enter', ' ', 'ArrowDown', 'ArrowUp'].includes(e.key) && e.target.closest?.('camp-field');
+    if (f) { e.preventDefault(); e.stopPropagation(); openCamps(f, true); }
+    return;
+  }
+  if (wp.turn?.(e.key)) { e.preventDefault(); return e.stopPropagation(); }
   if (e.key === 'Tab') { const b = wp.at(); closePeople(true); return b?.focus({ preventScroll: true }); }
   const n = wp.items.length, typing = e.target.matches?.('.wp-find');
-  const to = { ArrowDown: (wp.cur + 1) % n, ArrowUp: (wp.cur + n - 1) % n, ...(typing ? {} : { Home: 0, End: n - 1 }) }[e.key];
+  const to = { ArrowDown: (wp.cur + 1) % n, ArrowUp: (wp.cur + n - 1) % n, ...(typing && e.target.value ? {} : { Home: 0, End: n - 1 }) }[e.key];
   if (to === undefined && e.key !== 'Enter' && e.key !== 'Escape' && (typing || e.key !== ' ')) return;
   e.preventDefault();
   e.stopPropagation();
@@ -11162,6 +11209,101 @@ window.addEventListener('keydown', e => {
 window.addEventListener('scroll', e => { if (wp && !wpEl.contains(e.target)) placePeople(); }, true);
 window.addEventListener('resize', () => { if (wp) placePeople(); });
 document.addEventListener('close', e => { if (wp && e.target.contains?.(wpEl)) closePeople(true); }, true);
+
+// ---------- the list of campaigns: which one a task belongs to ----------
+// What runs, comes or is parked; the ended ones are behind one line at the bottom (there can be hundreds), by quarter. Searching finds both.
+// data-kind of the field: none = anywhere a task can be (General and sub-campaigns too), quick = only what hasn't ended, team = shared ones
+function openCamps(f, keys) {
+  closePeople(true);
+  const { kind } = f.dataset, sheet = innerWidth <= 560, year = String(today.getFullYear());
+  const all = kind === 'team' ? tmCamps(tmAdd) : kind === 'quick' ? activeOrder().filter(isShown) : [...activeOrder(), ...campaigns.filter(isEnded)];
+  const lastOf = new Map(all.map(c => [c, timing(c).last])), t0 = toISO(today);
+  const live = all.filter(c => lastOf.get(c) >= t0).sort((a, b) => !!a.parked - !!b.parked), ended = all.filter(c => lastOf.get(c) < t0).sort((a, b) => lastOf.get(b).localeCompare(lastOf.get(a)));
+  const day = c => fmt(fromISO(lastOf.get(c))), monthYear = c => fromISO(lastOf.get(c)).toLocaleDateString('en-US', { month: 'short', year: 'numeric' });
+  const quarter = c => `Q${Math.ceil(+lastOf.get(c).slice(5, 7) / 3)} ${lastOf.get(c).slice(0, 4)}`;
+  const side = c => { if (c === general) return ''; if (lastOf.get(c) < t0) return `ended ${day(c)}${lastOf.get(c).startsWith(year) ? '' : `, ${lastOf.get(c).slice(0, 4)}`}`; const { first } = timing(c); return c.parked ? 'parked' : first > t0 ? `from ${fmt(fromISO(first))}` : ''; };
+  const row = (c, meta, hit = null, whole = true) => [{ v: kind ? c.id : `${c.id}|`, c, meta, hit: whole }, ...(kind ? [] : c.subs.filter(s => whole || hit(s)).map(s => ({ v: `${c.id}|${s.id}`, sub: s, hit: true })))];
+  const wordsOf = x => x.normalize('NFD').replace(/[\u0300-\u036f'’]/g, '').toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(Boolean);
+  let past = !live.length && !!kind && !!ended.length, words = [], signs = false; // signs: searching for '&' or an emoji, there are no words in it
+  const rows = () => {
+    if (words.length) {
+      const has = x => { if (signs) return x.toLowerCase().includes(words[0]); const parts = wordsOf(x); return words.every(w => parts.some(p => p.startsWith(w))); };
+      const find = (c, meta, when = '') => { const name = `${c.name} ${when}`, whole = has(name), sub = s => has(`${name} ${s.name}`); return whole || (!kind && c.subs.some(sub)) ? row(c, meta, sub, whole) : []; };
+      const a = [...(kind ? [] : [general]), ...live].flatMap(c => find(c, side(c))), b = ended.flatMap(c => find(c, monthYear(c), monthYear(c)));
+      return [...a, ...(b.length ? [{ cap: 'Ended' }, ...b] : []), ...(a.length + b.length ? [] : [{ note: 'No campaign by that name.' }])];
+    }
+    if (past) return ended.flatMap((c, i) => [...(i && quarter(ended[i - 1]) === quarter(c) ? [] : [{ cap: quarter(c) }]), ...row(c, day(c))]);
+    const mine = ended.find(c => c.id === f.value.split('|')[0]); // a task that already is in an ended one: that stands first
+    return [...(mine ? [...row(mine, side(mine)), { hr: true }] : []), ...(kind ? [] : row(general, '')), ...live.flatMap(c => row(c, side(c)))];
+  };
+  const id = f.id, at = () => (id ? f : tmEl.querySelector('.tm-to')), search = all.length >= 8;
+  wp = { at, keys, camps: true, items: [], cur: 0 };
+  const draw = q => {
+    words = wordsOf(q);
+    signs = !words.length && !!q.trim();
+    if (signs) words = [q.trim().toLowerCase()];
+    const items = wp.items = [], option = (x, cls, inner) => `<div class="wp-i${cls}" role="option" id="wp-${items.push(x) - 1}" data-i="${items.length - 1}" aria-selected="${x.v === f.value}">${inner}</div>`;
+    wpEl.querySelector('.wp-list').innerHTML = rows().map(x => (x.hr ? '<hr>' : x.cap ? `<div class="cp-cap" role="presentation">${x.cap}</div>` : x.note ? `<p class="wp-note">${x.note}</p>`
+      : option(x, x.sub ? ' cp-sub' : '', `${x.sub ? '' : campDot(x.c)}<span class="nm">${esc((x.sub || x.c).name)}</span>${x.meta ? `<small>${x.meta}</small>` : ''}${x.v === f.value ? CHECK_ICON : ''}`))).join('');
+    const foot = wpEl.querySelector('.cp-foot');
+    foot.hidden = !!words.length || !ended.length || (past && !live.length && !!kind);
+    foot.innerHTML = foot.hidden ? '' : past ? option({ flip: true }, '', `${chevron('l')}<span class="nm">Current campaigns</span>`) : option({ flip: true }, '', `<span class="nm">Ended campaigns</span><small>${ended.length}</small>${chevron('r')}`);
+    wp.cur = Math.max(0, words.length ? items.findIndex(x => x.hit) : items.findIndex(x => x.v === f.value));
+  };
+  const flip = byKey => {
+    past = !past;
+    draw('');
+    if (!past && byKey) wp.cur = wp.items.length - 1; // back on the line it came from
+    const list = wpEl.querySelector('.wp-list');
+    list.scrollTop = 0;
+    markPerson();
+    if (!byKey) list.animate([{ opacity: 0, offset: 0 }], MOTION.enter);
+  };
+  wp.draw = draw;
+  wp.turn = key => { // the arrow in the line at the bottom works from the keyboard too
+    if (words.length || wpEl.querySelector('.wp-find')?.value || wpEl.querySelector('.cp-foot').hidden || !(past ? key === 'ArrowLeft' : key === 'ArrowRight' && wp.items[wp.cur]?.flip)) return false;
+    flip(true);
+    return true;
+  };
+  wp.act = i => {
+    const x = wp.items[i], byKey = wp.keys, to = at();
+    if (!x) return;
+    if (x.flip) return flip(byKey);
+    closePeople(byKey);
+    to?.focus({ preventScroll: true, focusVisible: byKey });
+    const [cid, sid] = x.v.split('|'), c = listById(cid);
+    if (!to || to.value === x.v || !c || (sid && !c.subs.some(s => s.id === sid))) return; // (gone while the list was open)
+    to.value = x.v;
+    to.dispatchEvent(new Event('change', { bubbles: true }));
+  };
+  const r = f.getBoundingClientRect();
+  wpEl.className = `wp cp${sheet ? ' sheet' : ''}`;
+  wpEl.style.cssText = sheet ? '' : `width:${Math.round(Math.max(280, Math.min(420, r.width + 16)))}px`;
+  wpEl.innerHTML = `${search ? '<input class="wp-find" type="text" placeholder="Find a campaign" aria-label="Find a campaign" autocomplete="off" spellcheck="false" aria-controls="wp-list">' : ''}
+    <div class="cp-box" id="wp-list" role="listbox" aria-label="Campaigns"><div class="wp-list" role="presentation"></div><div class="cp-foot" role="presentation"></div></div>`;
+  (f.closest('dialog') || document.body).append(wpEl);
+  draw('');
+  wpEl.showPopover?.();
+  // one height for as long as it is open: neither searching nor the ended ones move its edges
+  const room = sheet ? Math.min(452, innerHeight * .75) : Math.min(380, Math.max(innerHeight - r.bottom, r.top, 240) - 14);
+  wpEl.style.height = `${Math.round(Math.min(room, Math.max(wpEl.offsetHeight, ended.length ? 320 : 0)))}px`;
+  // more rows than fit: the last one is cut through its middle, so that it's seen that the list goes on
+  const list = wpEl.querySelector('.wp-list'), end = list.getBoundingClientRect().bottom;
+  const middle = list.scrollHeight > list.clientHeight + 4 && [...list.querySelectorAll('.wp-i')].map(x => x.getBoundingClientRect()).map(b => b.top + b.height * .55).filter(y => y <= end).pop();
+  if (middle) wpEl.style.height = `${Math.round(wpEl.offsetHeight - end + middle)}px`;
+  markPerson();
+  placePeople();
+  f.setAttribute('aria-expanded', 'true');
+  (search && !sheet ? wpEl.querySelector('.wp-find') : wpEl).focus({ preventScroll: true });
+  if (!keys) wpEl.animate(sheet && !reduceMotion ? [{ transform: 'translateY(100%)', offset: 0 }] : [{ opacity: 0, offset: 0 }], MOTION.enter);
+}
+window.addEventListener('click', e => {
+  const f = e.target.closest?.('camp-field');
+  if (!f) return;
+  e.preventDefault(); // or Firefox has the label around it click it once more
+  e.stopPropagation();
+  if (wp && wp.at() === f) closePeople(); else openCamps(f, false);
+}, true);
 
 // ---------- notices: the bell ----------
 // The database writes them (tell_… in dev/supabase.sql) and says only who, what and when. Here they are put into words, with the names
@@ -11706,6 +11848,7 @@ tmEl.addEventListener('click', e => {
 // tmAdd = { col, text, to, held } of the open field; survives a redraw. held: its person or campaign went away meanwhile, so the field
 // moved to the first column and nothing is added by itself any more, only by Enter
 let tmAdd = null;
+const tmCamps = ({ col }) => teamCampaigns(teamNow()).filter(c => !col || tmv.by !== 'people' || sharing.people(c).includes(col));
 function openTmAdd(col, fresh = true) {
   if (!teamNow()) return void (tmAdd = null); // (the team is gone meanwhile)
   if (fresh && tmAdd) { if (tmAdd.held) return tmEl.querySelector('.t-add')?.focus(); closeTmAdd(); }
@@ -11713,18 +11856,18 @@ function openTmAdd(col, fresh = true) {
   const rowOf = id => tmEl.querySelector(`.tm-col[data-col="${CSS.escape(id)}"] .add-row`);
   if (!all.length) return void (tmAdd = null);
   if (!rowOf(add.col)) Object.assign(add, { col: people ? '' : all[0].id, held: !!add.text });
-  const camps = all.filter(c => !add.col || !people || sharing.people(c).includes(add.col));
+  const camps = tmCamps(add);
   if (people && !camps.some(c => c.id === add.to)) {
     if (!fresh && add.text && add.to) Object.assign(add, { to: '', held: true });
     else if (!add.held) add.to = camps[0]?.id || '';
   }
   tmAdd = add;
   const row = rowOf(add.col), field = `<input class="t-add" placeholder="Task name, then Enter" autocomplete="off" aria-label="New task">`
-    + (people && (camps.length > 1 || add.held) ? `<label class="tm-in" data-key="in"><span>in</span> <select class="tm-to" aria-label="Campaign">${add.to ? '' : '<option value="" selected disabled>Choose a campaign</option>'}${camps.map(c => `<option value="${esc(c.id)}"${c.id === add.to ? ' selected' : ''}>${esc(c.name)}${isEnded(c) ? ' (ended)' : ''}</option>`).join('')}</select></label>` : '');
+    + (people && (camps.length > 1 || add.held) ? `<label class="tm-in" data-key="in"><span>in</span> <camp-field class="tm-to" data-kind="team" aria-label="Campaign" value="${esc(add.to)}"></camp-field></label>` : '');
   const put = () => { row.innerHTML = field; };
   if (fresh) tmFlip(put); else put();
   row.firstChild.value = add.text;
-  row.firstChild.focus({ preventScroll: true });
+  if (!wp) row.firstChild.focus({ preventScroll: true }); // (its list of campaigns may be open)
   if (fresh) row.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: reduceMotion ? 'auto' : 'smooth' });
 }
 // what is typed becomes a task; stay: the field is there for the next one
@@ -11757,8 +11900,8 @@ tmEl.addEventListener('keydown', e => {
   else if (e.key === 'Escape') { tmAdd = null; tmFlip(renderTeam); }
 });
 // pressing or tabbing elsewhere adds what is typed (once that click has landed); the campaign list next to the field is not elsewhere
-addEventListener('pointerdown', e => { if (tmAdd && !e.target.closest?.('#tm .add-row')) { const a = tmAdd; afterPointer(() => { if (tmAdd === a) closeTmAdd(); }); } });
-tmEl.addEventListener('focusout', e => { if (tmAdd && e.relatedTarget && !pointerIsDown && !e.target.closest('.add-row')?.contains(e.relatedTarget)) closeTmAdd(); });
+addEventListener('pointerdown', e => { if (tmAdd && !e.onlyList && !e.target.closest?.('#tm .add-row') && !wpEl.contains(e.target)) { const a = tmAdd; afterPointer(() => { if (tmAdd === a) closeTmAdd(); }); } });
+tmEl.addEventListener('focusout', e => { if (tmAdd && e.relatedTarget && !pointerIsDown && !e.target.closest('.add-row')?.contains(e.relatedTarget) && !wpEl.contains(e.relatedTarget)) closeTmAdd(); });
 
 // ---------- drag a task onto somebody else: it's theirs now ----------
 let tmDrag = null; // by the whole card with a mouse, by its handle on a touch screen (the rest scrolls)
@@ -11833,7 +11976,7 @@ let tdBase = null, tdGone = null, dlgBase = null, lateFields = false; // tdGone:
 const TASK_FIELDS = { text: 'name', done: 'done', urgent: 'urgent', due: 'due', showSegs: 'segs-show', place: 'campaign', segments: 'segs', desc: 'desc', subtasks: 'subs', who: 'who' };
 for (const [type, on] of [['compositionstart', true], ['compositionend', false]]) addEventListener(type, () => { composing = on; }, true);
 function busyIn(...els) {
-  const f = document.activeElement, a = dp ? dp.f : wp ? wp.at() : composing || f?.matches('select') ? f : null;
+  const f = document.activeElement, a = dp ? dp.f : wp ? wp.at() : composing ? f : null;
   return !!a && els.some(el => el.contains(a));
 }
 // the cursor is in a row of a list that isn't there any more: it waits too (what is typed there brings the row back)
@@ -11965,10 +12108,7 @@ function refreshTask(all = false) {
     if (k === 'subtasks') keepCursor($td('subs'), '.sub-text', inSub, renderSubs);
     if (k !== 'who' || c?.shared) flashField($td(TASK_FIELDS[k]));
   }
-  if (!busyIn($td('campaign'))) {
-    $td('campaign').innerHTML = campaignOptions(cid, sub);
-    if (!c) $td('campaign').selectedIndex = -1; // (the one it was going to is gone)
-  }
+  if (!busyIn($td('campaign'))) $td('campaign').value = `${cid}|${sub}`; // (empty when the one it was going to is gone)
   if (c && (moved('segments') || !marketsShown($td, c))) renderTdSegs();
   if (c) fillWho('td', tdDraft, c, moved('place'));
   syncTdArchive();
@@ -11988,7 +12128,7 @@ function refreshEditor() {
     flashField($ed(TASK_FIELDS[k]));
   }
   edSeen = tidyDesc($ed('desc').innerHTML);
-  if (!held('place')) $ed('campaign').innerHTML = campaignOptions(c.id, secOf(c, t));
+  if (held('place')) lateFields = true; else $ed('campaign').value = `${c.id}|${secOf(c, t)}`;
   if (!held('who')) fillWho('ed', t, c, true);
   edMeta(t);
 }
@@ -12102,6 +12242,7 @@ function redrawSoon() {
     redrawAsked = false;
     // a board quick-add field would be rebuilt (and lose its text): redraw once it's left
     const f = document.activeElement;
+    if (wp?.camps && wp.at()?.matches('.tm-to')) return void setTimeout(redrawSoon, 250); // (its list of campaigns is open)
     if (f?.matches('#cboard .t-add, #tm .t-add, .tm-to')) return f.addEventListener('blur', () => afterPointer(() => setTimeout(renderAll)), { once: true });
     const busy = performance.now() - typedAt < 1000 || [...document.querySelectorAll('dialog[open]')].some(d => d.getAnimations().some(a => a.playState === 'running'));
     const glide = !busy && { campaigns: flipBoard, tasks: tkFlip, calendar: calFlip, timeline: morphTimeline, team: tmFlip }[currentView];
