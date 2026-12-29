@@ -446,6 +446,7 @@ var gateWhy = '';
   .foot-row { min-width: 0; }
   .foot-row .swatches { flex-wrap: nowrap; gap: 8px; overflow-x: auto; padding: 5px; margin: -5px; scrollbar-width: none; }
   .foot-row .swatch { flex: none; }
+  #dlg:focus { outline: none; }
   #dlg { width: min(520px, calc(100vw - 32px)); } /* room for per-market date pairs inside sub-campaign cards */
   .field { display: grid; gap: 6px; font-size: 13px; font-weight: 500; color: var(--ink-2); }
   .field input {
@@ -3021,7 +3022,7 @@ if (document.documentElement.dataset.gate === 'busy') document.getElementById('g
   </div>
 </dialog>
 
-<dialog id="dlg">
+<dialog id="dlg" tabindex="-1">
   <form id="form" novalidate>
     <div class="dlg-head">
       <h2 id="dlg-title">New campaign</h2>
@@ -4769,11 +4770,12 @@ subList.addEventListener('input', e => {
   if (e.target.matches('.sub-name')) subOfEl(e.target).name = e.target.value;
 });
 subList.addEventListener('change', e => {
+  if (!e.target.matches('.sub-start, .sub-end, .sub-seg')) return; // (a market's own date: its row has just been drawn anew)
   const s = subOfEl(e.target);
   if (e.target.matches('.sub-start')) s.start = e.target.value;
   else if (e.target.matches('.sub-end')) s.end = e.target.value;
-  else if (e.target.matches('.sub-seg')) { if (e.target.checked) s.excluded.delete(e.target.value); else s.excluded.add(e.target.value); }
-  else return;
+  else if (e.target.checked) s.excluded.delete(e.target.value);
+  else s.excluded.add(e.target.value);
   s.ed.render();
 });
 subList.addEventListener('click', e => {
@@ -4790,8 +4792,9 @@ document.getElementById('sub-add').addEventListener('click', () => {
   renderSubCampaigns();
   const card = subList.lastElementChild, unfold = subDrafts.length === 1 ? subList : card;
   unfold.hidden = true;
-  card.querySelector('.sub-name').focus({ preventScroll: true }); // no jump: it scrolls into view smoothly once unfolded
-  foldTo(unfold, true).then(() => card.scrollIntoView({ block: 'nearest', behavior: reduceMotion ? 'auto' : 'smooth' }));
+  const unfolded = foldTo(unfold, true);
+  card.querySelector('.sub-name').focus({ preventScroll: true }); // (a hidden one can't take it) no jump: it scrolls into view smoothly once unfolded
+  unfolded.then(() => card.scrollIntoView({ block: 'nearest', behavior: reduceMotion ? 'auto' : 'smooth' }));
 });
 
 // ---------- "Select all" for the campaign's segments, the lead gen's and each sub-campaign's markets ----------
@@ -4871,7 +4874,7 @@ function openDialog(id, preset, seg = null, fromLg = false, subId = null) {
   err.textContent = '';
   openDlg(dlg);
   dlg.scrollTop = 0; // always opens at the top, whichever bar was clicked
-  if (!id) form.name.focus();
+  if (id) dlg.focus({ preventScroll: true }); else form.name.focus(); // (else Close has the focus, and Enter shuts it)
   syncSelAll();
   dlgSnap = campaignSnap(); // what "unchanged" looks like, for closing by clicking outside
   dlgBase = id ? structuredClone(dlgFields()) : null; // what my changes are measured against when somebody else changes it meanwhile
