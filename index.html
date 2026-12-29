@@ -2137,6 +2137,9 @@ span.who{pointer-events:none}
 .wp hr{height:1px;margin:6px 8px;border:0;background:var(--line)}
 .wp-note{margin:6px 8px 4px;color:var(--ink-3);font-size:12px;font-weight:400}
 .wp.sheet{left:0!important;right:0;top:auto!important;bottom:0;width:auto;max-width:none;padding:12px 12px calc(12px + env(safe-area-inset-bottom));border-width:1px 0 0;border-radius:14px 14px 0 0;box-shadow:0 -12px 40px rgba(var(--sh),.18)}.wp.sheet .wp-i{height:44px}
+/* the row of buttons at the bottom on a phone: closer together, and on two lines rather than wider than the dialog */
+@media(max-width:480px){:is(#task-dlg,#trash-dlg,#archive-dlg) .actions{flex-wrap:wrap;justify-content:flex-end;gap:4px}:is(#task-dlg,#trash-dlg,#archive-dlg) .actions .btn{padding-inline:10px}#trash-dlg .ar-top{flex-wrap:wrap}}
+@media(max-width:340px){#task-form{padding-inline:20px}#trash-dlg .ar-top{padding-right:0}}
 /* the field and the list "which campaign is it in": .wp with rows of its own */
 camp-field{display:flex;align-items:center;gap:9px;box-sizing:border-box;min-width:0;height:40px;padding:0 12px;background:var(--line_) left bottom/240px 8px repeat-x;color:var(--ink);font:400 14px/20px Inter,sans-serif;cursor:pointer;-webkit-user-select:none;user-select:none}
 camp-field[hidden]{display:none}camp-field .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}camp-field .nm.none{color:var(--ink-3)}
