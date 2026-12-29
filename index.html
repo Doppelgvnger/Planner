@@ -435,19 +435,7 @@ var gateWhy = '';
     color: var(--ink-3); font-size: 22px; line-height: 1; cursor: pointer;
   }
   .dlg-x:hover { background: var(--line-soft); color: var(--ink); }
-  #dlg-title { padding-right: 36px; }
-  /* the campaign dialog keeps its title (with ×) and its buttons in view while the form scrolls between them */
-  .dlg-head, .dlg-foot { position: sticky; z-index: 4; background: var(--surface); margin-inline: -24px; padding-inline: 24px; }
-  .dlg-head { top: 0; display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: -24px; padding-block: 18px 12px; border-bottom: 1px solid var(--line); }
-  .dlg-head #dlg-title { padding-right: 0; }
-  .dlg-head .dlg-x { position: relative; top: 0; right: 0; margin: 0 -8px 0 0; flex: none; }
-  .dlg-foot { bottom: 0; display: grid; gap: 12px; margin-bottom: -24px; padding-block: 12px 18px; border-top: 1px solid var(--line); }
-  /* one row of colours; more custom ones than fit scroll sideways (the padding keeps the picked one's ring unclipped) */
-  .foot-row { min-width: 0; }
-  .foot-row .swatches { flex-wrap: nowrap; gap: 8px; overflow-x: auto; padding: 5px; margin: -5px; scrollbar-width: none; }
-  .foot-row .swatch { flex: none; }
   #dlg:focus { outline: none; }
-  #dlg { width: min(520px, calc(100vw - 32px)); } /* room for per-market date pairs inside sub-campaign cards */
   .field { display: grid; gap: 6px; font-size: 13px; font-weight: 500; color: var(--ink-2); }
   .field input {
     border: 1px solid var(--line); border-radius: 10px; padding: 9px 12px; background: var(--surface);
@@ -472,12 +460,6 @@ var gateWhy = '';
     background: var(--c-bg); box-shadow: inset 0 0 0 2px var(--c-edge);
   }
   .swatch input:checked + span { box-shadow: inset 0 0 0 2px var(--c-edge), 0 0 0 3px var(--surface), 0 0 0 5px var(--c-edge); }
-  .swatch.add span {
-    background: none; box-shadow: none; border: 1.5px dashed var(--ctl);
-    display: grid; place-items: center; color: var(--ink-3); font-size: 18px; line-height: 1;
-  }
-  .swatch.add:hover span { border-color: var(--accent); color: var(--accent); }
-  .swatch.add { border: 0; background: none; padding: 0; cursor: pointer; }
 
   /* ---------- color wheel ---------- */
   .cw {
@@ -515,34 +497,9 @@ var gateWhy = '';
     .cw { grid-template-columns: 1fr; justify-items: center; }
     .cw-side { width: 100%; }
   }
-  /* per-market dates */
-  .markets { display: grid; gap: 8px; }
-  .markets[hidden], .mk-list[hidden] { display: none; }
   .link { justify-self: start; border: 0; background: none; padding: 0; color: var(--accent); font-size: 13px; font-weight: 500; cursor: pointer; }
   .link:hover { text-decoration: underline; }
-  .mk-list { display: grid; gap: 4px; }
-  .mk-row {
-    display: grid; grid-template-columns: 48px 1fr 1fr 28px; gap: 8px; align-items: center;
-    padding: 6px 8px; border-radius: 10px; border: 1px solid transparent;
-  }
-  .mk-row.moved { background: var(--accent-soft); }
-  .mk-row.focus { border-color: var(--accent); }
-  .mk-reset { border: 0; background: none; padding: 0; color: var(--accent); font-size: 17px; cursor: pointer; }
   .bar.moved .bar-dates::before { content: '↷ '; }
-
-  /* lead gen */
-  .lg-box { display: grid; gap: 14px; padding: 14px; border: 1px solid var(--line); border-radius: 14px; }
-  .sub-list { display: grid; gap: 10px; }
-  .sub-list:empty, .sub-list[hidden], .sub-card[hidden] { display: none; }
-  .sub-card { display: grid; gap: 12px; padding: 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface-2); }
-  .sub-card.focus { border-color: var(--accent); }
-  .sub-head { display: flex; align-items: center; gap: 8px; }
-  .sub-name { flex: 1; min-width: 0; border: 0; border-bottom: 1.5px solid var(--line); padding: 4px 0; background: none; font-size: 15px; font-weight: 600; }
-  .sub-name:focus { outline: none; border-color: var(--accent); }
-  .sub-remove { font-size: 18px; font-weight: 400; }
-  .sub-remove:hover { color: var(--danger); }
-  .lg-body { display: grid; gap: 14px; }
-  .lg-body[hidden] { display: none; }
   .check { display: flex; align-items: center; gap: 10px; font-weight: 500; cursor: pointer; }
   .check input { width: 16px; height: 16px; margin: 0; accent-color: var(--accent); }
   .warn { margin: 0; color: var(--warn-ink); font-size: 13px; }
@@ -1111,18 +1068,13 @@ var gateWhy = '';
     .tab { padding: 6px 7px; font-size: 13px; } /* five tabs fit across a phone */
     main { padding: 20px 16px; }
     .label .flag { display: none; }
-    .mk-row { grid-template-columns: 44px 1fr 1fr 24px; gap: 6px; padding: 6px 4px; }
     .label, .corner { padding: 0 10px; justify-content: center; }
     .corner { font-size: 0; }
     .range { min-width: 0; }
   }
-  /* phones: date pairs are too wide side by side, so stack them (per-market rows: market + reset on top, dates below) */
+  /* phones: date pairs are too wide side by side, so stack them */
   @media (max-width: 480px) {
     .two { grid-template-columns: 1fr; }
-    .mk-row { grid-template-columns: auto 1fr 24px; row-gap: 6px; }
-    .mk-row .code { grid-column: 1; grid-row: 1; }
-    .mk-row .mk-reset { grid-column: 3; grid-row: 1; }
-    .mk-row date-field { grid-column: 1 / -1; }
   }
 
   /* ---------- notes tab ---------- */
@@ -1581,7 +1533,6 @@ h1::before{content:'';position:absolute;left:0;top:0;width:100%;height:calc(var(
 .field input:focus,.field select:focus,.field textarea:focus,.tk-search:focus{outline:2px solid var(--ink-3)}
 .swatch span{background:var(--wax);box-shadow:none;border-radius:0;width:32px;height:32px;margin:-2px;-webkit-mask:var(--full) center/100% no-repeat;mask:var(--full) center/100% no-repeat}
 .swatch input:checked+span{box-shadow:none;transform:scale(1.35)}
-.swatch.add span{-webkit-mask:none;mask:none;border-color:var(--ink-3);border-radius:50%;width:28px;height:28px;margin:0}
 .btn.primary::before,.btn.danger-solid::before{-webkit-mask:var(--M) 0 0/var(--mw) 100% repeat-x content-box,var(--L) left/var(--lw,18px) 100% no-repeat border-box,var(--R) right/var(--rw,26px) 100% no-repeat border-box;mask:var(--M) 0 0/var(--mw) 100% repeat-x content-box,var(--L) left/var(--lw,18px) 100% no-repeat border-box,var(--R) right/var(--rw,26px) 100% no-repeat border-box}
 /* ---- timeline page ---- */
 .board{border:0;border-radius:0;background:none;box-shadow:none}.tl-head{border-color:var(--line-strong)}
@@ -1651,8 +1602,7 @@ h1::before{content:'';position:absolute;left:0;top:0;width:100%;height:calc(var(
 /* ---- dialogs ---- */
 .td-quick button,.set-quick button,.rt{border-color:transparent;border-radius:0;background:var(--line_) left bottom/240px 8px repeat-x}
 .nt-body.rt{background:none}.rt-bar,.rt-pal{border-color:transparent;border-radius:0;background:var(--line_) left bottom/240px 8px repeat-x}
-.mk-row.moved{background:none;font-weight:700}.lg-box,.sub-card{border-color:transparent;border-radius:0;border-image:var(--frame) 12/6px/0 stretch;background:none}
-.sub-name,.ed-name,.nt-title{border-bottom-color:transparent;background:var(--line_) left bottom/240px 8px repeat-x}
+.ed-name,.nt-title{border-bottom-color:transparent;background:var(--line_) left bottom/240px 8px repeat-x}
 .cal-day.today .cal-num::after{width:38px;height:38px;margin:-19px 0 0 -19px}
 
 /* ---- Mix 2: wax only where it marks something (titles, tabs, main buttons, chips, checks); campaigns are flat, calm and set in Onest ---- */
@@ -1694,7 +1644,6 @@ h1::before{content:'';position:absolute;left:0;top:0;width:100%;height:calc(var(
 .btn:not(.primary,.danger-solid):nth-child(even)::after{-webkit-mask-image:var(--u3);mask-image:var(--u3)}
 @media(hover:hover){.btn:not(.primary,.danger-solid):hover{background:var(--line-soft)}}
 .chip>span{border:1px solid var(--line-strong);border-radius:4px}:root{--chip-on:#dfe3ee}:root[data-theme="dark"]{--chip-on:#3b4058}.onb-chip{border-color:var(--line-strong);border-radius:4px}.chip input:checked+span,.onb-chip[aria-pressed="true"]{background:var(--chip-on);border-color:transparent;color:var(--ink)}
-.lg-box,.sub-card{border:1px solid var(--line);border-radius:6px;background:none}
 .nt-side,.tk-ed{border-color:transparent}.nt-ed{border:0;border-left:1px solid var(--line);border-radius:0}
 /* done: one strike in crayon (boil/once.py), still readable */
 .task.done .t-text,.tk-row.done .tk-text,.subtask.done .sub-text{text-decoration:none;color:var(--ink-3)}
@@ -1841,7 +1790,7 @@ date-field::after{content:'';flex:none;width:18px;height:18px;background:var(--i
 date-field.none{color:var(--ink-3)}date-field[aria-expanded="true"]::after{background:var(--ink)}
 @media(hover:hover){date-field:hover::after{background:var(--ink)}}
 date-field:focus{outline:2px solid var(--ink-3)}
-.mk-row date-field{padding:6px 8px;font-size:13px}.mk-row.moved date-field{font-weight:700}.td-due date-field,.tk-bulk date-field{min-width:150px}
+.td-due date-field,.tk-bulk date-field{min-width:150px}
 .dp{position:fixed;inset:auto;margin:0;z-index:60;box-sizing:border-box;width:280px;padding:14px;border:1px solid transparent;border-image:var(--frame) 12/6px/0 stretch;background:var(--surface);background-clip:padding-box;color:var(--ink);box-shadow:0 16px 40px rgba(var(--sh),.2);overflow:hidden;font:500 13px/1 Inter,sans-serif;-webkit-user-select:none;user-select:none;touch-action:manipulation}
 :root[data-theme="dark"] .dp{box-shadow:0 16px 40px rgba(0,0,0,.6)}
 .dp button{position:relative;isolation:isolate;padding:0;border:0;background:none;color:inherit;font:inherit;cursor:pointer}
@@ -2178,9 +2127,6 @@ camp-field small{flex:none;color:var(--ink-3);font-size:13px;font-weight:400}cam
 .who-field{display:flex;align-items:center;gap:9px;box-sizing:border-box;width:100%;min-width:0;height:40px;padding:0 12px;border:0;background:var(--line_) left bottom/240px 8px repeat-x;color:var(--ink);font:400 14px/20px Inter,sans-serif;text-align:left;cursor:pointer}
 .who-field span:not(.face){flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #td-who-row[hidden],#ed-who-row[hidden]{display:none}
-/* the line in the campaign dialog */
-.sh-line{display:flex;align-items:center;gap:10px;min-height:22px;font-size:13px;color:var(--ink-2)}.sh-line[hidden],.sh-line [hidden],#sh-line-faces:empty{display:none}
-#sh-line-faces{display:flex}#sh-line-text{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.sh-line .link{flex:none}.sh-line .sh-more{background:var(--rub)}
 /* share, match */
 #share-dlg{width:min(460px,calc(100vw - 32px))}#share-dlg [hidden]{display:none!important}#match-dlg{width:min(500px,calc(100vw - 32px))}
 #share-dlg .ar-wrap,#match-form{grid-template-columns:minmax(0,1fr)}
@@ -2303,6 +2249,139 @@ camp-field small{flex:none;color:var(--ink-3);font-size:13px;font-weight:400}cam
 .gt-row{display:none}
 .gt-art{--th:clamp(110px,100svh - 640px,150px);height:var(--th);margin-bottom:22px}
 .gt-trio{display:block;left:calc(50% - .905*var(--th));width:calc(1.81*var(--th));height:var(--th)}
+}
+
+/* ======== the campaign dialog (list and form) ======== */
+/* ---- frame: head and foot stand still, the body is the only thing that scrolls; the top edge never moves ---- */
+#dlg{--top:max(17px,calc((100dvh - 772px)/2));width:min(880px,calc(100vw - 32px));margin:var(--top) auto auto;max-height:calc(100dvh - var(--top) - 17px);overflow:hidden}
+#dlg[open]{display:flex;flex-direction:column}
+#dlg form{display:flex;flex-direction:column;gap:0;min-height:0;padding:0}
+#dlg [hidden],#dlg .ec-pal .cw[hidden]{display:none} /* (foldTo draws a hidden block by its own display while it folds) */
+.ec-head,.ec-foot{flex:none;display:flex;align-items:center;box-sizing:border-box;height:60px;padding:0 24px}
+.ec-head{border-bottom:1px solid var(--line)}.ec-foot{gap:8px;border-top:1px solid var(--line)}
+.ec-body{--least:320px;flex:0 1 auto;box-sizing:border-box;min-height:min(max(var(--tall,0px),var(--least)),calc(100dvh - var(--top) - 137px));overflow-y:auto;overscroll-behavior:contain;overflow-anchor:none;padding:24px;
+  display:grid;grid-template:auto 1fr/276px minmax(0,1fr);column-gap:49px;align-items:start}
+
+/* ---- head ---- */
+.ec-head .ec-color{flex:none;display:grid;place-items:center;width:36px;height:36px;margin:0 14px 0 -6px;padding:0;border:0;background:none;cursor:pointer}
+.ec-head .ec-color span{width:28px;height:28px;margin:0}
+.ec-in{position:relative;display:block;min-width:0;margin-inline:-8px}
+.ec-in input{display:block;box-sizing:border-box;width:100%;height:36px;margin:0;padding:0 8px;border:0;border-radius:0;background:none;color:var(--ink);font:500 14px/20px Inter,sans-serif;text-overflow:ellipsis}
+.ec-in input::placeholder{color:var(--ink-3);opacity:1}
+.ec-in input:focus{outline:none} /* (the crayon line says it) */
+/* (in the head the line that comes with the cursor says enough) */
+/* the crayon line is the wrapper's, so that it can turn red without a new drawing */
+.ec-in::after{content:'';position:absolute;left:8px;right:8px;bottom:0;height:8px;background:var(--ink);-webkit-mask:var(--b-line) 0 0/240px 24px repeat-x;mask:var(--b-line) 0 0/240px 24px repeat-x;pointer-events:none}
+.ec-in:has(.bad)::after{background:var(--danger)}
+.ec-name{flex:1}.ec-name input{font:600 20px/28px Inter,sans-serif;letter-spacing:-.01em}
+.ec-name:not(:focus-within):not(:has(.bad))::after{height:1px;bottom:2px;-webkit-mask:none;mask:none;background:var(--line-strong)}
+.ec-name:not(:focus-within,:hover,:has(.bad))::after{content:none}
+.ec-share{flex:none;display:flex;align-items:center;gap:12px;margin:0 8px 0 16px}
+.ec-who{display:flex;align-items:center;justify-content:flex-end;gap:6px;width:176px;color:var(--ink-2);font:400 13px/20px Inter,sans-serif;white-space:nowrap}
+.ec-who .tm{min-width:0;overflow:hidden;text-overflow:ellipsis}.ec-share.new .ec-who{width:auto}.ec-who .sh-more{background:var(--rub)}
+#dlg #sh-open{box-sizing:border-box;min-width:80px;height:36px;padding:0 16px;color:var(--ink-blue);font:500 14px/20px Inter,sans-serif;white-space:nowrap;border:1px solid transparent;border-image:var(--fr) 12/7px/3px stretch}
+:root[data-theme="dark"] #dlg #sh-open{border-image-source:var(--frd)}#dlg #sh-open::after{content:none}
+@media(hover:hover){#dlg #sh-open:hover{background:var(--line-soft)}}
+.ec-head .dlg-x{position:relative;inset:auto;flex:none;margin:0 -8px 0 0}
+
+/* ---- the list: it stays while a long form scrolls; more rows than fit scroll, and then the form stays ---- */
+.ec-list,.ec-adds{--over:min(0px,calc(100dvh - var(--top) - 202px - var(--rows)*44px - 80px))}
+.ec-list{grid-area:1/1;position:sticky;top:var(--over);min-width:0}
+.ec-adds{grid-area:2/1;position:sticky;top:calc(var(--over) + var(--rows)*44px + 17px);display:grid;justify-items:start;padding-top:8px}
+.ec-body::before{content:'';grid-area:1/1/3/2;justify-self:end;align-self:stretch;width:1px;margin-right:-25px;background:var(--line)}
+.ec-row{display:grid;grid-template-columns:minmax(0,1fr);align-content:center;box-sizing:border-box;width:100%;height:44px;padding:0 12px;border:0;border-radius:4px;background:none;color:var(--ink);text-align:left;cursor:pointer}
+.ec-row .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:500 14px/20px Inter,sans-serif}.ec-row .nm.none{color:var(--ink-3)}
+.ec-row .sm{overflow:hidden;text-overflow:ellipsis;white-space:pre;color:var(--ink-2);font:400 13px/18px Inter,sans-serif;font-variant-numeric:tabular-nums}.ec-row .sm i{font-style:normal}
+.ec-row .sm.bad{color:var(--danger)}.ec-row .sm.warn .fact{color:var(--warn-ink)}
+/* the campaign itself stands apart from what belongs to it: bolder, and a line under it */
+.ec-row[data-part=camp]{position:relative;margin-bottom:17px}.ec-row[data-part=camp] .nm{font-weight:600}
+.ec-row[data-part=camp]::after{content:'';position:absolute;left:0;right:0;bottom:-9px;height:1px;background:var(--line);pointer-events:none}
+@media(hover:hover){.ec-row:hover{background:var(--line-soft)}}
+.ec-row.on{background:var(--rub)}.ec-row:focus-visible{outline-offset:-2px}
+.ec-add{height:36px;padding:0 12px;border:0;border-radius:4px;background:none;color:var(--ink-2);font:500 14px/20px Inter,sans-serif;white-space:nowrap;cursor:pointer}
+@media(hover:hover){.ec-add:hover{background:var(--line-soft);color:var(--ink)}}
+
+/* ---- the form ---- */
+.ec-main{grid-area:1/2/3/3;position:sticky;top:0;min-width:0}
+.ec-form{display:grid;gap:16px;font-variant-numeric:tabular-nums}
+.ec-top{height:36px;font:500 14px/36px Inter,sans-serif}
+.ec-line{display:grid;grid-template-columns:96px minmax(0,1fr);column-gap:16px}
+.ec-label{color:var(--ink-2);font:500 13px/36px Inter,sans-serif}.ec-line.bad>.ec-label{color:var(--danger)}
+.ec-body .chips{gap:6px}.ec-body .chip{position:relative;padding:0;border:0;background:none}
+.ec-body .chip>span{display:grid;place-items:center;box-sizing:border-box;min-width:36px;height:36px;padding:0 9px;font:500 13px/20px Inter,sans-serif;white-space:nowrap;cursor:pointer}
+.ec-body .chip[aria-pressed="true"]>span{background:var(--chip-on);border-color:transparent;color:var(--ink)}
+.ec-none{color:var(--ink-2);font:400 13px/36px Inter,sans-serif}
+.ec-dates .two{grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.ec-dates date-field{height:36px;padding:8px 12px}
+.ec-own{margin-top:4px}
+.ec-own>*{display:grid;grid-template-columns:56px repeat(2,minmax(0,1fr)) 32px;align-items:center;gap:8px;box-sizing:border-box;height:40px;margin:0;padding:0;border:0}
+.ec-code{color:var(--ink);font:500 13px/20px Inter,sans-serif}
+.ec-own date-field{padding:8px;font-size:13px;font-weight:400}
+.ec-same>span:nth-child(2){padding-left:8px;color:var(--ink-2);font:400 13px/20px Inter,sans-serif}.ec-same .link{margin-left:8px}
+.ec-reset{width:32px;height:32px;padding:0;border:0;border-radius:4px;background:none;color:var(--ink-2);font-size:17px;line-height:32px;cursor:pointer}
+@media(hover:hover){.ec-reset:hover{background:var(--line-soft);color:var(--ink)}}
+.ec-dates .warn{height:28px;color:var(--warn-ink);font:400 13px/28px Inter,sans-serif}
+.ec-end{display:flex;justify-content:space-between}.ec-end .gone{visibility:hidden}
+#dlg .ec-dates .link{height:32px;color:var(--ink-blue);font:500 13px/32px Inter,sans-serif;white-space:nowrap}#dlg .ec-dates .link.subtle{color:var(--ink-3)}
+#dlg .ec-dates .link::after{bottom:0}
+/* ---- no parts: no list. Where it runs on the left, when on the right, what can be added under them ---- */
+.ec-body.solo{--least:0px;grid-template:auto auto/minmax(0,1fr);row-gap:24px}
+.solo::before,.solo .ec-list,.solo .ec-top{display:none}
+.solo .ec-main{grid-area:1/1;position:static}.solo .ec-adds{grid-area:2/1;position:static;display:flex;gap:8px;margin-left:-12px;padding:0}
+.solo .ec-form{grid-template:auto 1fr/repeat(2,minmax(0,1fr));gap:16px 48px;align-items:start}
+.solo .ec-line{grid-template-columns:minmax(0,1fr);row-gap:8px}.solo .ec-label{line-height:20px}
+.solo .ec-line[data-row=dates]{grid-area:1/2/3/3}
+/* a field with a mistake: its crayon line turns red */
+date-field.bad{position:relative;background:none}
+date-field.bad::before{content:'';position:absolute;left:0;right:0;bottom:0;height:8px;background:var(--danger);-webkit-mask:var(--b-line) 0 0/240px 24px repeat-x;mask:var(--b-line) 0 0/240px 24px repeat-x}
+
+#dlg .wp-i .ec-code{flex:none;width:48px}
+
+/* ---- foot ---- */
+.ec-foot #del{margin-left:-8px}
+.ec-foot .err{flex:1;min-height:0;margin:0 8px;font:400 13px/18px Inter,sans-serif;text-align:right}.ec-foot .err:empty{display:block}
+
+/* ---- colours ---- */
+.wp.ec-pal{width:320px;padding:8px;box-sizing:border-box}.ec-pal:not(:popover-open){display:none}
+.ec-pal .swatches{gap:1px}
+.ec-pal .swatch{display:grid;place-items:center;width:36px;height:36px;cursor:pointer}.ec-pal .swatch span{margin:0;transform:scale(.78)}.ec-pal .swatch input:checked+span{transform:scale(1.08)}
+.ec-custom{width:100%;height:36px;margin-top:4px;padding:0 8px;border:0;border-radius:5px;background:none;color:var(--ink);font:500 13px/20px Inter,sans-serif;text-align:left;cursor:pointer}
+@media(hover:hover){.ec-custom:hover{background:var(--line-soft)}}
+#dlg .ec-pal .cw{grid-template-columns:168px minmax(0,1fr);gap:12px;margin:0;padding:8px 8px 4px;border:0;background:none}
+.ec-pal .cw-side{display:contents}.ec-pal .cw-wheel{grid-area:1/1/4/2}.ec-pal .cw .field{min-width:0}.ec-pal .cw .field input{box-sizing:border-box;min-width:0;width:100%}
+.ec-pal .cw-preview{padding:0 8px}.ec-pal .cw-actions{grid-column:1/-1;white-space:nowrap}
+
+/* ---- between a phone and a full window: a narrower list, dates of a market without their icon ---- */
+@media(max-width:911px){.ec-body:not(.solo){grid-template-columns:232px minmax(0,1fr)}.ec-body:not(.solo) .ec-line{grid-template-columns:84px minmax(0,1fr);column-gap:12px}.ec-own date-field::after{content:none}.ec-body:not(.solo) .ec-dates .two{gap:8px}}
+
+/* ---- phone: one column. The campaign's form, then the parts as rows, each opening under its own row ---- */
+@media(max-width:799px){
+#dlg{--top:8px;width:calc(100vw - 16px);max-width:none;max-height:calc(100dvh - 16px)}
+.ec-head{display:grid;grid-template:44px 44px/44px minmax(0,1fr) 44px;align-content:center;height:104px;padding:0 16px;row-gap:4px}
+.ec-share{grid-area:1/1/2/3;margin:0 4px 0 0}.ec-who{flex:1;width:auto;min-width:0;justify-content:flex-start}.ec-head .dlg-x{grid-area:1/3;width:44px;height:44px;margin:0;justify-self:end;right:-12px}
+.ec-head .ec-color{grid-area:2/1;width:44px;height:44px;margin:0 0 0 -9px}.ec-name{grid-area:2/2/3/4;margin-inline:-5px -8px}.ec-name input{height:44px}#dlg #sh-open{flex:none;height:44px;padding:0 12px}
+.ec-body,.ec-body.solo{--least:0px;display:block;min-height:0;padding:16px}.ec-body::before{display:none}
+.ec-main,.solo .ec-main,.ec-list,.ec-adds,.solo .ec-adds{position:static}
+.solo .ec-list{display:block}
+.ec-form,.solo .ec-form{display:block}.ec-form>*+*{margin-top:16px}.ec-main .ec-top,.ec-list .ec-top{display:none}.ec-main .ec-top+*{margin-top:0}
+.ec-line,.ec-body:not(.solo) .ec-line{grid-template-columns:minmax(0,1fr);row-gap:8px}.ec-label{line-height:20px}
+.ec-body .chips{gap:6px}.ec-body .chip>span{height:44px;min-width:44px;padding:0 8px}
+.ec-dates .two,.ec-body:not(.solo) .ec-dates .two{grid-template-columns:repeat(2,minmax(0,1fr));gap:13px}
+.ec-dates date-field{height:44px;padding:12px 8px}.ec-own date-field{padding:12px 6px}.ec-own date-field::after{content:none}
+.ec-own>*{grid-template-columns:48px repeat(2,minmax(0,1fr)) 44px;height:52px}.ec-reset{width:44px;height:44px;line-height:44px}
+#dlg .ec-dates .link{height:44px;line-height:44px}#dlg .ec-dates .link::after{bottom:6px}
+.ec-list{margin-top:8px;border-top:1px solid var(--line)}.ec-list:empty{border-top-color:transparent}
+.ec-row{grid-template-columns:minmax(0,1fr) 24px;height:56px;padding:0;border-bottom:1px solid var(--line);border-radius:0}.ec-row.on{background:none;border-bottom-color:transparent}
+.ec-row .chev{grid-area:1/2/3/3;align-self:center;justify-self:end;color:var(--ink-3)}.ec-row.on .chev{transform:rotate(180deg)}
+.ec-list .ec-form{padding:4px 0 8px;border-bottom:1px solid var(--line)}
+/* an open sub-campaign's name becomes its field in the same place; the arrow beside it stays free */
+.ec-list .ec-form:has(.ec-sub){margin-top:-50px;padding-top:0;pointer-events:none}.ec-list .ec-form:has(.ec-sub)>*{pointer-events:auto}.ec-list .ec-form>.ec-sub{margin:0 32px 0 -8px}.ec-row.on:has(+.ec-form .ec-sub) :is(.nm,.sm){visibility:hidden}
+.ec-sub input{height:44px;font-size:16px}
+.ec-adds,.solo .ec-adds{display:grid;gap:0;margin:8px 0 0;padding:0}.ec-add{height:44px;padding:0 8px;margin-left:-8px}
+.ec-foot{flex-wrap:wrap;height:auto;min-height:60px;padding:8px 16px}.ec-foot .btn{height:44px}
+.ec-foot .err{order:-1;flex:1 0 100%;margin:4px 0 8px;text-align:left}.ec-foot .err:empty{display:none}.ec-foot #del{margin-right:auto}.ec-foot .err~#del[hidden]{display:none}
+.ec-foot:has(#del[hidden]){justify-content:flex-end}
+.ec-pal.sheet .swatch{width:44px;height:44px}.wp.ec-pal.sheet{width:auto}.ec-custom{height:44px}
 }
 </style>
 </head>
@@ -2947,6 +3026,7 @@ if (document.documentElement.dataset.gate === 'busy') document.getElementById('g
     <button type="button" class="dlg-x" aria-label="Close" title="Close">×</button>
     <div class="ar-top"><h2 id="sh-title"></h2></div>
     <p class="tr-note" id="sh-note"></p>
+    <p class="tr-note" id="sh-unsaved" hidden>Your latest edits aren’t saved yet. The team will see them after you press Save.</p>
     <div class="chips" id="sh-teams" role="radiogroup" aria-label="Team"></div>
     <div id="sh-who"><p class="co-h">Who has access</p><div class="co-list" id="sh-people"></div></div>
     <p class="bk-msg bad" id="sh-msg" aria-live="polite"></p>
@@ -3024,74 +3104,38 @@ if (document.documentElement.dataset.gate === 'busy') document.getElementById('g
 
 <dialog id="dlg" tabindex="-1">
   <form id="form" novalidate>
-    <div class="dlg-head">
-      <h2 id="dlg-title">New campaign</h2>
+    <header class="ec-head">
+      <button type="button" class="swatch ec-color" id="ec-color" aria-label="Color" aria-haspopup="dialog" aria-expanded="false"><span></span></button>
+      <label class="ec-in ec-name"><input name="name" data-f="name" aria-label="Campaign name" placeholder="Name this campaign" autocomplete="off"></label>
+      <div class="ec-share" id="sh-line" hidden><span class="ec-who"></span><button type="button" class="btn" id="sh-open">Share</button></div>
       <button type="button" class="dlg-x" aria-label="Close" title="Close">×</button>
+    </header>
+    <div class="ec-body">
+      <div class="ec-list" aria-label="Parts of the campaign"></div>
+      <div class="ec-main"></div>
+      <!-- (the sub-campaign first: a new row pushes the buttons down, and a second press must not land on the lead gen) -->
+      <div class="ec-adds"><button type="button" class="ec-add" data-add="sub">+ Add sub-campaign</button><button type="button" class="ec-add" data-add="lead">+ Add lead gen</button></div>
     </div>
-    <label class="field">Campaign name
-      <input name="name" autocomplete="off" placeholder="e.g. Black Friday">
-    </label>
-    <div class="sh-line" id="sh-line" hidden><span id="sh-line-faces"></span><span id="sh-line-text"></span><button type="button" class="link" id="sh-open">Share…</button></div>
-    <fieldset aria-label="Segments">
-      <div class="fs-head"><span>Segments</span><button type="button" class="link sel-all" data-sel="seg">Select all</button></div>
-      <div class="chips" id="seg-chips"></div>
-    </fieldset>
-    <fieldset>
-      <legend class="dest-word">Destination</legend>
-      <div class="chips" id="dest-chips"></div>
-    </fieldset>
-    <div class="two">
-      <label class="field">Starts <date-field name="start"></date-field></label>
-      <label class="field">Ends <date-field name="end"></date-field></label>
-    </div>
-    <div class="markets" id="markets" hidden>
-      <button type="button" class="link"></button>
-      <div class="mk-list" hidden></div>
-    </div>
-    <div class="lg-box" id="lg-box">
-      <label class="check"><input type="checkbox" id="lg-on"> Has lead gen</label>
-      <div class="lg-body" id="lg-body" hidden>
-        <fieldset aria-label="Lead gen markets">
-          <div class="fs-head"><span>Lead gen markets</span><button type="button" class="link sel-all" data-sel="lg">Select all</button></div>
-          <div class="chips" id="lg-chips"></div>
-        </fieldset>
-        <div class="two">
-          <label class="field">Lead gen starts <date-field id="lg-start"></date-field></label>
-          <label class="field">Lead gen ends <date-field id="lg-end"></date-field></label>
-        </div>
-        <div class="markets" id="lg-markets" hidden>
-          <button type="button" class="link"></button>
-          <div class="mk-list" hidden></div>
-        </div>
-        <p class="warn" id="lg-warn"></p>
-      </div>
-    </div>
-    <div class="lg-box subs-box" id="subs-box">
-      <div class="fs-head"><span>Sub-campaigns</span><button type="button" class="link" id="sub-add">+ Add sub-campaign</button></div>
-      <div class="sub-list" id="sub-list"></div>
-    </div>
-    <p class="err" id="err"></p>
-    <div class="dlg-foot">
-      <fieldset class="foot-color" aria-label="Color">
-        <div class="foot-row"><div class="swatches" id="swatches"></div></div>
-        <div class="cw" id="cw" hidden>
-          <div class="cw-wheel" id="cw-wheel"><canvas id="cw-canvas"></canvas><div class="cw-marker" id="cw-marker"></div></div>
-          <div class="cw-side">
-            <label class="field">Brightness <input type="range" id="cw-v" min="0" max="100"></label>
-            <label class="field">Hex <input class="cw-hex" id="cw-hex" maxlength="7" spellcheck="false" autocomplete="off"></label>
-            <div class="cw-preview" id="cw-preview">Campaign</div>
-            <div class="cw-actions">
-              <button type="button" class="btn" id="cw-cancel">Cancel</button>
-              <button type="button" class="btn primary" id="cw-ok">Add color</button>
-            </div>
+    <footer class="ec-foot">
+      <button type="button" class="btn danger" id="del">Delete</button>
+      <p class="err" id="err" role="status"></p>
+      <button type="button" class="btn" id="cancel">Cancel</button>
+      <button type="submit" class="btn primary">Save</button>
+    </footer>
+    <div class="wp ec-pal" id="ec-pal" popover="manual" role="dialog" aria-label="Color">
+      <div class="swatches" id="swatches" role="radiogroup" aria-label="Color"></div>
+      <button type="button" class="ec-custom" aria-expanded="false">Custom color…</button>
+      <div class="cw" id="cw" hidden>
+        <div class="cw-wheel" id="cw-wheel"><canvas id="cw-canvas"></canvas><div class="cw-marker" id="cw-marker"></div></div>
+        <div class="cw-side">
+          <label class="field">Brightness <input type="range" id="cw-v" min="0" max="100"></label>
+          <label class="field">Hex <input class="cw-hex" id="cw-hex" maxlength="7" spellcheck="false" autocomplete="off"></label>
+          <div class="cw-preview" id="cw-preview">Campaign</div>
+          <div class="cw-actions">
+            <button type="button" class="btn" id="cw-cancel">Cancel</button>
+            <button type="button" class="btn primary" id="cw-ok">Use this color</button>
           </div>
         </div>
-      </fieldset>
-      <div class="actions">
-        <button type="button" class="btn danger" id="del">Delete</button>
-        <span class="spacer"></span>
-        <button type="button" class="btn" id="cancel">Cancel</button>
-        <button type="submit" class="btn primary">Save</button>
       </div>
     </div>
   </form>
@@ -4113,7 +4157,7 @@ function render() {
 
   tl.innerHTML = `
     <div class="tl-head">
-      <div class="corner">Segments</div>
+      <div class="corner">Markets</div>
       <div><div class="months">${months}</div><div class="days">${dayCells}</div></div>
     </div>
     <div class="tl-body"><div class="cols">${cols}</div>${todayLine}${rows}</div>`;
@@ -4338,34 +4382,8 @@ function paintGhost() {
 const dlg = document.getElementById('dlg');
 const form = document.getElementById('form');
 const err = document.getElementById('err');
-let editingId = null;
-
-function buildSetupChips() {
-  const on = dlg.open ? new Set([...form.querySelectorAll('[name=seg]:checked, [name=dest]:checked')].map(i => i.name + i.value)) : null; // (a colleague's campaign may bring new ones while the dialog is open)
-  document.getElementById('seg-chips').innerHTML = SEGMENTS.map(s =>
-    `<label class="chip"><input type="checkbox" name="seg" value="${esc(s.id)}"><span>${esc(s.name)}</span></label>`).join('');
-  document.getElementById('dest-chips').innerHTML = DESTS.map(d =>
-    `<label class="chip"><input type="checkbox" name="dest" value="${esc(d.id)}"><span>${esc(d.name)}</span></label>`).join('');
-  if (on) form.querySelectorAll('[name=seg], [name=dest]').forEach(i => { i.checked = on.has(i.name + i.value); });
-}
-buildSetupChips();
-
-// presets, then every custom color already used by a campaign, then "+" to pick a new one
 const swatches = document.getElementById('swatches');
-function renderSwatches(selected) {
-  const custom = [...new Set([...campaigns.map(c => c.color), selected])].filter(isHex);
-  swatches.innerHTML = [...COLORS, ...custom].map(c => {
-    const p = paint(c);
-    return `<label class="swatch ${p.cls}" style="${p.style}" title="${c}"><input type="radio" name="color" value="${c}"${c === selected ? ' checked' : ''}><span></span></label>`;
-  }).join('') +
-    `<button type="button" class="swatch add" title="Pick a custom color"><span>+</span></button>`;
-}
-swatches.addEventListener('click', e => {
-  if (!e.target.closest('.swatch.add')) return;
-  if (!cw.hidden) return foldTo(cw, false);
-  const sel = form.querySelector('[name=color]:checked')?.value || '';
-  openWheel(sel.startsWith('#') ? sel : '#e4572e');
-});
+let editingId = null;
 
 // ---------- color wheel: hue = angle, saturation = distance from center, brightness = slider ----------
 const cw = document.getElementById('cw');
@@ -4439,7 +4457,7 @@ cwHex.addEventListener('input', () => {
   drawWheel();
   updateWheel(true);
 });
-cwHex.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); document.getElementById('cw-ok').click(); } });
+for (const el of [cwHex, cwV]) el.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); document.getElementById('cw-ok').click(); } });
 document.getElementById('cw-ok').addEventListener('click', () => {
   renderSwatches(hsvToHex(hsv.h, hsv.s, hsv.v));
   foldTo(cw, false);
@@ -4645,301 +4663,437 @@ window.addEventListener('scroll', e => { if (dp && e.target !== dpEl) dp.f.isCon
 window.addEventListener('resize', () => { if (dp) placeDp(); });
 document.addEventListener('close', e => { if (dp && e.target.contains?.(dp.f)) closeDp(true); }, true);
 
-// ---------- per-market dates, used for the campaign and for its lead gen ----------
-// `draft` holds only markets whose dates differ from the main dates; the rest follow the main dates.
-function marketEditor(box, getSegs, getMain) {
-  const toggle = box.querySelector('.link'), list = box.querySelector('.mk-list');
-  const ed = { draft: {}, focus: null, list };
-  let first = true;
-  ed.render = () => {
-    const segs = getSegs(), main = getMain();
-    for (const s in ed.draft) {
-      if (ed.draft[s].start === main.start && ed.draft[s].end === main.end) delete ed.draft[s];
-    }
-    if (first) box.hidden = segs.length < 2; else foldTo(box, segs.length >= 2);
-    first = false;
-    const moved = segs.filter(s => ed.draft[s]).length;
-    toggle.textContent = (list.hidden ? 'Adjust dates per market ▸' : 'Dates per market ▾') + (moved ? ` · ${moved} moved` : '');
-    list.innerHTML = SEGMENTS.filter(s => segs.includes(s.id)).map(s => {
-      const d = ed.draft[s.id] || main;
-      return `<div class="mk-row${ed.draft[s.id] ? ' moved' : ''}${s.id === ed.focus ? ' focus' : ''}" data-seg="${esc(s.id)}" title="${esc(s.name)}">
-        <span class="code">${esc(s.code)}</span>
-        <date-field value="${esc(d.start)}" aria-label="${esc(s.name)} start"></date-field>
-        <date-field value="${esc(d.end)}" aria-label="${esc(s.name)} end"></date-field>
-        <button type="button" class="mk-reset" title="Back to the main dates"${ed.draft[s.id] ? '' : ' style="visibility:hidden"'}>↺</button>
-      </div>`;
-    }).join('');
-  };
-  // only markets the user moved, limited to the markets still selected
-  ed.overrides = () => Object.fromEntries(getSegs().length > 1 ? getSegs().filter(s => ed.draft[s]).map(s => [s, ed.draft[s]]) : []);
-  toggle.addEventListener('click', () => { foldTo(list, list.hidden); ed.render(); });
-  list.addEventListener('change', e => {
-    const row = e.target.closest('.mk-row');
-    const [start, end] = [...row.querySelectorAll('date-field')].map(i => i.value);
-    ed.draft[row.dataset.seg] = { start, end };
-    box.dispatchEvent(new Event('markets-changed'));
-    ed.render();
-  });
-  list.addEventListener('click', e => {
-    if (!e.target.closest('.mk-reset')) return;
-    delete ed.draft[e.target.closest('.mk-row').dataset.seg];
-    box.dispatchEvent(new Event('markets-changed'));
-    ed.render();
-  });
-  return ed;
-}
-const checkedSegs = () => [...form.querySelectorAll('[name=seg]:checked')].map(i => i.value);
-const mainEd = marketEditor(document.getElementById('markets'), checkedSegs, () => ({ start: form.start.value, end: form.end.value }));
-
-// ---------- lead gen ----------
-const lgOn = document.getElementById('lg-on'), lgBody = document.getElementById('lg-body');
-const lgStart = document.getElementById('lg-start'), lgEnd = document.getElementById('lg-end');
-const lgChips = document.getElementById('lg-chips'), lgWarn = document.getElementById('lg-warn');
-let lgExcluded = new Set(); // campaign markets unticked for the lead gen; new campaign markets get it by default
-const lgSegs = () => checkedSegs().filter(s => !lgExcluded.has(s));
-const lgEd = marketEditor(document.getElementById('lg-markets'), lgSegs, () => ({ start: lgStart.value, end: lgEnd.value }));
-
-function renderLeadgen() {
-  foldTo(lgBody, lgOn.checked);
-  lgChips.innerHTML = SEGMENTS.filter(s => checkedSegs().includes(s.id)).map(s =>
-    `<label class="chip"><input type="checkbox" value="${esc(s.id)}"${lgExcluded.has(s.id) ? '' : ' checked'}><span>${esc(s.name)}</span></label>`).join('')
-    || '<span class="empty">Pick the campaign segments first.</span>';
-  lgEd.render();
-  // a lead gen normally ends before its campaign starts; overlapping is allowed but flagged
-  const overlap = lgOn.checked ? lgSegs().filter(s => {
-    const lg = lgEd.draft[s] || { start: lgStart.value, end: lgEnd.value };
-    const camp = mainEd.draft[s] || { start: form.start.value, end: form.end.value };
-    return lg.end && camp.start && lg.end >= camp.start;
-  }) : [];
-  lgWarn.textContent = overlap.length
-    ? `Lead gen overlaps the campaign in ${SEGMENTS.filter(s => overlap.includes(s.id)).map(s => s.code).join(', ')}.` : '';
-  syncSelAll();
-}
+// ---------- the campaign dialog ----------
+// The campaign and its parts (lead gen, sub-campaigns) are a list on the left, the chosen one is a short form on the right, always in
+// the same place; a campaign without parts has no list, its form takes the whole width. On a phone each part opens under its own row.
+// Everything it shows comes from one object, `ec`; nothing is read back out of the page.
 const isoShift = (iso, n) => toISO(addDays(fromISO(iso), n));
-lgOn.addEventListener('change', () => {
-  // default: 7 days ending the day before the campaign starts (per market if the campaign moved there)
-  if (lgOn.checked && !lgStart.value && form.start.value) {
-    lgEnd.value = isoShift(form.start.value, -1);
-    lgStart.value = isoShift(form.start.value, -7);
-    for (const [s, d] of Object.entries(mainEd.draft)) lgEd.draft[s] = { start: isoShift(d.start, -7), end: isoShift(d.start, -1) };
-  }
-  renderLeadgen();
-});
-lgChips.addEventListener('change', e => {
-  if (e.target.checked) lgExcluded.delete(e.target.value); else lgExcluded.add(e.target.value);
-  renderLeadgen();
-});
-for (const el of [lgStart, lgEnd]) el.addEventListener('change', renderLeadgen);
-document.getElementById('lg-markets').addEventListener('markets-changed', renderLeadgen);
-document.getElementById('markets').addEventListener('markets-changed', renderLeadgen);
+const { openDialog, refreshCampaign, syncShareLine, renderSwatches, setupChanged, askToClose } = (() => {
+const $ = id => document.getElementById(id);
+const make = html => { const t = document.createElement('template'); t.innerHTML = html.trim(); return t.content.firstElementChild; };
+const phone = matchMedia('(max-width: 799px)');
+const [body, list, main, adds, who] = ['.ec-body', '.ec-list', '.ec-main', '.ec-adds', '.ec-who'].map(q => form.querySelector(q));
+const nameIn = form.querySelector('.ec-name input'), blob = $('ec-color'), pal = $('ec-pal'), custom = pal.querySelector('.ec-custom');
+const delBtn = $('del'), cancelBtn = $('cancel'), shareBtn = $('sh-open');
 
-// ---------- sub-campaigns: any number per campaign, each with its own name, markets and dates ----------
-// subDrafts: [{ id, name, start, end, excluded: Set of campaign markets it skips, ed: its own marketEditor }]
-const subList = document.getElementById('sub-list');
-let subDrafts = [], focusSubId = null;
+// ---------- what is being edited ----------
+// A block = the campaign (camp), its lead gen (lead) or a sub-campaign: { key, start, end, own, ... }.
+//   own  = the lines of own dates in view, { market: { start, end } }. One that equals the block's dates follows them and isn't saved.
+//   off  = campaign markets a part doesn't run in, so that a market added to the campaign later is added to its parts as well.
+let ec = null; // { camp, lead, subs, sel: key of the open block, listed, quiet: { key, seg }, bad, spare: a removed lead gen, snap }
+const blocks = () => [ec.camp, ec.lead, ...ec.subs].filter(Boolean);
+const blockOf = key => blocks().find(b => b.key === key);
+const segsOf = b => SEGMENTS.map(s => s.id).filter(s => ec.camp.on.has(s) && !b.off?.has(s));
+const segOf = id => SEGMENTS.find(s => s.id === id);
+const pair = d => ({ start: d.start, end: d.end });
+const sameDates = (a, b) => a.start === b.start && a.end === b.end;
+const datesOf = (b, seg) => b.own[seg] || b;
+const moved = b => (segsOf(b).length > 1 ? segsOf(b).filter(s => b.own[s] && !sameDates(b.own[s], b)) : []);
+const inWords = b => (b === ec.camp ? '' : b === ec.lead ? 'Lead gen' : b.name.trim() || 'New sub-campaign');
+const copyOwn = o => Object.fromEntries(Object.entries(o || {}).map(([k, v]) => [k, pair(v)]));
 
-function renderSubCampaigns() {
-  const segs = checkedSegs();
-  subList.hidden = false; // (folded away with the last card; an empty list hides itself)
-  subList.innerHTML = subDrafts.map((s, i) => `<div class="sub-card${s.id === focusSubId ? ' focus' : ''}" data-i="${i}">
-    <div class="sub-head"><input class="sub-name" value="${esc(s.name)}" placeholder="Sub-campaign name" autocomplete="off">
-      <button type="button" class="t-btn sub-remove" title="Remove this sub-campaign">×</button></div>
-    <div class="fs-head"><span>Markets</span><button type="button" class="link sel-all" data-sel="sub">Select all</button></div>
-    <div class="chips">${SEGMENTS.filter(x => segs.includes(x.id)).map(x =>
-      `<label class="chip"><input type="checkbox" class="sub-seg" value="${esc(x.id)}"${s.excluded.has(x.id) ? '' : ' checked'}><span>${esc(x.name)}</span></label>`).join('')
-      || '<span class="empty">Pick the campaign segments first.</span>'}</div>
-    <div class="two">
-      <label class="field">Starts <date-field class="sub-start" value="${esc(s.start)}"></date-field></label>
-      <label class="field">Ends <date-field class="sub-end" value="${esc(s.end)}"></date-field></label>
-    </div>
-    <div class="markets" hidden><button type="button" class="link"></button><div class="mk-list" hidden></div></div>
-  </div>`).join('');
-  // each card gets a fresh per-market editor bound to the same draft object, so moved markets survive re-renders
-  subDrafts.forEach((s, i) => {
-    const box = subList.children[i].querySelector('.markets');
-    const draft = s.ed?.draft || {};
-    s.ed = marketEditor(box, () => checkedSegs().filter(x => !s.excluded.has(x)), () => ({ start: s.start, end: s.end }));
-    s.ed.draft = draft;
-    s.ed.list.hidden = !Object.keys(draft).length && s.id !== focusSubId;
-    s.ed.render();
-  });
-  syncSelAll();
+// the same shape as storedCampaign(): what is compared, merged and saved
+const datesPart = b => ({ segments: segsOf(b), start: b.start, end: b.end, overrides: Object.fromEntries(moved(b).map(s => [s, pair(b.own[s])])) });
+const fields = () => ({
+  name: ec.camp.name.trim(), destinations: DESTS.map(d => d.id).filter(d => ec.camp.dests.has(d)), color: ec.camp.color, ...datesPart(ec.camp),
+  leadgen: ec.lead ? datesPart(ec.lead) : null, subs: ec.subs.map(s => ({ id: s.id, name: s.name.trim(), ...datesPart(s) })),
+});
+const snapNow = () => JSON.stringify(fields());
+
+function partFrom(key, x, segments, was) {
+  const b = { key, start: x.start, end: x.end, off: new Set(segments.filter(s => !x.segments.includes(s))), own: copyOwn(x.overrides) };
+  // lines that were only opened stay open while a colleague's change comes in
+  for (const s in was?.own || {}) if (!b.own[s] && sameDates(was.own[s], was)) b.own[s] = pair(b);
+  return b;
 }
-const subOfEl = el => subDrafts[Number(el.closest('.sub-card').dataset.i)];
-subList.addEventListener('input', e => {
-  if (e.target.matches('.sub-name')) subOfEl(e.target).name = e.target.value;
-});
-subList.addEventListener('change', e => {
-  if (!e.target.matches('.sub-start, .sub-end, .sub-seg')) return; // (a market's own date: its row has just been drawn anew)
-  const s = subOfEl(e.target);
-  if (e.target.matches('.sub-start')) s.start = e.target.value;
-  else if (e.target.matches('.sub-end')) s.end = e.target.value;
-  else if (e.target.checked) s.excluded.delete(e.target.value);
-  else s.excluded.add(e.target.value);
-  s.ed.render();
-});
-subList.addEventListener('click', e => {
-  if (!e.target.closest('.sub-remove')) return;
-  const card = e.target.closest('.sub-card'), s = subDrafts[Number(card.dataset.i)];
-  foldTo(subDrafts.length === 1 ? subList : card, false).then(() => {
-    subDrafts = subDrafts.filter(x => x !== s);
-    renderSubCampaigns();
-  });
-});
-document.getElementById('sub-add').addEventListener('click', () => {
-  // starts out on the campaign's own dates and markets
-  subDrafts.push({ id: uid(), name: '', start: form.start.value, end: form.end.value, excluded: new Set(), ed: null });
-  renderSubCampaigns();
-  const card = subList.lastElementChild, unfold = subDrafts.length === 1 ? subList : card;
-  unfold.hidden = true;
-  const unfolded = foldTo(unfold, true);
-  card.querySelector('.sub-name').focus({ preventScroll: true }); // (a hidden one can't take it) no jump: it scrolls into view smoothly once unfolded
-  unfolded.then(() => card.scrollIntoView({ block: 'nearest', behavior: reduceMotion ? 'auto' : 'smooth' }));
-});
-
-// ---------- "Select all" for the campaign's segments, the lead gen's and each sub-campaign's markets ----------
-const chipsOf = btn => btn.closest('fieldset, .sub-card').querySelector('.chips');
-function syncSelAll() {
-  form.querySelectorAll('.sel-all').forEach(b => {
-    const boxes = [...chipsOf(b).querySelectorAll('input[type=checkbox]')];
-    b.hidden = !boxes.length;
-    b.textContent = boxes.length && boxes.every(i => i.checked) ? 'Clear all' : 'Select all';
-  });
-}
-form.addEventListener('change', syncSelAll);
-form.addEventListener('click', e => {
-  const b = e.target.closest('.sel-all');
-  if (!b) return;
-  const on = !b.textContent.startsWith('Clear'); // tick everything, or untick everything
-  if (b.dataset.sel === 'seg') {
-    document.querySelectorAll('#seg-chips input').forEach(i => { i.checked = on; });
-    document.getElementById('seg-chips').dispatchEvent(new Event('change', { bubbles: true }));
-  } else if (b.dataset.sel === 'lg') {
-    lgExcluded = new Set(on ? [] : checkedSegs());
-    renderLeadgen();
-  } else {
-    const s = subOfEl(b);
-    s.excluded = new Set(on ? [] : checkedSegs());
-    renderSubCampaigns();
-  }
-  syncSelAll();
-});
-
-// campaign dates or segments changed: markets that weren't moved follow, lead gen and sub-campaign markets follow the segments
-for (const el of [form.start, form.end, document.getElementById('seg-chips')]) {
-  el.addEventListener('change', () => { mainEd.render(); renderLeadgen(); renderSubCampaigns(); });
-}
-
-function openDialog(id, preset, seg = null, fromLg = false, subId = null) {
-  editingId = id;
-  const c = id ? campaigns.find(x => x.id === id) : {
-    name: '', segments: [], destinations: destFilter.size ? [...destFilter] : DESTS.map(d => d.id), start: toISO(today), end: toISO(addDays(today, 6)),
-    color: COLORS[campaigns.length % COLORS.length], ...preset,
+const knownColor = c => (COLORS.includes(c) || isHex(c) ? c : COLORS[0]);
+function fill(c, was) {
+  const subWas = id => was?.subs.find(s => s.id === id), typed = s => { const w = subWas(s.id)?.name; return w?.trim() === s.name ? w : s.name; }; // (a space just typed at its end stays)
+  return {
+    camp: { ...partFrom('camp', c, [], was?.camp), off: null, name: c.name, color: knownColor(c.color), on: new Set(c.segments.filter(segOf)), dests: new Set(c.destinations) },
+    lead: c.leadgen ? partFrom('lead', c.leadgen, c.segments, was?.lead) : null,
+    subs: (c.subs || []).map(s => ({ ...partFrom(`s:${s.id}`, s, c.segments, subWas(s.id)), id: s.id, name: typed(s) })),
   };
-  document.getElementById('dlg-title').textContent = id ? 'Edit campaign' : 'New campaign';
-  document.getElementById('del').hidden = !id;
-  dlgShared = !!c.shared;
-  syncShareLine();
-  form.name.value = c.name;
-  form.start.value = c.start;
-  form.end.value = c.end;
-  form.querySelectorAll('[name=seg]').forEach(i => i.checked = c.segments.includes(i.value));
-  form.querySelectorAll('[name=dest]').forEach(i => i.checked = c.destinations.includes(i.value));
-  renderSwatches(c.color);
-  cw.hidden = true;
-  const copy = o => Object.fromEntries(Object.entries(o || {}).map(([k, v]) => [k, { ...v }]));
-  // opened from a bar → show that market's dates (the campaign's or the lead gen's)
-  mainEd.draft = copy(c.overrides);
-  mainEd.focus = !fromLg && c.segments.length > 1 ? seg : null;
-  mainEd.list.hidden = !mainEd.focus && !Object.keys(mainEd.draft).length;
-  mainEd.render();
-
-  const lg = c.leadgen;
-  lgOn.checked = !!lg;
-  lgStart.value = lg?.start || '';
-  lgEnd.value = lg?.end || '';
-  lgExcluded = new Set(lg ? c.segments.filter(s => !lg.segments.includes(s)) : []);
-  lgEd.draft = copy(lg?.overrides);
-  lgEd.focus = fromLg ? seg : null;
-  lgEd.list.hidden = !lgEd.focus && !Object.keys(lgEd.draft).length;
-  renderLeadgen();
-
-  focusSubId = subId;
-  subDrafts = (c.subs || []).map(s => ({
-    id: s.id, name: s.name, start: s.start, end: s.end,
-    excluded: new Set(c.segments.filter(x => !s.segments.includes(x))), ed: { draft: copy(s.overrides) },
-  }));
-  renderSubCampaigns();
-
-  err.textContent = '';
-  openDlg(dlg);
-  dlg.scrollTop = 0; // always opens at the top, whichever bar was clicked
-  if (id) dlg.focus({ preventScroll: true }); else form.name.focus(); // (else Close has the focus, and Enter shuts it)
-  syncSelAll();
-  dlgSnap = campaignSnap(); // what "unchanged" looks like, for closing by clicking outside
-  dlgBase = id ? structuredClone(dlgFields()) : null; // what my changes are measured against when somebody else changes it meanwhile
 }
 
+// ---------- in words ----------
+const shortDates = b => {
+  if (!b.start || !b.end) return '';
+  const year = +b.end.slice(0, 4), now = today.getFullYear();
+  return `${fmt(fromISO(b.start))} – ${fmt(fromISO(b.end))}${year === now || year === now + 1 ? '' : `, ${year}`}`;
+};
+const listed3 = segs => segs.length > 3 ? `${segs.slice(0, 2).map(s => segOf(s).code).join(', ')} +${segs.length - 2}` : segs.map(s => segOf(s).code).join(', ');
+const overlaps = () => (ec.lead ? segsOf(ec.lead).filter(s => { const a = datesOf(ec.lead, s).end, z = datesOf(ec.camp, s).start; return a && z && a >= z; }) : []);
+// the two facts of a row: its dates, and the first that is true of a problem, a difference, the markets
+function summary(b) {
+  const bad = [...ec.bad.values()].find(p => p.key === b.key);
+  if (bad) return { text: bad.short, cls: ' bad', title: bad.text };
+  const segs = segsOf(b), own = moved(b), all = ec.camp.on.size, dates = shortDates(b);
+  let more = own.length > 2 ? `${own.length} markets differ` : own.length ? `${own.map(s => segOf(s).code).join(', ')} differ${own.length === 1 ? 's' : ''}`
+    : b === ec.camp ? (segs.length ? plural(segs.length, 'market') : 'No markets') : all === 1 || !segs.length ? '' : segs.length === segsOf(ec.camp).length ? `All ${segs.length} markets` : listed3(segs), cls = '';
+  if (b === ec.lead && overlaps().length) { more = 'Overlaps the campaign'; cls = ' warn'; }
+  return { dates, more, cls, title: [dates, more, ...(own.length ? own : segs).map(s => segOf(s).name)].filter(Boolean).join(' · ') };
+}
+
+// ---------- drawing: the list ----------
+const wantRows = () => blocks().filter(b => (phone.matches ? b !== ec.camp : ec.listed));
+const rowOf = key => [...list.children].find(r => r.dataset.part === key);
+const setText2 = (el, html, fade) => { if (el.innerHTML === html) return; el.innerHTML = html; if (fade && el.offsetParent) el.animate([{ opacity: .25, offset: 0 }], MOTION.enter); };
+function paintRow(row, b, fade) {
+  const s = summary(b), open = ec.sel === b.key, name = b === ec.camp ? 'Campaign' : inWords(b);
+  row.title = `${name}: ${s.title}`;
+  row.querySelector('.nm').textContent = name;
+  row.querySelector('.nm').classList.toggle('none', b.name !== undefined && b !== ec.camp && !b.name.trim());
+  row.querySelector('.sm').className = `sm${s.cls}`;
+  setText2(row.querySelector('.sm'), esc(s.text || '') || [s.dates && `<span>${s.dates}</span>`, s.more && `<span class="fact">${esc(s.more)}</span>`].filter(Boolean).join('<i> · </i>'), fade);
+  row.classList.toggle('on', open);
+  if (phone.matches) row.setAttribute('aria-expanded', open);
+  else { row.setAttribute('role', 'tab'); row.setAttribute('aria-selected', open); row.setAttribute('aria-controls', 'ec-panel'); row.tabIndex = open ? 0 : -1; }
+}
+// brings the rows in line with the parts; a new one is put in whole and handed back, for the caller to fold in once it has measured
+function syncRows(fade = true) {
+  const want = wantRows(), fresh = [];
+  for (const row of [...list.querySelectorAll('.ec-row')]) if (row.dataset.part && !want.some(b => b.key === row.dataset.part)) { delete row.dataset.part; foldTo(row, false).then(() => row.remove()); }
+  let after = null;
+  for (const b of want) {
+    let row = rowOf(b.key);
+    if (!row) {
+      row = make(`<button type="button" class="ec-row" data-part="${esc(b.key)}"><span class="nm"></span><span class="sm"></span>${phone.matches ? chevron('d') : ''}</button>`);
+      if (after) after.after(row); else list.prepend(row);
+      fresh.push(row);
+    }
+    paintRow(row, b, fade && !fresh.includes(row));
+    after = phone.matches && row.nextElementSibling?.matches('.ec-form') ? row.nextElementSibling : row;
+  }
+  if (!fresh.length) countRows();
+  return fresh;
+}
+const countRows = () => body.style.setProperty('--rows', wantRows().length); // (for what stands under the list; a new row counts once it is all there)
+const foldIn = els => Promise.all(els.map(el => { el.hidden = true; return foldTo(el, true); }));
+
+// ---------- drawing: the form of one block ----------
+const chip = (f, id, on, text, title) => `<label class="chip" title="${esc(title)}"><input type="checkbox" data-f="${f}" value="${esc(id)}" aria-label="${esc(title)}"${on ? ' checked' : ''}><span>${esc(text)}</span></label>`;
+const dateHTML = (f, v, label) => `<date-field data-f="${f}" value="${esc(v)}" aria-label="${esc(label)}"></date-field>`;
+const dateLabel = (b, i) => `${i ? 'Ends' : 'Starts'}${b === ec.camp ? '' : `, ${inWords(b)}`}`;
+function marketsHTML(b) {
+  const segs = b === ec.camp ? SEGMENTS : SEGMENTS.filter(s => ec.camp.on.has(s.id)), on = segsOf(b);
+  if (!segs.length) return '<span class="ec-none">Pick the campaign’s markets first.</span>';
+  return (segs.length > 2 ? `<button type="button" class="chip" data-all aria-label="Select all" aria-pressed="${on.length === segs.length}"><span>All</span></button>` : '')
+    + segs.map(s => chip('segs', s.id, on.includes(s.id), s.code, s.name)).join('');
+}
+const line = (row, label, inner) => `<div class="ec-line" data-row="${row}" role="group" aria-label="${esc(label)}"><span class="ec-label${row === 'dests' ? ' dest-word' : ''}">${esc(label)}</span>${inner}</div>`;
+function panel(b) {
+  const camp = b === ec.camp;
+  // (a campaign in one market: its parts have nothing to choose, unless a part was left without any)
+  const pickMarkets = camp || ec.camp.on.size !== 1 || !segsOf(b).length;
+  const p = make(`<div class="ec-form" data-part="${esc(b.key)}"${phone.matches ? '' : ' id="ec-panel"'}>
+    ${b.name === undefined || camp ? `<div class="ec-top">${camp ? 'Campaign' : 'Lead gen'}</div>` : `<label class="ec-in ec-sub"><input data-f="name" value="${esc(b.name)}" aria-label="Sub-campaign name" placeholder="Sub-campaign name" autocomplete="off"></label>`}
+    ${pickMarkets ? line('segs', 'Markets', `<div class="chips">${marketsHTML(b)}</div>`) : ''}
+    ${camp ? line('dests', setup.destLabel, `<div class="chips">${DESTS.map(d => chip('dests', d.id, b.dests.has(d.id), d.name, d.name)).join('')}</div>`) : ''}
+    ${line('dates', 'Dates', `<div class="ec-dates"><div class="two">${dateHTML('start', b.start, dateLabel(b, 0))}${dateHTML('end', b.end, dateLabel(b, 1))}</div>
+      <div class="ec-own"></div>${b === ec.lead ? '<p class="warn" role="status" hidden></p>' : ''}
+      <div class="ec-end"><button type="button" class="link ec-more" aria-haspopup="listbox" aria-expanded="false">Different dates for a market</button>${camp ? '' : '<button type="button" class="link subtle ec-remove">Remove</button>'}</div></div>`)}
+  </div>`);
+  if (!phone.matches && ec.listed) { p.setAttribute('role', 'tabpanel'); p.setAttribute('aria-label', camp ? 'Campaign' : inWords(b)); }
+  syncLines(p, b, false);
+  return p;
+}
+function lineHTML(b, seg, kind) {
+  const s = segOf(seg), d = datesOf(b, seg);
+  return kind === 'quiet' ? `<div class="ec-same" data-seg="${esc(seg)}" data-kind="quiet" title="${esc(s.name)}"><span class="ec-code">${esc(s.code)}</span><span>Same dates</span><button type="button" class="link ec-change" aria-label="${esc(`Change the dates for ${s.name}`)}">Change</button></div>`
+    : `<div class="mk-row" data-seg="${esc(seg)}" data-kind="own" title="${esc(s.name)}"><span class="ec-code">${esc(s.code)}</span>${dateHTML('start', d.start, `${s.name} start`)}${dateHTML('end', d.end, `${s.name} end`)}<button type="button" class="ec-reset" title="Back to the main dates" aria-label="${esc(`${s.name}: back to the main dates`)}">↺</button></div>`;
+}
+// the markets with dates of their own (and the one she came from), the overlap warning, and the link under them
+function syncLines(p, b, move = true) {
+  const box = p.querySelector('.ec-own'), segs = segsOf(b), many = segs.length > 1;
+  const kindOf = s => (!many || !segs.includes(s) ? null : b.own[s] ? 'own' : ec.quiet?.key === b.key && ec.quiet.seg === s ? 'quiet' : null);
+  let after = null;
+  for (const { id } of SEGMENTS) {
+    const kind = kindOf(id), now = [...box.children].find(x => x.dataset.seg === id);
+    if (!kind) { if (now) { delete now.dataset.seg; if (move) foldTo(now, false).then(() => now.remove()); else now.remove(); } continue; }
+    let row = now;
+    if (now?.dataset.kind !== kind) {
+      row = make(lineHTML(b, id, kind));
+      if (now) { now.replaceWith(row); if (move) row.animate([{ opacity: .25, offset: 0 }], MOTION.enter); }
+      else { if (after) after.after(row); else box.prepend(row); if (move) foldIn([row]); }
+    } else if (kind === 'own') row.querySelectorAll('date-field').forEach(f => { if (f.value !== b.own[id][f.dataset.f]) f.value = b.own[id][f.dataset.f]; });
+    after = row;
+  }
+  const link = p.querySelector('.ec-more'), show = many && segs.some(s => !b.own[s]);
+  link.classList.toggle('gone', !show); // (its place stays, nothing moves)
+  p.querySelector('.ec-end').hidden = segsOf(ec.camp).length < 2 && b === ec.camp;
+  const warn = p.querySelector('.warn'), over = b === ec.lead ? overlaps() : [];
+  if (!warn) return;
+  if (over.length) warn.textContent = `Lead gen overlaps the campaign in ${over.map(s => segOf(s).code).join(', ')}.`;
+  if (move) foldTo(warn, !!over.length); else warn.hidden = !over.length;
+}
+const panels = () => [...body.querySelectorAll('.ec-form:not(.leaving)')];
+const panelOf = key => panels().find(p => p.dataset.part === key);
+const blockAt = el => blockOf(el.closest('.ec-form')?.dataset.part || 'camp');
+
+// everything, at once: on opening, when the window turns into a phone's, and after a change from elsewhere (the cursor stays where it was)
+function drawAll() {
+  const f = document.activeElement, was = form.contains(f) && f.dataset.f && f !== nameIn && { key: f.closest('.ec-form').dataset.part, f: f.dataset.f, seg: f.closest('[data-seg]')?.dataset.seg, v: f.value, at: [f.selectionStart, f.selectionEnd] };
+  const btn = !was && body.contains(f) && !adds.contains(f) && { key: f.dataset.part, cls: ['ec-more', 'ec-remove', 'ec-change', 'ec-reset'].find(c => f.classList.contains(c)), all: f.matches('[data-all]'), at: f.closest('.ec-form')?.dataset.part, seg: f.closest('[data-seg]')?.dataset.seg };
+  body.classList.toggle('solo', !ec.listed);
+  const order = phone.matches ? [main, list, adds] : [list, main, adds];
+  if (order.some((el, i) => body.children[i] !== el)) body.append(...order);
+  if (phone.matches) list.removeAttribute('role'); else { list.setAttribute('role', 'tablist'); list.setAttribute('aria-orientation', 'vertical'); }
+  list.replaceChildren();
+  syncRows(false);
+  countRows();
+  main.replaceChildren(panel(phone.matches ? ec.camp : blockOf(ec.sel)));
+  if (phone.matches && ec.sel !== 'camp') rowOf(ec.sel).after(panel(blockOf(ec.sel)));
+  adds.querySelector('[data-add=lead]').hidden = !!ec.lead;
+  showBad();
+  if (btn) { // a button keeps the focus as well
+    const p = panelOf(btn.at), box = btn.seg ? p?.querySelector(`[data-seg="${CSS.escape(btn.seg)}"]`) : p;
+    (btn.key ? rowOf(btn.key) : box?.querySelector(btn.all ? '[data-all]' : `.${btn.cls}`))?.focus({ preventScroll: true });
+  }
+  if (!was) return;
+  const p = panelOf(was.key), box = was.seg ? p?.querySelector(`[data-seg="${CSS.escape(was.seg)}"]`) : p;
+  const to = box && [...box.querySelectorAll(`[data-f="${was.f}"]`)].find(x => x.type !== 'checkbox' || x.value === was.v);
+  to?.focus({ preventScroll: true });
+  if (was.f === 'name') to?.setSelectionRange(...was.at.map(p => caretIn(was.v, to.value, p)));
+}
+
+// ---------- the dialog grows downwards and never gets shorter while it is open, so the foot stays under the pointer ----------
+const hold = () => { if (phone.matches) return 0; const h = body.offsetHeight; body.style.setProperty('--tall', `${h}px`); return h; };
+function grow(from) {
+  const to = body.offsetHeight;
+  if (!from || to <= from || reduceMotion) return;
+  body.style.overflowY = 'hidden'; // (no scrollbar on the way)
+  body.animate([{ height: `${from}px`, minHeight: `${from}px` }, { height: `${to}px`, minHeight: `${from}px` }], MOTION.fold).finished.catch(() => {}).then(() => { body.style.overflowY = ''; });
+}
+
+// ---------- choosing a part ----------
+function choose(key, { keys = false } = {}) {
+  closeDp(true);
+  if (phone.matches) return choosePhone(key);
+  const from = hold(), first = ec.listed && body.classList.contains('solo');
+  ec.sel = key;
+  const fresh = syncRows();
+  body.classList.toggle('solo', !ec.listed);
+  main.replaceChildren(panel(blockOf(key)));
+  showBad();
+  rowOf(key)?.scrollIntoView({ block: 'nearest' });
+  const lead = adds.querySelector('[data-add=lead]');
+  if (first) lead.hidden = !!ec.lead;
+  grow(from);
+  if (first) { countRows(); if (!keys) body.animate([{ opacity: .25, offset: 0 }], MOTION.enter); return; } // (the list appears as a whole)
+  foldIn(fresh).then(countRows);
+  foldTo(lead, !ec.lead);
+  if (!keys) main.firstElementChild.animate([{ opacity: .25, offset: 0 }], MOTION.enter);
+}
+// on a phone the form unfolds under its row, and the one that was open closes; the pressed row stays under the finger
+function choosePhone(key) {
+  let unfolded = Promise.resolve();
+  const old = ec.sel === 'camp' ? null : panelOf(ec.sel);
+  ec.sel = key;
+  foldIn(syncRows());
+  foldTo(adds.querySelector('[data-add=lead]'), !ec.lead);
+  if (old) {
+    old.classList.add('leaving');
+    const row = rowOf(key), above = row && old.compareDocumentPosition(row) & 4;
+    if (above && body.scrollTop >= old.offsetHeight + parseFloat(getComputedStyle(old).marginTop)) {
+      const y = row.getBoundingClientRect().y, rest = make('<div></div>'); // (its room moves to the end and folds away there, or the page would be too short to stay)
+      rest.style.height = `${old.offsetHeight}px`;
+      old.replaceWith();
+      body.append(rest);
+      body.scrollTop += row.getBoundingClientRect().y - y;
+      foldTo(rest, false).then(() => rest.remove());
+    } else foldTo(old, false).then(() => old.remove());
+  }
+  if (key !== 'camp') { const p = panel(blockOf(key)); rowOf(key).after(p); unfolded = foldIn([p]); }
+  showBad();
+  return unfolded;
+}
+const field = (key, f, seg) => (key === 'camp' && f === 'name' ? nameIn : (seg ? panelOf(key)?.querySelector(`[data-seg="${CSS.escape(seg)}"]`) : panelOf(key))?.querySelector(`[data-f="${f}"]`));
+const focusOn = (el, o) => { el?.focus({ preventScroll: true, ...o }); el?.scrollIntoView({ block: 'nearest' }); };
+
+// ---------- something was changed ----------
+function changed(b) {
+  if (ec.bad.size) { // a mark goes as soon as its field is right
+    const now = new Map(problems().map(p => [p.id, p]));
+    for (const id of [...ec.bad.keys()]) if (now.has(id)) ec.bad.set(id, now.get(id)); else ec.bad.delete(id);
+  }
+  syncRows();
+  for (const p of panels()) {
+    const x = blockOf(p.dataset.part);
+    if (b === ec.camp && x !== b) p.replaceWith(panel(x)); // (on a phone both are in view: the part's markets follow the campaign's)
+    else syncLines(p, x);
+  }
+  if (told) showBad();
+}
+form.addEventListener('input', e => {
+  if (e.target === nameIn) { ec.camp.name = nameIn.value; nameIn.title = nameIn.value; return changed(ec.camp); }
+  if (e.target.dataset.f !== 'name') return;
+  const b = blockAt(e.target);
+  b.name = e.target.value;
+  changed(b);
+  e.target.closest('.ec-form').querySelectorAll('.two date-field').forEach((f, i) => f.setAttribute('aria-label', dateLabel(b, i)));
+});
+body.addEventListener('change', e => {
+  const f = e.target.dataset.f, b = blockAt(e.target);
+  if (!f || f === 'name') return;
+  hold();
+  if (f === 'dests') b.dests[e.target.checked ? 'add' : 'delete'](e.target.value);
+  else if (f === 'segs') tick(b, e.target.value, e.target.checked);
+  else {
+    const seg = e.target.closest('[data-seg]')?.dataset.seg, was = pair(b);
+    datesOf(b, seg)[f] = e.target.value;
+    if (!seg) for (const d of Object.values(b.own)) if (sameDates(d, was)) d[f] = e.target.value; // a line that didn't differ follows
+  }
+  if (f === 'segs') syncAll(b);
+  changed(b);
+});
+function tick(b, seg, on) { if (b === ec.camp) b.on[on ? 'add' : 'delete'](seg); else b.off[on ? 'delete' : 'add'](seg); }
+function syncAll(b) {
+  const box = panelOf(b.key).querySelector('[data-row=segs]'), chips = [...box.querySelectorAll('input')], on = segsOf(b);
+  chips.forEach(i => { i.checked = on.includes(i.value); });
+  box.querySelector('[data-all]')?.setAttribute('aria-pressed', chips.length === on.length);
+}
+body.addEventListener('click', e => {
+  const btn = e.target.closest('button'), keys = !e.detail;
+  if (!btn) return;
+  if (btn.matches('.ec-row')) return btn.dataset.part === ec.sel ? phone.matches && choose('camp') : btn.dataset.part && choose(btn.dataset.part, { keys });
+  if (btn.dataset.add) return add(btn.dataset.add, keys);
+  const b = blockAt(btn), seg = btn.closest('[data-seg]')?.dataset.seg;
+  hold();
+  if (btn.matches('[data-all]')) {
+    const on = btn.getAttribute('aria-pressed') !== 'true';
+    panelOf(b.key).querySelectorAll('[data-row=segs] input').forEach(i => tick(b, i.value, on));
+    syncAll(b);
+    changed(b);
+  } else if (btn.matches('.ec-more')) pickMarket(btn, b, keys);
+  else if (btn.matches('.ec-change')) ownDates(b, seg);
+  else if (btn.matches('.ec-reset')) {
+    const next = btn.closest('.ec-form').querySelector('.ec-more');
+    delete b.own[seg];
+    changed(b);
+    next.focus({ preventScroll: true });
+  } else if (btn.matches('.ec-remove')) remove(b, keys);
+});
+body.addEventListener('keydown', e => { // Enter ends the name of a sub-campaign and goes on to its dates; saving the whole campaign would be a surprise there
+  if (e.key !== 'Enter' || e.isComposing || !e.target.matches('.ec-sub input')) return;
+  e.preventDefault();
+  field(blockAt(e.target).key, 'start').focus();
+});
+list.addEventListener('keydown', e => {
+  const rows = [...list.querySelectorAll('.ec-row[data-part]')], i = rows.indexOf(e.target);
+  const to = phone.matches || i < 0 ? undefined : { ArrowDown: i + 1, ArrowUp: i - 1, Home: 0, End: rows.length - 1 }[e.key];
+  if (to === undefined) return;
+  e.preventDefault();
+  if (!rows[to]) return;
+  choose(rows[to].dataset.part, { keys: true });
+  rows[to].focus({ preventScroll: true });
+});
+function ownDates(b, seg) {
+  b.own[seg] = pair(b);
+  changed(b);
+  focusOn(field(b.key, 'start', seg));
+}
+// the markets that still follow the block's dates, in the planner's own list (.wp)
+function pickMarket(btn, b, keys) {
+  if (wp && wp.at() === btn) return closePeople();
+  closePeople(true);
+  const items = segsOf(b).filter(s => !b.own[s]), sheet = innerWidth <= 560;
+  wp = { at: () => btn, keys, items, cur: 0, act: i => { closePeople(wp.keys); hold(); ownDates(b, items[i]); } };
+  wpEl.className = `wp${sheet ? ' sheet' : ''}`;
+  wpEl.style.cssText = '';
+  wpEl.innerHTML = `<div class="wp-list" role="listbox" aria-label="Markets">${items.map((s, i) => `<div class="wp-i" role="option" id="wp-${i}" data-i="${i}" aria-selected="false"><b class="ec-code">${esc(segOf(s).code)}</b><span>${esc(segOf(s).name)}</span></div>`).join('')}</div>`;
+  dlg.append(wpEl);
+  wpEl.showPopover?.();
+  markPerson();
+  placePeople();
+  btn.setAttribute('aria-expanded', 'true');
+  wpEl.focus({ preventScroll: true });
+  if (!keys) wpEl.animate(sheet && !reduceMotion ? [{ transform: 'translateY(100%)', offset: 0 }] : [{ opacity: 0, offset: 0 }], MOTION.enter);
+}
+
+// ---------- adding and removing parts ----------
+const newPart = (key, d) => ({ key, ...pair(d), off: new Set(), own: {} });
+function newLead() { // the 7 days before the campaign starts, also in a market where it starts on another day
+  const before = d => (d.start ? { start: isoShift(d.start, -7), end: isoShift(d.start, -1) } : { start: '', end: '' });
+  return { ...newPart('lead', before(ec.camp)), own: Object.fromEntries(moved(ec.camp).map(s => [s, before(ec.camp.own[s])]).filter(([, d]) => !sameDates(d, before(ec.camp)))) };
+}
+function add(kind, keys) {
+  let b;
+  if (kind === 'lead') b = ec.lead = ec.spare || newLead();
+  else { const id = uid(); ec.subs.push(b = { ...newPart(`s:${id}`, ec.camp), id, name: '' }); }
+  const first = !ec.listed;
+  if (first && !phone.matches) hold();
+  ec.listed = true;
+  const unfolded = choose(b.key, { keys }), to = field(b.key, kind === 'lead' ? 'start' : 'name');
+  if (!phone.matches) return focusOn(to);
+  (kind === 'sub' ? to : rowOf(b.key)).focus({ preventScroll: true });
+  unfolded.then(() => rowOf(b.key)?.scrollIntoView({ block: 'start', behavior: reduceMotion ? 'auto' : 'smooth' })); // (once it is all there)
+}
+function remove(b, keys) {
+  const all = blocks(), above = all[all.indexOf(b) - 1].key;
+  if (b === ec.lead) { ec.spare = b; ec.lead = null; } else ec.subs = ec.subs.filter(s => s !== b);
+  for (const [id, p] of ec.bad) if (p.key === b.key) ec.bad.delete(id);
+  choose(phone.matches ? 'camp' : above, { keys });
+  (rowOf(above) || adds.querySelector('button:not([hidden])')).focus({ preventScroll: true });
+}
+
+// ---------- problems: told in the foot, marked on the row and on the field ----------
+function problems() {
+  const out = [], say = (b, f, seg, text, short) => out.push({ id: [b.key, /start|end/.test(f) ? 'dates' : f, seg].join(' '), key: b.key, f, seg, text, short });
+  const ends = 'the end date is before the start date.';
+  for (const b of blocks()) {
+    const camp = b === ec.camp, lead = b === ec.lead, q = camp || lead ? '' : `“${b.name.trim()}”`, named = camp || lead || !!b.name.trim();
+    const forIt = lead ? ' for the lead gen' : named ? ` for ${q}` : ' for the new sub-campaign';
+    if (camp && !b.name.trim()) say(b, 'name', null, 'Give the campaign a name.', 'Needs a name');
+    if (!named) say(b, 'name', null, 'Give every sub-campaign a name.', 'Needs a name');
+    if (!segsOf(b).length && (camp || ec.camp.on.size)) say(b, 'segs', null, camp ? 'Pick at least one market.' : `Pick at least one market${forIt}.`, 'Needs a market');
+    if (camp && !fields().destinations.length) say(b, 'dests', null, `Pick at least one ${setup.destLabel.toLowerCase()}.`, `Needs a ${setup.destLabel.toLowerCase()}`);
+    const check = (d, seg, none, wrong) => {
+      if (!d.start || !d.end) say(b, d.start ? 'end' : 'start', seg, none, 'Needs dates');
+      else if (d.end < d.start) say(b, 'end', seg, wrong, 'Ends before it starts');
+    };
+    check(b, null, camp ? 'Set both dates.' : `Set both dates${forIt}.`, camp ? 'The end date is before the start date.' : `${lead ? 'Lead gen' : named ? q : 'New sub-campaign'}: ${ends}`);
+    for (const s of moved(b)) { const at = [!camp && inWords(b), segOf(s).code].filter(Boolean).join(', '); check(b.own[s], s, `${at}: set both dates.`, `${at}: ${ends}`); }
+  }
+  return out;
+}
+let told = false; // the message in the foot is one of these (and not "this campaign was deleted meanwhile")
+function showBad() {
+  const bad = [...ec.bad.values()];
+  form.querySelectorAll('.bad[data-f], .ec-line.bad').forEach(x => { x.classList.remove('bad'); x.removeAttribute('aria-invalid'); });
+  for (const p of bad) {
+    const el = field(p.key, p.f, p.seg);
+    if (!el) continue;
+    if (el.type === 'checkbox') el.closest('.ec-line').classList.add('bad');
+    else { el.classList.add('bad'); el.setAttribute('aria-invalid', 'true'); }
+  }
+  if (bad.length || told) err.textContent = bad[0]?.text || '';
+  told = !!bad.length;
+}
+function showFirst(p) {
+  if (ec.sel !== p.key && !(phone.matches && p.key === 'camp')) choose(p.key); else syncRows();
+  showBad();
+  focusOn(field(p.key, p.f, p.seg));
+}
+
+// ---------- saving ----------
 form.addEventListener('submit', e => {
   e.preventDefault();
+  closeDp(true);
   if (campaigns.some(x => x.id === editingId)) refreshCampaign(true); // (saved is only what I changed: the rest is as it is by now)
-  const data = {
-    name: form.name.value.trim(),
-    segments: [...form.querySelectorAll('[name=seg]:checked')].map(i => i.value),
-    destinations: [...form.querySelectorAll('[name=dest]:checked')].map(i => i.value),
-    start: form.start.value,
-    end: form.end.value,
-    color: form.querySelector('[name=color]:checked')?.value || COLORS[0],
-  };
-  if (!data.name) return err.textContent = 'Give the campaign a name.';
-  if (!data.segments.length) return err.textContent = 'Pick at least one segment.';
-  if (!data.destinations.length) return err.textContent = 'Pick DTC, Sephora, or both.';
-  if (!data.start || !data.end) return err.textContent = 'Set both dates.';
-  if (data.end < data.start) return err.textContent = 'The end date is before the start date.';
-  const badMarket = (overrides, what) => {
-    for (const [s, d] of Object.entries(overrides)) {
-      const name = SEGMENTS.find(x => x.id === s).name;
-      if (!d.start || !d.end) return `Set both ${what} dates for ${name}.`;
-      if (d.end < d.start) return `${name}: the ${what} end date is before the start date.`;
-    }
-  };
-  data.overrides = mainEd.overrides();
-  const bad = badMarket(data.overrides, 'campaign');
-  if (bad) return err.textContent = bad;
-  data.leadgen = null;
-  if (lgOn.checked) {
-    const lg = { segments: lgSegs(), start: lgStart.value, end: lgEnd.value, overrides: lgEd.overrides() };
-    if (!lg.segments.length) return err.textContent = 'Pick at least one lead gen market.';
-    if (!lg.start || !lg.end) return err.textContent = 'Set both lead gen dates.';
-    if (lg.end < lg.start) return err.textContent = 'The lead gen end date is before its start date.';
-    const badLg = badMarket(lg.overrides, 'lead gen');
-    if (badLg) return err.textContent = badLg;
-    data.leadgen = lg;
-  }
-  data.subs = [];
-  for (const s of subDrafts) {
-    // keep what the board remembers about it (parked, collapsed)
-    const kept = campaigns.find(x => x.id === editingId)?.subs.find(x => x.id === s.id) || {};
-    const sub = { ...kept, id: s.id, name: s.name.trim(), segments: data.segments.filter(x => !s.excluded.has(x)), start: s.start, end: s.end, overrides: s.ed.overrides() };
-    if (!sub.name) return err.textContent = 'Give every sub-campaign a name.';
-    if (!sub.segments.length) return err.textContent = `Pick at least one market for “${sub.name}”.`;
-    if (!sub.start || !sub.end) return err.textContent = `Set both dates for “${sub.name}”.`;
-    if (sub.end < sub.start) return err.textContent = `“${sub.name}”: the end date is before the start date.`;
-    const badSub = badMarket(sub.overrides, sub.name);
-    if (badSub) return err.textContent = badSub;
-    data.subs.push(sub);
-  }
-  if (dlgShared && !campaigns.some(x => x.id === editingId)) return err.textContent = GONE_SHARED;
+  const bad = problems();
+  ec.bad = new Map(bad.map(p => [p.id, p]));
+  if (bad.length) return showFirst(bad[0]);
+  const stored = campaigns.find(x => x.id === editingId), data = fields();
+  if (dlgShared && !stored) return void (err.textContent = GONE_SHARED);
+  data.subs = data.subs.map(s => ({ ...stored?.subs.find(x => x.id === s.id), ...s })); // (keeps what the board remembers: parked, collapsed)
   if (matchThenSave(data)) return;
-  if (editingId && !campaigns.some(x => x.id === editingId)) campaigns.push({ id: editingId, tasks: [] }); // deleted in another tab meanwhile
+  if (editingId && !stored) campaigns.push({ id: editingId, tasks: [] }); // deleted in another tab meanwhile
   if (editingId) {
     const c = Object.assign(campaigns.find(x => x.id === editingId), data);
-    // a market dropped from the campaign can't stay on its tasks
-    for (const t of c.tasks) t.segments = t.segments.filter(s => c.segments.includes(s));
-    // tasks of a removed sub-campaign stay, under the campaign itself
-    for (const t of c.tasks) if (t.sub && !c.subs.some(s => s.id === t.sub)) delete t.sub;
-  }
-  else {
+    // a market dropped from the campaign can't stay on its tasks; tasks of a removed sub-campaign stay, under the campaign itself
+    for (const t of c.tasks) { t.segments = t.segments.filter(s => c.segments.includes(s)); if (t.sub && !c.subs.some(s => s.id === t.sub)) delete t.sub; }
+  } else {
     const c = { id: uid(), tasks: [], ...data };
     campaigns.push(c);
     if (colOrder.length) placeColumn(c); // with a hand-made order, slot it in by date instead of at the end
@@ -4947,6 +5101,162 @@ form.addEventListener('submit', e => {
   save();
   shut(dlg);
 });
+cancelBtn.addEventListener('click', () => closeDialog(dlg));
+
+// ---------- colour ----------
+let palFade = null, byPointer = false;
+function renderSwatches(selected) { // (the wheel's button calls it too, with the colour made there)
+  ec.camp.color = selected = knownColor(selected);
+  const p = paint(selected), more = [...new Set([...campaigns.map(c => c.color), selected])].filter(isHex);
+  blob.className = `swatch ec-color ${p.cls}`;
+  blob.style.cssText = p.style;
+  swatches.innerHTML = [...COLORS, ...more].map(c => { const q = paint(c); return `<label class="swatch ${q.cls}" style="${q.style}" title="${c}"><input type="radio" name="color" value="${c}" aria-label="${c}"${c === selected ? ' checked' : ''}><span></span></label>`; }).join('');
+}
+const palOpen = () => pal.matches(':popover-open') && !palFade;
+function placePal() {
+  if (pal.classList.contains('sheet')) return;
+  const r = blob.getBoundingClientRect();
+  pal.style.left = `${Math.round(Math.max(8, Math.min(r.left - 8, innerWidth - pal.offsetWidth - 8)))}px`;
+  pal.style.top = `${Math.round(r.bottom + 6)}px`;
+}
+function openPal(keys) {
+  closePal(true);
+  const sheet = innerWidth <= 560;
+  pal.classList.toggle('sheet', sheet);
+  pal.style.cssText = '';
+  cw.hidden = true;
+  custom.setAttribute('aria-expanded', 'false');
+  pal.showPopover();
+  placePal();
+  blob.setAttribute('aria-expanded', 'true');
+  swatches.querySelector(':checked')?.focus({ preventScroll: true });
+  if (!keys) pal.animate(sheet && !reduceMotion ? [{ transform: 'translateY(100%)', offset: 0 }] : [{ opacity: 0, offset: 0 }], MOTION.enter);
+}
+function closePal(now = false) {
+  palFade?.cancel();
+  palFade = null;
+  if (!pal.matches(':popover-open')) return;
+  blob.setAttribute('aria-expanded', 'false');
+  if (pal.contains(document.activeElement)) blob.focus({ preventScroll: true });
+  if (now) return pal.hidePopover();
+  palFade = pal.animate(pal.classList.contains('sheet') && !reduceMotion ? [{ transform: 'translateY(100%)' }] : [{ opacity: 0 }], { ...MOTION.leave, fill: 'forwards' });
+  palFade.finished.then(() => closePal(true), () => {});
+}
+blob.addEventListener('click', e => (palOpen() ? closePal() : openPal(!e.detail)));
+custom.addEventListener('click', () => {
+  custom.setAttribute('aria-expanded', cw.hidden);
+  if (cw.hidden) openWheel(isHex(ec.camp.color) ? ec.camp.color : '#e4572e'); else foldTo(cw, false);
+});
+$('cw-cancel').addEventListener('click', () => custom.setAttribute('aria-expanded', 'false'));
+$('cw-ok').addEventListener('click', () => closePal());
+swatches.addEventListener('pointerdown', () => { byPointer = true; }, true);
+swatches.addEventListener('keydown', () => { byPointer = false; }, true);
+swatches.addEventListener('change', e => { // the arrows go through the colours, a press chooses one
+  ec.camp.color = e.target.value;
+  const p = paint(ec.camp.color);
+  blob.className = `swatch ec-color ${p.cls}`;
+  blob.style.cssText = p.style;
+});
+swatches.addEventListener('click', e => { if (byPointer && e.target.closest('.swatch')) setTimeout(closePal); });
+window.addEventListener('pointerdown', e => {
+  if (!palOpen() || pal.contains(e.target) || blob.contains(e.target)) return;
+  closePal();
+  if (e.target === dlg) e.stopPropagation(); // on the backdrop: only the colours close
+}, true);
+pal.addEventListener('keydown', e => { // Tab past its last field shuts it
+  if (e.key === 'Tab') setTimeout(() => { if (palOpen() && !pal.contains(document.activeElement)) { closePal(true); blob.focus(); } });
+});
+window.addEventListener('keydown', e => {
+  if (!palOpen() || (e.key !== 'Escape' && !(e.key === 'Enter' && e.target.name === 'color'))) return;
+  e.preventDefault();
+  e.stopPropagation();
+  closePal(true);
+}, true);
+window.addEventListener('resize', () => { if (palOpen()) placePal(); });
+
+// ---------- sharing: the state and the button in the head ----------
+let shareWas = null;
+function syncShareLine() {
+  const c = editingId && campaigns.find(x => x.id === editingId), ready = shareReady(), box = $('sh-line');
+  box.hidden = !(c?.shared || ready) || (!!editingId && !c);
+  box.classList.toggle('new', !editingId);
+  if (c) delBtn.hidden = !!c.shared && !sharing.canManage(c);
+  const html = !editingId ? 'You can share it after saving' : !c ? '' : !c.shared ? 'Only you' : `${facesHTML(c)}<span class="tm">${esc(teamOf(c))}</span>`;
+  if (html !== shareWas) { who.innerHTML = html; if (shareWas !== null && who.offsetParent) who.animate([{ opacity: .25, offset: 0 }], MOTION.enter); }
+  shareWas = html;
+  who.title = c?.shared ? `Shared with ${teamOf(c)}: ${sharing.people(c).map(id => personOf(id)).join(', ')}` : '';
+  shareBtn.className = 'btn';
+  shareBtn.textContent = c?.shared && !sharing.canManage(c) ? 'Who has access' : 'Share';
+  shareBtn.hidden = !c || !ready;
+}
+// Share works on the campaign as it was last saved; the share dialog says so when there are edits that aren't
+shareBtn.addEventListener('click', () => { $('sh-unsaved').hidden = snapNow() === ec.snap; });
+
+// ---------- opening ----------
+function openDialog(id, preset, seg = null, fromLg = false, subId = null) {
+  editingId = id;
+  const c = id ? campaigns.find(x => x.id === id) : {
+    name: '', segments: [], destinations: destFilter.size ? [...destFilter] : DESTS.map(d => d.id), start: toISO(today), end: toISO(addDays(today, 6)),
+    color: COLORS[campaigns.length % COLORS.length], ...preset,
+  };
+  ec = { ...fill(c), bad: new Map(), spare: null };
+  ec.listed = !!ec.lead || ec.subs.length > 0;
+  const b = (subId && blockOf(`s:${subId}`)) || (fromLg && ec.lead) || ec.camp;
+  ec.sel = b.key;
+  ec.quiet = seg && id && segsOf(b).includes(seg) ? { key: b.key, seg } : null; // the market whose bar was pressed is named
+  dlg.setAttribute('aria-label', id ? 'Edit campaign' : 'New campaign');
+  delBtn.hidden = !id;
+  dlgShared = !!c.shared;
+  dlgGone = false;
+  shareWas = null;
+  syncShareLine();
+  nameIn.value = nameIn.title = c.name;
+  renderSwatches(c.color);
+  told = false;
+  err.textContent = '';
+  body.style.removeProperty('--tall');
+  body.getAnimations().forEach(a => a.cancel());
+  drawAll();
+  openDlg(dlg);
+  // the cursor waits where she pressed; on a phone nowhere, or the keyboard would cover half of it
+  if (phone.matches && id) { dlg.focus({ preventScroll: true }); if (b !== ec.camp) rowOf(b.key).scrollIntoView({ block: 'start' }); }
+  else if (id && (seg || b !== ec.camp)) focusOn(field(b.key, 'start', b.own[seg] && segsOf(b).length > 1 ? seg : null));
+  else { nameIn.focus({ preventScroll: true }); nameIn.setSelectionRange(nameIn.value.length, nameIn.value.length); }
+  ec.snap = snapNow(); // what "unchanged" looks like
+  dlgBase = id ? structuredClone(fields()) : null; // what my changes are measured against when somebody else changes it meanwhile
+}
+dlg.addEventListener('close', () => closePal(true));
+nameIn.addEventListener('blur', () => { nameIn.scrollLeft = 0; });
+phone.addEventListener('change', () => { if (dlg.open) { closeDp(true); body.style.removeProperty('--tall'); if (phone.matches || ec.lead || ec.subs.length) ec.listed = !!ec.lead || ec.subs.length > 0; drawAll(); } });
+const setupChanged = () => afterPointer(() => { if (dlg.open) drawAll(); }); // (markets or destinations)
+
+// ---------- a colleague's change (or another tab's) while this is open: into every field I haven't touched ----------
+function refreshCampaign(all = false) {
+  if (!all && pointerIsDown) return afterPointer(refreshOpen); // (drawn anew under a press, the press would be lost)
+  const c = campaigns.find(x => x.id === editingId), mine = fields(), clean = snapNow() === ec.snap, now = storedCampaign(c), f = document.activeElement;
+  // the parts are drawn from the campaign's markets: with a calendar or a list open in one of them they all wait
+  const inForms = !all && (busyIn(body) || rowGone(f, '.ec-sub input', now.subs, x => blockAt(x).id));
+  const next = catchUp(dlgBase, mine, now, k => !all && (k === 'name' ? busyIn(nameIn) : k === 'color' ? palOpen() : k !== 'destinations' && inForms));
+  dlgShared = !!c.shared;
+  syncShareLine();
+  if (!next) return;
+  const diff = k => !same(next[k], mine[k]), was = ec, partWas = new Map(blocks().map(b => [b.key, JSON.stringify(datesPart(b)) + (b.name || '')]));
+  Object.assign(ec, fill(next, was));
+  if (!ec.lead && mine.leadgen) ec.spare = null;
+  if (diff('name')) { setText(nameIn, next.name); nameIn.title = next.name; flashField(nameIn); } else ec.camp.name = nameIn.value;
+  if (diff('color')) { renderSwatches(next.color); flashField(blob); }
+  ec.listed ||= !!ec.lead || ec.subs.length > 0;
+  if (!blockOf(ec.sel)) ec.sel = 'camp';
+  hold();
+  drawAll();
+  for (const b of blocks()) { // what changed fades in: in the open form, or on its row
+    if (b === ec.camp) { for (const [row, ks] of [['segs', ['segments']], ['dests', ['destinations']], ['dates', ['start', 'end', 'overrides']]]) if (ks.some(diff)) { const el = panelOf('camp')?.querySelector(`[data-row=${row}]`) || rowOf('camp'); if (el) flashField(el); } }
+    else if (partWas.get(b.key) !== JSON.stringify(datesPart(b)) + (b.name || '')) { const el = panelOf(b.key) || rowOf(b.key); if (el) flashField(el); }
+  }
+  if (clean) ec.snap = snapNow();
+}
+return { openDialog, refreshCampaign, syncShareLine, renderSwatches, setupChanged, askToClose: () => closeGuarded(dlg, snapNow, () => ec.snap, form) };
+})();
 document.getElementById('del').addEventListener('click', () => {
   // goes to Trash with its tasks, remembering its slot on the board, so a slip is one click to undo
   const c = campaigns.find(x => x.id === editingId);
@@ -4959,7 +5269,6 @@ document.getElementById('del').addEventListener('click', () => {
   saveTrash();
   shut(dlg);
 });
-document.getElementById('cancel').addEventListener('click', () => shut(dlg));
 dlg.addEventListener('close', () => morphTimeline(renderAll)); // a new or edited campaign's bars settle in on the Timeline
 
 // ---------- campaigns board ----------
@@ -5186,9 +5495,9 @@ if (reduceMotion) {
 }
 // run fn once the pointer press in progress (if any) has finished and its click has landed. Used where losing focus
 // changes the layout: doing it at once would move things under the pointer and the click would miss.
-let pointerIsDown = false;
+let pointerIsDown = false; // true, then 'ending' from the release until its click has been dealt with
 addEventListener('pointerdown', () => { pointerIsDown = true; }, true);
-addEventListener('pointerup', () => setTimeout(() => { pointerIsDown = false; }), true);
+addEventListener('pointerup', () => { pointerIsDown = 'ending'; setTimeout(() => { if (pointerIsDown === 'ending') pointerIsDown = false; }); }, true);
 addEventListener('pointercancel', () => { pointerIsDown = false; }, true);
 // chips and toggle buttons switch as soon as they're pressed. A click only counts when the button goes down and up
 // on the same element, so quick clicks made while the mouse is still moving used to get lost.
@@ -5207,6 +5516,7 @@ addEventListener('click', e => {
 }, true);
 function afterPointer(fn) {
   if (!pointerIsDown) return fn();
+  if (pointerIsDown === 'ending') return void setTimeout(fn); // (there is no release left to wait for)
   const done = () => { removeEventListener('pointerup', done, true); removeEventListener('pointercancel', done, true); setTimeout(fn); };
   addEventListener('pointerup', done, true);
   addEventListener('pointercancel', done, true);
@@ -6649,7 +6959,7 @@ function applySetup(now) {
     general.destinations = DESTS.map(x => x.id);
     for (const id of [...destFilter]) if (!DESTS.some(d => d.id === id)) destFilter.delete(id);
     document.querySelectorAll('.dest-word').forEach(el => { el.textContent = setup.destLabel; });
-    buildSetupChips();
+    setupChanged();
     buildDestFilters();
     petBtn.hidden = !setup.pet;
     renderAll();
@@ -7058,13 +7368,11 @@ document.getElementById('ex-tour').addEventListener('click', startTour);
 
 // ---------- closing dialogs: click outside, the ×, or Esc ----------
 // The campaign and task forms remember how they looked when opened; closing an edited one asks Save / Discard.
-let dlgSnap = '', tdSnap = '';
+let tdSnap = '';
 const formSnap = (f, extra) => JSON.stringify([
   [...f.elements].filter(el => !el.closest('#cw')).map(el => (el.type === 'checkbox' || el.type === 'radio' ? el.checked : el.value)),
   extra,
 ]);
-const campaignSnap = () => formSnap(form, [mainEd.draft, [...lgExcluded], lgEd.draft,
-  subDrafts.map(s => [s.name, s.start, s.end, [...s.excluded], s.ed?.draft])]);
 const taskSnap = () => formSnap(tdForm, [tdDraft.urgent, tdDraft.cid, tdDraft.segments, tdDraft.subtasks, rtGet($td('desc')), tdDraft.who]);
 
 async function closeGuarded(d, snapNow, snapThen, f) {
@@ -7078,7 +7386,7 @@ async function closeGuarded(d, snapNow, snapThen, f) {
 }
 const settingsDlg = document.getElementById('settings-dlg'), petDlg = document.getElementById('pet-dlg');
 const closers = new Map([
-  [dlg, () => closeGuarded(dlg, campaignSnap, () => dlgSnap, form)],
+  [dlg, askToClose],
   [tdDlg, () => closeGuarded(tdDlg, taskSnap, () => tdSnap, tdForm)],
 ]);
 const closeDialog = d => (closers.get(d) || (() => shut(d)))();
@@ -11488,19 +11796,9 @@ window.addEventListener('click', e => {
   whoPicker(c, sharing.who(t, c), at, keys, id => assign(tid, id, keys));
 }, true);
 
-// ---------- the line in the campaign dialog, and the share dialog ----------
+// ---------- the share dialog ----------
 const shDlg = document.getElementById('share-dlg'), $sh = id => document.getElementById(`sh-${id}`);
 let sh = null; // the open share dialog: { cid, team, busy }
-function syncShareLine() {
-  const c = editingId && campaigns.find(x => x.id === editingId), ready = shareReady();
-  $sh('line').hidden = !c || !(c.shared || ready);
-  if (!c) return;
-  document.getElementById('del').hidden = !!c.shared && !sharing.canManage(c);
-  $sh('line-faces').innerHTML = facesHTML(c);
-  $sh('line-text').textContent = c.shared ? `Shared with ${teamOf(c)}` : 'Only you';
-  $sh('open').textContent = !c.shared ? 'Share…' : sharing.canManage(c) ? 'Manage…' : 'Who has access';
-  $sh('open').hidden = !ready;
-}
 $sh('open').addEventListener('click', () => {
   sh = { cid: editingId, team: null, busy: false };
   $sh('msg').textContent = '';
@@ -12139,12 +12437,6 @@ function refreshEditor() {
   edMeta(t);
 }
 // the same for a campaign: what the dialog shows, and what is stored, in the dialog's terms
-const dlgFields = () => ({
-  name: form.name.value.trim(), segments: checkedSegs(), destinations: boxesOf(form, '[name=dest]:checked'), start: form.start.value, end: form.end.value,
-  color: form.querySelector('[name=color]:checked')?.value || COLORS[0], overrides: mainEd.overrides(),
-  leadgen: lgOn.checked ? { segments: lgSegs(), start: lgStart.value, end: lgEnd.value, overrides: lgEd.overrides() } : null,
-  subs: subDrafts.map(s => ({ id: s.id, name: s.name.trim(), segments: checkedSegs().filter(x => !s.excluded.has(x)), start: s.start, end: s.end, overrides: s.ed.overrides() })),
-});
 function storedCampaign(c) {
   const segs = SEGMENTS.map(s => s.id).filter(s => c.segments.includes(s));
   const part = x => {
@@ -12153,48 +12445,6 @@ function storedCampaign(c) {
   };
   return { name: c.name.trim(), destinations: DESTS.map(d => d.id).filter(d => c.destinations.includes(d)), color: c.color, ...part(c),
     leadgen: c.leadgen ? part(c.leadgen) : null, subs: c.subs.map(s => ({ id: s.id, name: s.name.trim(), ...part(s) })) };
-}
-function refreshCampaign(all = false) {
-  const c = campaigns.find(x => x.id === editingId), mine = dlgFields(), clean = campaignSnap() === dlgSnap, now = storedCampaign(c);
-  // the parts under the market list are drawn from each other: with a calendar open in one of them they all wait
-  const inParts = !all && (busyIn(subList, mainEd.list, lgBody) || rowGone(document.activeElement, '.sub-name', now.subs, f => subOfEl(f).id)), inDates = !all && busyIn(form.start, form.end);
-  const held = k => !all && (k === 'name' ? busyIn(form.name) : k === 'color' ? !cw.hidden : k === 'destinations' ? false : inParts || (inDates && ['start', 'end', 'overrides'].includes(k)));
-  const next = catchUp(dlgBase, mine, now, held);
-  dlgShared = !!c.shared;
-  syncShareLine();
-  if (!next) return;
-  const moved = k => !same(next[k], mine[k]), tick = (name, ids) => form.querySelectorAll(`[name=${name}]`).forEach(i => { i.checked = ids.includes(i.value); });
-  for (const k of ['name', 'start', 'end']) if (moved(k)) { if (k === 'name') setText(form.name, next.name); else form[k].value = next[k]; flashField(form[k]); }
-  if (moved('segments')) { tick('seg', next.segments); flashField(document.getElementById('seg-chips')); }
-  if (moved('destinations')) { tick('dest', next.destinations); flashField(document.getElementById('dest-chips')); }
-  if (moved('color')) { renderSwatches(next.color); flashField(swatches); }
-  if (moved('overrides')) {
-    mainEd.draft = structuredClone(next.overrides);
-    if (Object.keys(next.overrides).length) mainEd.list.hidden = false;
-    flashField(mainEd.list);
-  }
-  const lg = next.leadgen;
-  if (moved('leadgen')) {
-    lgOn.checked = !!lg;
-    if (lg) {
-      lgStart.value = lg.start;
-      lgEnd.value = lg.end;
-      lgEd.draft = structuredClone(lg.overrides);
-      if (Object.keys(lg.overrides).length) lgEd.list.hidden = false;
-    }
-    flashField(lgBody);
-  }
-  if (lg) lgExcluded = new Set(next.segments.filter(s => !lg.segments.includes(s)));
-  if (['segments', 'start', 'end', 'overrides', 'leadgen'].some(moved)) { mainEd.render(); renderLeadgen(); }
-  if (moved('segments') || moved('subs')) {
-    keepCursor(subList, '.sub-name', f => subOfEl(f).id, () => {
-      subDrafts = next.subs.map(s => ({ id: s.id, name: s.name, start: s.start, end: s.end, excluded: new Set(next.segments.filter(x => !s.segments.includes(x))), ed: { draft: structuredClone(s.overrides) } }));
-      renderSubCampaigns();
-    });
-    if (moved('subs')) flashField(subList);
-  }
-  syncSelAll();
-  if (clean) dlgSnap = campaignSnap();
 }
 function refreshOpen() {
   lateFields = false;

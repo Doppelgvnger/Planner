@@ -1,5 +1,5 @@
 // Dev only (not loaded by the app). Paste into the console or inject with a <script> into a scratch copy, then e.g.
-//   await probe("lead gen", () => document.getElementById("lg-on").click(), () => [...document.querySelectorAll("#form > *")])
+//   await probe("lead gen", () => document.querySelector("[data-add=lead]").click(), () => [...document.querySelectorAll(".ec-body *")])
 // Needs a real viewport (a hidden 0-width pane gives nonsense) and timers, not requestAnimationFrame.
 // jump detector (keyed): run a trigger, freeze the animations it started, sample watched elements every 10ms of the
 // longest animation, compare with just before / just after. Elements are matched by a key (ids or class+text),
