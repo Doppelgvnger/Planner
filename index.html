@@ -2312,13 +2312,16 @@ camp-field small{flex:none;color:var(--ink-3);font-size:13px;font-weight:400}cam
 .ec-body .chip>span{display:grid;place-items:center;box-sizing:border-box;min-width:36px;height:36px;padding:0 9px;font:500 13px/20px Inter,sans-serif;white-space:nowrap;cursor:pointer}
 .ec-body .chip[aria-pressed="true"]>span{background:var(--chip-on);border-color:transparent;color:var(--ink)}
 .ec-none{color:var(--ink-2);font:400 13px/36px Inter,sans-serif}
-.ec-dates .two{grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
-.ec-dates date-field{height:36px;padding:8px 12px}
-.ec-own{margin-top:4px}
-.ec-own>*{display:grid;grid-template-columns:56px repeat(2,minmax(0,1fr)) 32px;align-items:center;gap:8px;box-sizing:border-box;height:40px;margin:0;padding:0;border:0}
+/* the dates are a table: a line for all markets, one for each market that differs (its rules are shadows: a border would jump when a line folds) */
+.ec-dates{--cols:52px repeat(2,minmax(0,1fr)) 60px 32px}
+.ec-th,.ec-dates .two,.ec-own>*{display:grid;grid-template-columns:var(--cols);align-items:center;gap:8px;box-sizing:border-box;height:44px;margin:0;padding:0;border:0}
+.ec-dates .ec-th{height:36px;color:var(--ink-2);font:400 12px/16px Inter,sans-serif}.solo .ec-dates .ec-th{height:24px;align-items:start}
+.ec-dates .two,.ec-own>*{box-shadow:inset 0 1px var(--line)}
+.ec-len{color:var(--ink-2);font:400 13px/20px Inter,sans-serif;text-align:right;white-space:nowrap}
+.ec-dates .ec-code{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ec-dates date-field{height:32px;padding:6px 0;font-size:13px;font-weight:400}.ec-dates date-field::after{content:none}.ec-dates date-field:focus{outline-offset:3px}
 .ec-code{color:var(--ink);font:500 13px/20px Inter,sans-serif}
-.ec-own date-field{padding:8px;font-size:13px;font-weight:400}
-.ec-same>span:nth-child(2){padding-left:8px;color:var(--ink-2);font:400 13px/20px Inter,sans-serif}.ec-same .link{margin-left:8px}
+.ec-same>span:nth-child(2){color:var(--ink-2);font:400 13px/20px Inter,sans-serif}.ec-same .link{justify-self:start}
 .ec-reset{width:32px;height:32px;padding:0;border:0;border-radius:4px;background:none;color:var(--ink-2);font-size:17px;line-height:32px;cursor:pointer}
 @media(hover:hover){.ec-reset:hover{background:var(--line-soft);color:var(--ink)}}
 .ec-dates .warn{height:28px;color:var(--warn-ink);font:400 13px/28px Inter,sans-serif}
@@ -2352,8 +2355,10 @@ date-field.bad::before{content:'';position:absolute;left:0;right:0;bottom:0;heig
 .ec-pal .cw-side{display:contents}.ec-pal .cw-wheel{grid-area:1/1/4/2}.ec-pal .cw .field{min-width:0}.ec-pal .cw .field input{box-sizing:border-box;min-width:0;width:100%}
 .ec-pal .cw-preview{padding:0 8px}.ec-pal .cw-actions{grid-column:1/-1;white-space:nowrap}
 
-/* ---- between a phone and a full window: a narrower list, dates of a market without their icon ---- */
-@media(max-width:911px){.ec-body:not(.solo){grid-template-columns:232px minmax(0,1fr)}.ec-body:not(.solo) .ec-line{grid-template-columns:84px minmax(0,1fr);column-gap:12px}.ec-own date-field::after{content:none}.ec-body:not(.solo) .ec-dates .two{gap:8px}}
+/* ---- between a phone and a full window: a narrower list and table ---- */
+@media(max-width:911px){.ec-body:not(.solo){grid-template-columns:232px minmax(0,1fr)}.ec-body:not(.solo) .ec-line{grid-template-columns:84px minmax(0,1fr);column-gap:12px}.ec-body:not(.solo) .ec-dates{--cols:48px repeat(2,minmax(0,1fr)) 60px 28px}.ec-body:not(.solo) :is(.ec-th,.two,.ec-own>*){gap:6px}.ec-reset{width:28px}}
+
+@media(max-width:911px){.ec-dates date-field:focus{outline-offset:1px}}
 
 /* ---- phone: one column. The campaign's form, then the parts as rows, each opening under its own row ---- */
 @media(max-width:799px){
@@ -2367,9 +2372,8 @@ date-field.bad::before{content:'';position:absolute;left:0;right:0;bottom:0;heig
 .ec-form,.solo .ec-form{display:block}.ec-form>*+*{margin-top:16px}.ec-main .ec-top,.ec-list .ec-top{display:none}.ec-main .ec-top+*{margin-top:0}
 .ec-line,.ec-body:not(.solo) .ec-line{grid-template-columns:minmax(0,1fr);row-gap:8px}.ec-label{line-height:20px}
 .ec-body .chips{gap:6px}.ec-body .chip>span{height:44px;min-width:44px;padding:0 8px}
-.ec-dates .two,.ec-body:not(.solo) .ec-dates .two{grid-template-columns:repeat(2,minmax(0,1fr));gap:13px}
-.ec-dates date-field{height:44px;padding:12px 8px}.ec-own date-field{padding:12px 6px}.ec-own date-field::after{content:none}
-.ec-own>*{grid-template-columns:48px repeat(2,minmax(0,1fr)) 44px;height:52px}.ec-reset{width:44px;height:44px;line-height:44px}
+.ec-dates,.ec-body:not(.solo) .ec-dates{--cols:44px repeat(2,minmax(0,1fr)) 60px 36px}.ec-body :is(.ec-th,.two,.ec-own>*),.ec-body:not(.solo) :is(.ec-th,.two,.ec-own>*){gap:4px;height:52px}.ec-body .ec-dates .ec-th{height:24px;align-items:start}
+.ec-dates date-field{height:44px;padding:12px 0}.ec-reset{width:36px;height:44px;line-height:44px}
 #dlg .ec-dates .link{height:44px;line-height:44px}#dlg .ec-dates .link::after{bottom:6px}
 .ec-list{margin-top:8px;border-top:1px solid var(--line)}.ec-list:empty{border-top-color:transparent}
 .ec-row{grid-template-columns:minmax(0,1fr) 24px;height:56px;padding:0;border-bottom:1px solid var(--line);border-radius:0}.ec-row.on{background:none;border-bottom-color:transparent}
@@ -2384,6 +2388,7 @@ date-field.bad::before{content:'';position:absolute;left:0;right:0;bottom:0;heig
 .ec-foot:has(#del[hidden]){justify-content:flex-end}
 .ec-pal.sheet .swatch{width:44px;height:44px}.wp.ec-pal.sheet{width:auto}.ec-custom{height:44px}
 }
+@media(max-width:374px){.ec-dates,.ec-body:not(.solo) .ec-dates{--cols:44px repeat(2,minmax(0,1fr)) 0 36px}.ec-len{visibility:hidden;overflow:hidden}} /* (no room for the number of days) */
 </style>
 </head>
 <body>
@@ -4791,7 +4796,8 @@ function panel(b) {
     ${b.name === undefined || camp ? `<div class="ec-top">${camp ? 'Campaign' : 'Lead gen'}</div>` : `<label class="ec-in ec-sub"><input data-f="name" value="${esc(b.name)}" aria-label="Sub-campaign name" placeholder="Sub-campaign name" autocomplete="off"></label>`}
     ${pickMarkets ? line('segs', 'Markets', `<div class="chips">${marketsHTML(b)}</div>`) : ''}
     ${camp ? line('dests', setup.destLabel, `<div class="chips">${DESTS.map(d => chip('dests', d.id, b.dests.has(d.id), d.name, d.name)).join('')}</div>`) : ''}
-    ${line('dates', 'Dates', `<div class="ec-dates"><div class="two">${dateHTML('start', b.start, dateLabel(b, 0))}${dateHTML('end', b.end, dateLabel(b, 1))}</div>
+    ${line('dates', 'Dates', `<div class="ec-dates"><div class="ec-th" aria-hidden="true"><span>Market</span><span>Starts</span><span>Ends</span></div>
+      <div class="two"><span class="ec-code"></span>${dateHTML('start', b.start, dateLabel(b, 0))}${dateHTML('end', b.end, dateLabel(b, 1))}<span class="ec-len"></span></div>
       <div class="ec-own"></div>${b === ec.lead ? '<p class="warn" role="status" hidden></p>' : ''}
       <div class="ec-end"><button type="button" class="link ec-more" aria-haspopup="listbox" aria-expanded="false">Different dates for a market</button>${camp ? '' : '<button type="button" class="link subtle ec-remove">Remove</button>'}</div></div>`)}
   </div>`);
@@ -4799,12 +4805,13 @@ function panel(b) {
   syncLines(p, b, false);
   return p;
 }
+const lengthOf = d => (d.start && d.end && d.start <= d.end ? plural(diffDays(fromISO(d.start), fromISO(d.end)) + 1, 'day') : '');
 function lineHTML(b, seg, kind) {
   const s = segOf(seg), d = datesOf(b, seg);
   return kind === 'quiet' ? `<div class="ec-same" data-seg="${esc(seg)}" data-kind="quiet" title="${esc(s.name)}"><span class="ec-code">${esc(s.code)}</span><span>Same dates</span><button type="button" class="link ec-change" aria-label="${esc(`Change the dates for ${s.name}`)}">Change</button></div>`
-    : `<div class="mk-row" data-seg="${esc(seg)}" data-kind="own" title="${esc(s.name)}"><span class="ec-code">${esc(s.code)}</span>${dateHTML('start', d.start, `${s.name} start`)}${dateHTML('end', d.end, `${s.name} end`)}<button type="button" class="ec-reset" title="Back to the main dates" aria-label="${esc(`${s.name}: back to the main dates`)}">↺</button></div>`;
+    : `<div class="mk-row" data-seg="${esc(seg)}" data-kind="own" title="${esc(s.name)}"><span class="ec-code">${esc(s.code)}</span>${dateHTML('start', d.start, `${s.name} start`)}${dateHTML('end', d.end, `${s.name} end`)}<span class="ec-len"></span><button type="button" class="ec-reset" title="Back to the main dates" aria-label="${esc(`${s.name}: back to the main dates`)}">↺</button></div>`;
 }
-// the markets with dates of their own (and the one she came from), the overlap warning, and the link under them
+// the table of dates: the main ones, the markets with dates of their own (and the one she came from), the overlap warning, and the link under them
 function syncLines(p, b, move = true) {
   const box = p.querySelector('.ec-own'), segs = segsOf(b), many = segs.length > 1;
   const kindOf = s => (!many || !segs.includes(s) ? null : b.own[s] ? 'own' : ec.quiet?.key === b.key && ec.quiet.seg === s ? 'quiet' : null);
@@ -4820,6 +4827,8 @@ function syncLines(p, b, move = true) {
     } else if (kind === 'own') row.querySelectorAll('date-field').forEach(f => { if (f.value !== b.own[id][f.dataset.f]) f.value = b.own[id][f.dataset.f]; });
     after = row;
   }
+  p.querySelector('.two .ec-code').textContent = segs.length === 1 ? segOf(segs[0]).code : segs.length ? 'All' : '';
+  p.querySelectorAll('.ec-len').forEach(x => { x.textContent = lengthOf(datesOf(b, x.closest('[data-seg]')?.dataset.seg)); });
   const link = p.querySelector('.ec-more'), show = many && segs.some(s => !b.own[s]);
   link.classList.toggle('gone', !show); // (its place stays, nothing moves)
   p.querySelector('.ec-end').hidden = segsOf(ec.camp).length < 2 && b === ec.camp;
