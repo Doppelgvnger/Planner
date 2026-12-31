@@ -7004,6 +7004,7 @@ function openSettings(part = 'general') {
   showBkMsg('');
   renderSetup();
   document.querySelector('.st-nav [data-part="account"]').hidden = !user;
+  document.getElementById('st-del').hidden = !user;
   settingsPart(part);
   openDlg(setDlg);
 }
