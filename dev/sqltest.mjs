@@ -7,11 +7,11 @@ const { PGlite } = await import(pathToFileURL(createRequire(process.cwd() + '/')
 
 const db = new PGlite();
 const base = readFileSync(new URL('./supabase.sql', import.meta.url), 'utf8');
-const extra = '';
+const extra = readFileSync(new URL('./mail-domains.sql', import.meta.url), 'utf8');
 await db.exec(`
   create role anon; create role authenticated;
   create schema auth;
-  create table auth.users (id uuid primary key, email text, email_confirmed_at timestamptz);
+  create table auth.users (id uuid primary key, email text, email_confirmed_at timestamptz, last_sign_in_at timestamptz);
   create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('request.uid', true), '')::uuid $$;
   grant usage on schema auth to authenticated, anon; grant execute on function auth.uid() to authenticated, anon;
   grant usage on schema public to authenticated, anon;
@@ -26,7 +26,7 @@ console.log('SQL ran twice: ok');
 
 const U = { anna: '11111111-0000-0000-0000-000000000001', kat: '11111111-0000-0000-0000-000000000002', bob: '11111111-0000-0000-0000-000000000003',
   gm: '11111111-0000-0000-0000-000000000004', eve: '11111111-0000-0000-0000-000000000005', zed: '11111111-0000-0000-0000-000000000006' };
-await db.exec(`insert into auth.users values
+await db.exec(`insert into auth.users (id, email, email_confirmed_at) values
   ('${U.anna}', 'anna@glowco.com', now()), ('${U.kat}', 'katya@glowco.com', now()), ('${U.bob}', 'bob@agency.io', now()),
   ('${U.gm}', 'someone@gmail.com', now()), ('${U.eve}', 'eve@glowco.com', null), ('${U.zed}', 'zed@other.org', now());`);
 
@@ -146,9 +146,54 @@ await db.exec('reset role');
 r = (await db.query(`select count(*)::int n from public.teams where company_id = $1`, [cid])).rows;
 check('its teams gone too', r[0].n === 0, r);
 
+// ---------- mail anybody can get, people who were removed, the end of an account ----------
+{
+  const P = { yc: 'yahoo.ca', hc: 'hotmail.ca', yb: 'yahoo.com.br', cc: 'comcast.net', sy: 'sympatico.ca', gl: 'globo.com', ok1: 'liveagency.com', ok2: 'mailchimp.com', ok3: 'yahoo-fans.agency', ok4: 'glow.co.uk' };
+  let n = 100; const id = () => `22222222-0000-0000-0000-000000000${++n}`;
+  for (const [k, d] of Object.entries(P)) { U[k] = id(); await db.query(`insert into auth.users (id, email, email_confirmed_at) values ($1, $2, now())`, [U[k], `x@${d}`]);
+    r = await as(k, `select public.my_domain() as d`); check(`${d}: ${k.startsWith('ok') ? 'a company\'s own' : 'anybody\'s'}`, r.rows?.[0]?.d === (k.startsWith('ok') ? d : null), r); }
+  r = await as('yc', `select * from public.mail_domains`); check('the list is closed', !!r.error, r);
+  const user = async (k, mail, signed = `now()`) => { U[k] = id(); await db.query(`insert into auth.users (id, email, email_confirmed_at, last_sign_in_at) values ($1, $2, now(), ${signed})`, [U[k], mail]); };
+  await user('boss', 'boss@acme.com'); await user('joe', 'joe@acme.com'); await user('sue', 'sue@acme.com');
+  const ac = (await as('boss', `select public.create_company('Acme', true) as id`)).rows[0].id;
+  for (const k of ['joe', 'sue']) await as(k, `select public.join_company()`);
+  const cd = (await as('boss', `select invite_code from public.companies`)).rows[0].invite_code;
+  await as('sue', `select public.leave_company()`); r = await as('sue', `select public.join_company() as x`); check('who left by themselves walks back in', r.rows?.[0]?.x === 'member', r);
+  await as('boss', `select public.remove_member($1)`, [U.joe]);
+  r = await as('joe', `select direct from public.company_by_code($1)`, [cd]); check('removed joe is told he has to wait', r.rows?.[0]?.direct === false, r);
+  r = await as('joe', `select * from public.company_for_me()`); check('nor is he offered the company', r.rows?.length === 0, r);
+  r = await as('joe', `select public.join_company() as x`); check('removed joe only asks', r.rows?.[0]?.x === 'pending', r);
+  r = (await db.query(`select 1 from public.notices where user_id = $1 and kind = 'join' and ref = $2`, [U.boss, U.joe])).rows; check('the admin hears of it', r.length === 1, r);
+  await as('joe', `select public.leave_company()`); r = await as('joe', `select public.join_company($1) as x`, [cd]); check('asking again doesn\'t help, nor the link', r.rows?.[0]?.x === 'pending', r);
+  await db.query(`delete from auth.users where id = $1`, [U.joe]); await user('joe', 'Joe@acme.com');
+  r = await as('joe', `select public.join_company() as x`); check('nor a new account with the same address', r.rows?.[0]?.x === 'pending', r);
+  await as('boss', `select public.approve_member($1)`, [U.joe]); await as('joe', `select public.leave_company()`);
+  r = await as('joe', `select public.join_company() as x`); check('let in again: as before', r.rows?.[0]?.x === 'member', r);
+  for (const t of ['removed', 'mail_domains']) { r = await as('boss', `select * from public.${t}`); check(`${t}: closed`, !!r.error, r); }
+  for (const f of [`anybodys_mail('a.b')`, `mail_print('${U.joe}')`, `walks_in('${ac}')`]) { r = await as('boss', `select public.${f}`); check(`${f.split('(')[0]}: closed`, /permission/.test(r.error), r); }
+
+  const left = async who => { let o = 0; for (const t of ['campaigns', 'tasks', 'docs', 'members', 'team_members', 'notices']) o += (await db.query(`select count(*)::int n from public.${t} where user_id = $1`, [who])).rows[0].n;
+    return o + (await db.query(`select (select count(*) from public.profiles where id = $1)::int + (select count(*) from auth.users where id = $1)::int n`, [who])).rows[0].n; };
+  await as('joe', `insert into public.profiles (first_name, username) values ('Joe', 'joe_a')`); await as('joe', `insert into public.docs (key, value) values ('planner.notes.v1', '[]')`);
+  const tm = (await as('joe', `select public.create_team('Ads') as id`)).rows[0].id; await as('joe', `select public.add_to_team($1, $2)`, [tm, U.sue]);
+  r = await as('joe', `select public.share_campaign('ac1', $1, $2, '[]')`, [tm, JSON.stringify({ id: 'ac1', name: 'x', color: 'sky', segments: [], destinations: [], start: '2026-01-01', end: '2026-02-01', overrides: {}, leadgen: null, subs: [] })]); check('joe shares', !r.error, r);
+  r = await as(null, `select public.delete_account()`); check('a visitor deletes nothing', !!r.error, r);
+  await db.query(`update auth.users set last_sign_in_at = now() - interval '1 day' where id = $1`, [U.joe]);
+  r = await as('joe', `select public.delete_account()`); check('signed in long ago: the password first', /password/.test(r.error) && await left(U.joe) > 3, r);
+  await db.query(`update auth.users set last_sign_in_at = now() where id = any($1)`, [[U.joe, U.sue]]);
+  r = await as('boss', `select public.delete_account()`); check('the only admin with others there cannot', /only admin/.test(r.error) && await left(U.boss) > 0, r);
+  r = await as('joe', `select public.delete_account()`); check('joe\'s account goes, all of it', !r.error && await left(U.joe) === 0, r);
+  r = (await db.query(`select owner from public.shared_campaigns where id = 'ac1'`)).rows; check('what he shared stays, with sue', r[0]?.owner === U.sue, r);
+  await as('boss', `select public.remove_member($1)`, [U.boss]); r = await as('sue', `select public.delete_account()`); check('sue goes', !r.error, r);
+  r = (await db.query(`select owner from public.shared_campaigns where id = 'ac1'`)).rows; check('then with the admin', r[0]?.owner === U.boss, r);
+  r = await as('boss', `select public.delete_account()`); check('the last one, with shared campaigns: goes too', !r.error && await left(U.boss) === 0, r);
+  r = (await db.query(`select (select count(*) from public.companies where id = $1)::int + (select count(*) from public.shared_campaigns where company_id = $1)::int + (select count(*) from public.teams where company_id = $1)::int n`, [ac])).rows; check('and the company with them', r[0].n === 0, r);
+  await user('solo', 'solo@gmail.com'); r = await as('solo', `select public.delete_account()`); check('somebody without a company', !r.error && await left(U.solo) === 0, r);
+}
+
 // ---------- shared campaigns ----------
 Object.assign(U, { mia: '11111111-0000-0000-0000-000000000007', leo: '11111111-0000-0000-0000-000000000008', ann2: '11111111-0000-0000-0000-000000000009' });
-await db.exec(`insert into auth.users values ('${U.mia}', 'mia@glowco.com', now()), ('${U.leo}', 'leo@glowco.com', now()), ('${U.ann2}', 'ann2@glowco.com', now())`);
+await db.exec(`insert into auth.users (id, email, email_confirmed_at) values ('${U.mia}', 'mia@glowco.com', now()), ('${U.leo}', 'leo@glowco.com', now()), ('${U.ann2}', 'ann2@glowco.com', now())`);
 const root = async (sql, params) => (await db.query(sql, params)).rows; // (the database's owner: sees everything)
 const J = JSON.stringify, one = r => r.rows?.[0], pick = r => Object.values(one(r) || {})[0];
 const save = async (who, camps = [], tasks = [], gone = []) => { const r = await as(who, `select public.save_shared($1, $2, $3) as r`, [J(camps), J(tasks), J(gone)]); return r.error ? r : one(r).r; };

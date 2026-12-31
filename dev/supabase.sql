@@ -148,15 +148,41 @@ create or replace function public.can_manage_team(t uuid) returns boolean langua
   select exists (select 1 from public.teams where id = t and company_id = public.my_company())
      and (public.is_company_admin() or exists (select 1 from public.team_members where team_id = t and user_id = (select auth.uid()) and role = 'admin'));
 $$;
--- my email's domain, if it's a company's own (confirmed, and not gmail.com and the like)
+-- mail anybody can get (gmail.com, yahoo.ca, comcast.net ...): never a company's own. The big names in every country by their shape,
+-- the rest from the list in dev/mail-domains.sql (run it after this file; safe to run again)
+create table if not exists public.mail_domains (domain text primary key);
+alter table public.mail_domains enable row level security;
+revoke all on public.mail_domains from anon, authenticated;
+create or replace function public.anybodys_mail(d text) returns boolean language sql stable security definer set search_path = '' as $$
+  select d ~ '^(gmail|googlemail|yahoo|ymail|rocketmail|hotmail|outlook|live|msn|aol|gmx|icloud|yandex|protonmail|proton|zoho|zohomail|mail|inbox|tutanota|tuta)\.((com?|net|org)\.)?[a-z]{2,4}$'
+    or exists (select 1 from public.mail_domains m where d = m.domain or d like '%.' || m.domain);
+$$;
+revoke execute on function public.anybodys_mail(text) from public, anon, authenticated;
+-- my email's domain, if it's a company's own (and confirmed)
 create or replace function public.my_domain() returns text language sql stable security definer set search_path = '' as $$
   select d from (select lower(split_part(email, '@', 2)) as d from auth.users where id = (select auth.uid()) and email_confirmed_at is not null) x
-  where d <> '' and d not in ('gmail.com', 'googlemail.com', 'yahoo.com', 'yahoo.co.uk', 'yahoo.fr', 'ymail.com', 'rocketmail.com', 'outlook.com',
-    'outlook.fr', 'hotmail.com', 'hotmail.co.uk', 'hotmail.fr', 'live.com', 'live.co.uk', 'msn.com', 'icloud.com', 'me.com', 'mac.com', 'aol.com',
-    'proton.me', 'protonmail.com', 'pm.me', 'gmx.com', 'gmx.de', 'gmx.net', 'web.de', 'mail.com', 'yandex.ru', 'yandex.com', 'ya.ru', 'mail.ru',
-    'bk.ru', 'inbox.ru', 'list.ru', 'rambler.ru', 'zoho.com', 'tutanota.com', 'tuta.io', 'hey.com', 'fastmail.com', 'qq.com', '163.com', '126.com',
-    'naver.com', 'orange.fr', 'free.fr', 'laposte.net', 'libero.it', 'uol.com.br', 'bol.com.br', 'terra.com.br', 'example.com');
+  where d <> '' and not public.anybodys_mail(d);
 $$;
+-- people an admin removed: by their email's fingerprint, so a new account with the same address counts too. They may ask to come back,
+-- but an admin has to let them in
+create table if not exists public.removed (
+  company_id uuid not null references public.companies (id) on delete cascade,
+  mail text not null,
+  at timestamptz not null default now(),
+  primary key (company_id, mail)
+);
+alter table public.removed enable row level security;
+revoke all on public.removed from anon, authenticated;
+create or replace function public.mail_print(who uuid) returns text language sql stable security definer set search_path = '' as $$
+  select encode(sha256(convert_to(lower(email), 'UTF8')), 'hex') from auth.users where id = who;
+$$;
+-- may I walk straight into this company (my email is on its domain, and nobody removed me)?
+create or replace function public.walks_in(company uuid) returns boolean language sql stable security definer set search_path = '' as $$
+  select exists (select 1 from public.companies where id = company and domain = public.my_domain())
+     and not exists (select 1 from public.removed where company_id = company and mail = public.mail_print((select auth.uid())));
+$$;
+revoke execute on function public.mail_print(uuid) from public, anon, authenticated;
+revoke execute on function public.walks_in(uuid) from public, anon, authenticated;
 
 -- what each person can see: their own company (a pending person sees only their own request and the company's name)
 alter table public.companies enable row level security;
@@ -183,11 +209,11 @@ grant select on public.companies, public.teams, public.members, public.team_memb
 -- the company someone with my email could join (asked once they sign in)
 create or replace function public.company_for_me() returns table (id uuid, name text) language sql stable security definer set search_path = '' as $$
   select c.id, c.name from public.companies c
-  where c.domain = public.my_domain() and not exists (select 1 from public.members m where m.user_id = (select auth.uid()));
+  where public.walks_in(c.id) and not exists (select 1 from public.members m where m.user_id = (select auth.uid()));
 $$;
 -- the company behind an invite link, and whether I'd be let in straight away
 create or replace function public.company_by_code(code text) returns table (id uuid, name text, direct boolean) language sql stable security definer set search_path = '' as $$
-  select c.id, c.name, c.domain is not null and c.domain = public.my_domain() from public.companies c where c.invite_code = code;
+  select c.id, c.name, public.walks_in(c.id) from public.companies c where c.invite_code = code;
 $$;
 
 create or replace function public.create_company(name text, use_domain boolean) returns uuid language plpgsql security definer set search_path = '' as $$
@@ -215,7 +241,7 @@ begin
   if code is null then select * into c from public.companies where domain is not null and domain = public.my_domain();
   else select * into c from public.companies where invite_code = code; end if;
   if c.id is null then raise exception 'This invite link doesn''t work any more. Ask for a new one.'; end if;
-  r := case when c.domain is not null and c.domain = public.my_domain() then 'member' else 'pending' end;
+  r := case when public.walks_in(c.id) then 'member' else 'pending' end;
   delete from public.members where user_id = uid;
   insert into public.members (company_id, user_id, role) values (c.id, uid, r);
   return r;
@@ -250,6 +276,7 @@ create or replace function public.approve_member(who uuid) returns void language
 begin
   if not public.is_company_admin() then raise exception 'Only admins can do this.'; end if;
   update public.members set role = 'member' where company_id = public.my_company() and user_id = who and role = 'pending';
+  if found then delete from public.removed where company_id = public.my_company() and mail = public.mail_print(who); end if;
 end $$;
 create or replace function public.remove_member(who uuid) returns void language plpgsql security definer set search_path = '' as $$
 declare cid uuid := public.my_company();
@@ -259,6 +286,7 @@ begin
   perform 1 from public.companies where id = cid for no key update; -- (one at a time, like leaving)
   delete from public.team_members where user_id = who and company_id = cid;
   delete from public.members where user_id = who and company_id = cid;
+  if found then insert into public.removed (company_id, mail) values (cid, public.mail_print(who)) on conflict do nothing; end if;
 end $$;
 create or replace function public.set_admin(who uuid, admin boolean) returns void language plpgsql security definer set search_path = '' as $$
 declare cid uuid := public.my_company();
@@ -890,3 +918,26 @@ do $$ declare f text; begin
   grant execute on function public.read_notices(timestamptz, text[]) to authenticated;
   begin alter publication supabase_realtime add table public.notices; exception when duplicate_object then null; end;
 end $$;
+
+-- ---------- the end of an account ----------
+-- Everything of mine goes with me (campaigns, tasks, notes, the monster, my profile); what I shared stays with the team, as when leaving.
+-- The page asks for the password first; here only somebody who signed in a moment ago gets through.
+create or replace function public.delete_account() returns void language plpgsql security definer set search_path = '' as $$
+declare uid uuid := auth.uid(); m public.members;
+begin
+  if uid is null then raise exception 'Sign in first.'; end if;
+  if not exists (select 1 from auth.users where id = uid and last_sign_in_at > now() - interval '10 minutes') then
+    raise exception 'Type your password again.';
+  end if;
+  perform 1 from public.companies where id = (select company_id from public.members where user_id = uid) for no key update;
+  select * into m from public.members where user_id = uid;
+  -- nobody else is in the company: it goes too, with what it shared (people still waiting go with it)
+  if m.role <> 'pending' and not exists (select 1 from public.members where company_id = m.company_id and role <> 'pending' and user_id <> uid) then
+    delete from public.companies where id = m.company_id;
+  else
+    perform public.leave_company(); -- (the only admin has to choose another one first)
+  end if;
+  delete from auth.users where id = uid;
+end $$;
+revoke execute on function public.delete_account() from public, anon;
+grant execute on function public.delete_account() to authenticated;
