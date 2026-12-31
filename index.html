@@ -351,7 +351,7 @@ var gateWhy = '';
   .zoom button { border: 0; background: none; padding: 5px 12px; border-radius: 8px; font-size: 13px; font-weight: 500; color: var(--ink-2); cursor: pointer; }
   .zoom button[aria-pressed="true"] { background: var(--surface); color: var(--ink); box-shadow: 0 1px 3px rgba(var(--sh), .1); }
 
-  /* 6-month overview: days too narrow for labels, so only Mondays get a number */
+  /* 6-month overview: days too narrow for labels, so only the first day of a week gets a number */
   .tl.compact .days { overflow: hidden; } /* last day's number would otherwise overflow and add a scrollbar */
   /* smaller day numbers, same row height as 3 months (12px × 1.25), so switching zoom doesn't shift the rows by a pixel */
   .tl.compact .day { text-align: left; white-space: nowrap; font-size: 11px; line-height: 15px; }
@@ -2176,8 +2176,8 @@ camp-field small{flex:none;color:var(--ink-3);font-size:13px;font-weight:400}cam
 .gt-what{margin:10px 0 34px;font-size:18px;line-height:1.4;font-weight:500;color:var(--ink);text-wrap:balance}
 /* the form keeps its height in every mode: a field that isn't needed folds, the title and what is under the form stay */
 #gate form{position:relative;display:block;padding:0;min-height:368px}
-#auth-title{margin:0;font-size:22px;line-height:28px;font-weight:600;letter-spacing:-.01em}
-#auth-lead{margin:4px 0 14px;min-height:42px;font-size:14px;line-height:21px;color:var(--ink-2);text-wrap:pretty}
+#auth-title{outline:none;margin:0;font-size:22px;line-height:28px;font-weight:600;letter-spacing:-.01em}
+#auth-lead{margin:4px 0 14px;min-height:42px;font-size:14px;line-height:21px;color:var(--ink-2);text-wrap:pretty;overflow-wrap:anywhere}
 #auth-lead[hidden]{display:block;margin:0 0 -28px;opacity:0;visibility:hidden} /* (its 42px less the 14 that stay under the title) */
 #gate .field{position:relative;height:64px;margin:0 0 14px;gap:4px;align-content:start}
 #gate .field input{width:100%;height:42px;padding:8px 10px;font-size:16px;background:none;transition:background-color 0s 9999s} /* a password manager's fill may not recolour the paper (hence the wait) */
@@ -2281,7 +2281,7 @@ camp-field small{flex:none;color:var(--ink-3);font-size:13px;font-weight:400}cam
 .st-part .set-row{min-height:36px}
 #st-planner{gap:28px}
 .acct-who>.btn{flex:none}
-.st-form{display:grid;gap:14px;padding:12px 0 4px}
+.st-form{scroll-margin-bottom:20px;display:grid;gap:14px;padding:12px 0 4px}
 .st-form .field{position:relative;max-width:348px}
 .st-form .actions{max-width:348px}
 .st-text{margin:0;max-width:440px;color:var(--ink-2);font-size:14px;line-height:1.5}
@@ -2442,12 +2442,12 @@ date-field.bad::before{content:'';position:absolute;left:0;right:0;bottom:0;heig
     <i class="brand-logo" role="img" aria-label="Markd"><b></b><b></b></i>
     <p class="gt-what">A planner for marketing campaigns: dates, tasks and notes in one place.</p>
     <form id="auth-form" method="post" novalidate onsubmit="return false">
-      <h2 id="auth-title">Sign in</h2>
+      <h2 id="auth-title" tabindex="-1">Sign in</h2>
       <p id="auth-lead" hidden></p>
       <div id="auth-name-row" hidden><label class="field">First name <input id="auth-first" aria-describedby="auth-msg" name="given-name" autocomplete="given-name" maxlength="40"></label><label class="field">Last name <input id="auth-last" name="family-name" autocomplete="family-name" maxlength="40"></label></div>
       <label class="field" id="auth-email-row">Email <input type="email" id="auth-email" aria-describedby="auth-msg" name="email" autocomplete="username" autocapitalize="none" spellcheck="false"></label>
-      <label class="field" id="auth-pass-row"><span id="auth-pass-word">Password</span> <input type="password" id="auth-pass" aria-describedby="auth-msg" name="password" autocomplete="current-password" aria-labelledby="auth-pass-word"><button type="button" class="link see" data-see aria-pressed="false" aria-label="Show password">Show</button></label>
-      <label class="field" id="auth-pass2-row" hidden><span id="auth-pass2-word">Confirm password</span> <input type="password" id="auth-pass2" aria-describedby="auth-msg" name="confirm-password" autocomplete="new-password" aria-labelledby="auth-pass2-word" disabled><button type="button" class="link see" data-see aria-pressed="false" aria-label="Show password">Show</button></label>
+      <label class="field" id="auth-pass-row"><span id="auth-pass-word">Password</span> <input type="password" id="auth-pass" aria-describedby="auth-msg" name="password" autocomplete="current-password" aria-labelledby="auth-pass-word"><button type="button" class="link see" data-see aria-label="Show password">Show</button></label>
+      <label class="field" id="auth-pass2-row" hidden><span id="auth-pass2-word">Confirm password</span> <input type="password" id="auth-pass2" aria-describedby="auth-msg" name="confirm-password" autocomplete="new-password" aria-labelledby="auth-pass2-word" disabled><button type="button" class="link see" data-see aria-label="Show password">Show</button></label>
       <p id="auth-msg" aria-live="polite"></p>
       <button type="submit" class="btn primary" id="auth-submit">Sign in</button>
       <p id="auth-switch">New here? <button type="button" class="link" data-auth="up">Create an account</button> · <button type="button" class="link" data-auth="forgot">Forgot password?</button></p>
@@ -2886,7 +2886,7 @@ if (document.documentElement.dataset.gate === 'busy') document.getElementById('g
             <input type="text" name="email" id="pw-user" autocomplete="username" hidden>
             <label class="field"><span id="pw-old-word">Current password</span> <input type="password" id="pw-old" autocomplete="current-password" aria-labelledby="pw-old-word" aria-describedby="pw-msg"></label>
             <label class="field"><span id="pw-new-word">New password (at least 8 characters)</span> <input type="password" id="pw-new" autocomplete="new-password" aria-labelledby="pw-new-word" aria-describedby="pw-msg"></label>
-            <label class="field"><span id="pw-new2-word">Confirm new password</span> <input type="password" id="pw-new2" autocomplete="new-password" aria-labelledby="pw-new2-word" aria-describedby="pw-msg"><button type="button" class="link see" data-see aria-pressed="false" aria-label="Show password">Show</button></label>
+            <label class="field"><span id="pw-new2-word">Confirm new password</span> <input type="password" id="pw-new2" autocomplete="new-password" aria-labelledby="pw-new2-word" aria-describedby="pw-msg"><button type="button" class="link see" data-see aria-label="Show password">Show</button></label>
             <p class="st-msg" id="pw-msg" aria-live="polite"></p>
             <div class="actions"><span class="spacer"></span><button type="button" class="btn" data-fold>Cancel</button><button type="submit" class="btn primary">Save password</button></div>
           </form>
@@ -2947,7 +2947,7 @@ if (document.documentElement.dataset.gate === 'busy') document.getElementById('g
           <form class="st-form" id="del-form" novalidate hidden>
             <p class="st-text">Your campaigns, tasks, notes and monster are deleted for good, on every computer. What you shared with a team stays with the team. This can’t be undone.</p>
             <input type="text" name="email" id="del-user" autocomplete="username" hidden>
-            <label class="field"><span id="del-pass-word">Your password</span> <input type="password" id="del-pass" autocomplete="current-password" aria-labelledby="del-pass-word" aria-describedby="del-msg"><button type="button" class="link see" data-see aria-pressed="false" aria-label="Show password">Show</button></label>
+            <label class="field"><span id="del-pass-word">Your password</span> <input type="password" id="del-pass" autocomplete="current-password" aria-labelledby="del-pass-word" aria-describedby="del-msg"><button type="button" class="link see" data-see aria-label="Show password">Show</button></label>
             <p class="st-msg" id="del-msg" aria-live="polite"></p>
             <div class="actions"><span class="spacer"></span><button type="button" class="btn" data-fold>Cancel</button><button type="submit" class="btn danger-solid">Delete my account</button></div>
           </form>
@@ -4192,7 +4192,7 @@ function render() {
   for (let i = 0; i < days; i++) {
     const d = addDays(vs, i);
     const wk = d.getDay() === 0 || d.getDay() === 6;
-    const mon = d.getDay() === 1 ? ' mon' : '';
+    const mon = d.getDay() === setup.week ? ' mon' : ''; // (a week starts)
     const isToday = diffDays(d, today) === 0;
     dayCells += `<div class="day${wk ? ' weekend' : ''}${mon}${isToday ? ' today' : ''}"><small>${'SMTWTFS'[d.getDay()]}</small><b>${d.getDate()}</b></div>`;
     cols += `<div class="col${wk ? ' weekend' : ''}${mon}${d.getDate() === 1 && i > 0 ? ' month-start' : ''}"></div>`;
@@ -6952,7 +6952,7 @@ bkFile.addEventListener('change', async () => {
   if (b.setup) { // (older backups have none: the current markets stay)
     SEGMENTS.splice(0, SEGMENTS.length, ...b.setup.segments);
     DESTS.splice(0, DESTS.length, ...b.setup.dests);
-    Object.assign(setup, { destLabel: b.setup.destLabel || 'Destination', pet: b.setup.pet !== false, week: b.setup.week === 0 ? 0 : 1 });
+    Object.assign(setup, { destLabel: b.setup.destLabel || 'Destination', pet: b.setup.pet !== false, week: [0, 1].includes(b.setup.week) ? b.setup.week : setup.week });
     saveSetup();
     applySetup(true);
     adoptCatalog();
@@ -10653,7 +10653,7 @@ function syncAcct() {
     document.getElementById('acct-email').textContent = fullName(p) ? user.email : '';
     document.getElementById('acct-co-text').innerHTML = !co?.me ? 'Work with colleagues: <b>create or join a company</b>'
       : co.me.role === 'pending' ? `<b>${esc(co.company?.name || 'Company')}</b> · waiting for an admin to let you in`
-      : `<b>${esc(co.company.name)}</b> · ${co.members.filter(m => m.role !== 'pending').length} people${co.me.role === 'admin' ? ' · you’re an admin' : ''}`;
+      : `<b>${esc(co.company.name)}</b> · ${(n => `${n} ${n === 1 ? 'person' : 'people'}`)(co.members.filter(m => m.role !== 'pending').length)}${co.me.role === 'admin' ? ' · you’re an admin' : ''}`;
   }
 }
 
@@ -10832,6 +10832,7 @@ function gate(mode, sentTo) {
   authShow(mode, sentTo);
   if (mode === 'reset') document.getElementById('auth-email').value = sentTo || '';
   if (was === mode && document.activeElement.matches('#gate input')) return; // (typing already, before the rest of the page was here)
+  if (mode === 'sent') document.getElementById('auth-title').focus(); // (what comes next is read out, Tab goes on from here)
   if (mode !== 'sent' && matchMedia('(pointer: fine)').matches) document.getElementById({ reset: 'auth-pass', up: 'auth-first' }[mode] || 'auth-email').focus();
 }
 if (authEarly === 'sent') setTimeout(() => document.getElementById('auth-form').requestSubmit());
@@ -10843,7 +10844,7 @@ gateEl.addEventListener('click', e => { const b = e.target.closest('[data-auth]'
 // passwords shown as they are typed: one button for all of a form's
 function seePass(form, on) {
   for (const f of form.querySelectorAll('input[autocomplete$="-password"]')) f.type = on ? 'text' : 'password';
-  for (const b of form.querySelectorAll('[data-see]')) { b.textContent = on ? 'Hide' : 'Show'; b.setAttribute('aria-pressed', on); }
+  for (const b of form.querySelectorAll('[data-see]')) { b.textContent = on ? 'Hide' : 'Show'; b.setAttribute('aria-label', `${b.textContent} password`); }
 }
 document.addEventListener('click', e => { const b = e.target.closest('[data-see]'); if (b) { e.preventDefault(); seePass(b.closest('form'), b.textContent === 'Show'); } });
 // what the account service answers, in words
@@ -10872,6 +10873,7 @@ gateEl.addEventListener('click', async e => {
   msg.textContent = 'Sending…';
   const { error } = authFrom === 'up' ? await sb.auth.resend({ type: 'signup', email, options: { emailRedirectTo: site } }) : await sb.auth.resetPasswordForEmail(email, { redirectTo: site });
   if (authMode !== 'sent') return;
+  if (error && !error.status) againWait(0); // (it never left: no need to wait)
   msg.textContent = error ? authErr(error) : 'Sent again. It can take a minute.';
   msg.classList.toggle('bad', !!error);
 });
@@ -10927,7 +10929,11 @@ async function passwordOk(password) {
 }
 const pwSay = (k, text, bad) => { const m = PW(`${k}-msg`); m.textContent = text; m.classList.toggle('bad', !!bad); };
 function pwWrong(k, id, text) { pwSay(k, text, true); PW(id).setAttribute('aria-invalid', 'true'); PW(id).focus(); }
+let pwTry = 0; // the attempt that may still go through: folding the form or closing the dialog calls it off, also while the password is being checked
+const pwLive = n => n === pwTry && settingsDlg.open && !settingsDlg.finishClosing;
 function pwFold(k, form, show) {
+  pwTry++;
+  form.querySelector('[type=submit]').disabled = false;
   if (show) { form.reset(); PW(`${k}-user`).value = user.email; pwSay(k, ''); seePass(form, false); }
   PW(`${k}-open`).setAttribute('aria-expanded', show);
   const done = foldTo(form, show).then(() => show && form.scrollIntoView({ block: 'nearest', behavior: reduceMotion ? 'auto' : 'smooth' }));
@@ -10939,7 +10945,7 @@ for (const [k, form] of pwForms) {
   form.querySelector('[data-fold]').addEventListener('click', () => { pwFold(k, form, false); PW(`${k}-open`).focus(); });
   form.addEventListener('input', e => { e.target.removeAttribute('aria-invalid'); if (PW(`${k}-msg`).classList.contains('bad')) pwSay(k, ''); });
 }
-settingsDlg.addEventListener('close', () => { for (const [k, form] of pwForms) { form.hidden = true; form.reset(); PW(`${k}-open`).setAttribute('aria-expanded', false); } pwSay('pw', ''); });
+settingsDlg.addEventListener('close', () => { pwTry++; for (const [k, form] of pwForms) { form.querySelector('[type=submit]').disabled = false; form.hidden = true; form.reset(); PW(`${k}-open`).setAttribute('aria-expanded', false); } pwSay('pw', ''); });
 PW('pw-form').addEventListener('submit', async e => {
   e.preventDefault();
   const form = e.target, btn = form.querySelector('[type=submit]'), [old, next, again] = ['pw-old', 'pw-new', 'pw-new2'].map(id => PW(id).value);
@@ -10950,18 +10956,18 @@ PW('pw-form').addEventListener('submit', async e => {
   seePass(form, false);
   btn.disabled = true;
   pwSay('pw', 'One moment…');
-  const u = user;
+  const u = user, n = ++pwTry;
   try {
     const no = await passwordOk(old);
-    if (user !== u || form.hidden) return;
+    if (user !== u || !pwLive(n)) return;
     if (no) return pwWrong('pw', 'pw-old', no);
     const { error } = await sb.auth.updateUser({ password: next, current_password: old });
-    if (error) return pwSay('pw', authErr(error), true);
-    await pwFold('pw', form, false);
-    PW('pw-open').textContent = 'Changed ✓';
+    if (error) return pwLive(n) && pwSay('pw', authErr(error), true);
+    PW('pw-open').textContent = 'Changed ✓'; // (also when they closed the form this very moment: it did change)
     setTimeout(() => { PW('pw-open').textContent = 'Change'; }, 2500);
-  } catch (err) { pwSay('pw', 'Couldn’t reach Markd. Check your connection and try again.', true); }
-  finally { btn.disabled = false; }
+    if (pwLive(n)) { PW('pw-open').focus({ preventScroll: true }); pwFold('pw', form, false); }
+  } catch (err) { if (pwLive(n)) pwSay('pw', 'Couldn’t reach Markd. Check your connection and try again.', true); }
+  finally { if (n === pwTry) btn.disabled = false; }
 });
 // the account goes, with everything in it (delete_account on the server); then this browser's copy, as when signing out
 PW('del-form').addEventListener('submit', async e => {
@@ -10972,17 +10978,18 @@ PW('del-form').addEventListener('submit', async e => {
   seePass(form, false);
   btn.disabled = true;
   pwSay('del', 'One moment…');
+  const n = ++pwTry;
   try {
     const no = await passwordOk(password);
-    if (user !== u || form.hidden) return;
+    if (user !== u || !pwLive(n)) return;
     if (no) return pwWrong('del', 'del-pass', no);
     const { error } = await sb.rpc('delete_account');
     if (error) return pwSay('del', rpcErr(error), true);
     leaving = true;
     user = null;
     await endSession(wipeAccount);
-  } catch (err) { pwSay('del', 'Couldn’t reach Markd. Check your connection and try again.', true); }
-  finally { btn.disabled = false; }
+  } catch (err) { if (pwLive(n)) pwSay('del', 'Couldn’t reach Markd. Check your connection and try again.', true); }
+  finally { if (n === pwTry) btn.disabled = false; }
 });
 // the account dialogs close like the others: Esc, the ×, a click outside
 // (the first "What's your name?" can't be dismissed: it closes on Save)
@@ -12775,6 +12782,7 @@ addEventListener('storage', e => {
     const n = noteNow();
     if (!was || !n || n.title !== was.title || n.body !== was.body) ntShown = null; // (the open page is refilled only when it changed: the cursor stays)
     if (currentView === 'notes') renderNotes(); return; }
+  if (e.key === THEME_STORE && e.newValue) { themePick = e.newValue; return showTheme(); }
   if (e.key === SETUP_STORE) {
     try {
       const n = JSON.parse(e.newValue) || JSON.parse(JSON.stringify(SETUP_DEFAULT)), had = // (none any more: another account's planner came, and it never changed the standard markets)
@@ -12784,6 +12792,8 @@ addEventListener('storage', e => {
       Object.assign(setup, { destLabel: n.destLabel, pet: n.pet, week: n.week === 0 ? 0 : 1 });
       for (const d of DESTS) if (!had.has(d.id)) destFilter.add(d.id); // (a new one isn't filtered out)
       applySetup(true);
+      syncWeekPick();
+      if (dp) drawDp();
       if (e.newValue && onbDlg.open) shut(onbDlg); // (the setup steps were done in another tab)
       if (was !== twins() && localStorage.getItem(SHARED_STORE)) syncFromOtherTab(); // (the shared campaigns, with the new ids)
     } catch (err) {}

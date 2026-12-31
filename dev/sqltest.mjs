@@ -148,7 +148,7 @@ check('its teams gone too', r[0].n === 0, r);
 
 // ---------- mail anybody can get, people who were removed, the end of an account ----------
 {
-  const P = { yc: 'yahoo.ca', hc: 'hotmail.ca', yb: 'yahoo.com.br', cc: 'comcast.net', sy: 'sympatico.ca', gl: 'globo.com', ok1: 'liveagency.com', ok2: 'mailchimp.com', ok3: 'yahoo-fans.agency', ok4: 'glow.co.uk' };
+  const P = { yc: 'yahoo.ca', hc: 'hotmail.ca', yb: 'yahoo.com.br', cc: 'comcast.net', sy: 'sympatico.ca', gl: 'globo.com', tk: 'teksavvy.com', mi: 'mailinator.com', ok0: 'comcast.com', ok1: 'liveagency.com', ok2: 'mailchimp.com', ok3: 'yahoo-fans.agency', ok4: 'glow.co.uk' };
   let n = 100; const id = () => `22222222-0000-0000-0000-000000000${++n}`;
   for (const [k, d] of Object.entries(P)) { U[k] = id(); await db.query(`insert into auth.users (id, email, email_confirmed_at) values ($1, $2, now())`, [U[k], `x@${d}`]);
     r = await as(k, `select public.my_domain() as d`); check(`${d}: ${k.startsWith('ok') ? 'a company\'s own' : 'anybody\'s'}`, r.rows?.[0]?.d === (k.startsWith('ok') ? d : null), r); }
@@ -167,6 +167,8 @@ check('its teams gone too', r[0].n === 0, r);
   await as('joe', `select public.leave_company()`); r = await as('joe', `select public.join_company($1) as x`, [cd]); check('asking again doesn\'t help, nor the link', r.rows?.[0]?.x === 'pending', r);
   await db.query(`delete from auth.users where id = $1`, [U.joe]); await user('joe', 'Joe@acme.com');
   r = await as('joe', `select public.join_company() as x`); check('nor a new account with the same address', r.rows?.[0]?.x === 'pending', r);
+  await db.query(`update auth.users set email = 'joe+1@acme.com' where id = $1`, [U.joe]); await as('joe', `select public.leave_company()`); r = await as('joe', `select public.join_company() as x`); check('nor joe+1@', r.rows?.[0]?.x === 'pending', r);
+  await db.query(`update auth.users set email = 'joe@acme.com' where id = $1`, [U.joe]);
   await as('boss', `select public.approve_member($1)`, [U.joe]); await as('joe', `select public.leave_company()`);
   r = await as('joe', `select public.join_company() as x`); check('let in again: as before', r.rows?.[0]?.x === 'member', r);
   for (const t of ['removed', 'mail_domains']) { r = await as('boss', `select * from public.${t}`); check(`${t}: closed`, !!r.error, r); }

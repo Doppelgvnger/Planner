@@ -174,7 +174,7 @@ create table if not exists public.removed (
 alter table public.removed enable row level security;
 revoke all on public.removed from anon, authenticated;
 create or replace function public.mail_print(who uuid) returns text language sql stable security definer set search_path = '' as $$
-  select encode(sha256(convert_to(lower(email), 'UTF8')), 'hex') from auth.users where id = who;
+  select encode(sha256(convert_to(coalesce(regexp_replace(lower(email), '\+[^@]*@', '@'), id::text), 'UTF8')), 'hex') from auth.users where id = who; -- (joe+2@ is joe@)
 $$;
 -- may I walk straight into this company (my email is on its domain, and nobody removed me)?
 create or replace function public.walks_in(company uuid) returns boolean language sql stable security definer set search_path = '' as $$
