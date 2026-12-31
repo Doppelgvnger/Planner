@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Markd · Timeline</title>
-<script>/* apply the saved theme before anything paints, so a dark page never flashes light */ try { if (localStorage.getItem("planner.theme.v1") === "dark") document.documentElement.dataset.theme = "dark"; } catch (e) {}</script>
+<script>/* apply the saved theme before anything paints, so a dark page never flashes light ("system": the computer's) */ try { const t = localStorage.getItem("planner.theme.v1"); if (t === "dark" || (t === "system" && matchMedia("(prefers-color-scheme: dark)").matches)) document.documentElement.dataset.theme = "dark"; } catch (e) {}</script>
 <script>
 /* nobody signed in: the sign-in page (#gate) instead of the planner. "in", or "up" (create an account) for somebody invited or with a planner
    made here without one; "busy": somebody is signed in, but their planner isn't in this browser yet, or a link from a mail is being opened */
@@ -845,7 +845,6 @@ var gateWhy = '';
   .tr-note { margin: -6px 0 0; font-size: 13px; color: var(--ink-2); }
   .top-tools { margin-left: auto; display: flex; gap: 18px; }
   .set-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; font-weight: 500; }
-  #settings-dlg { width: min(560px, calc(100vw - 32px)); }
 
   /* ---------- first visit: three steps (markets, destinations, example or blank) ---------- */
   /* a fixed height, so stepping between pages never moves the dialog; what's longer scrolls inside */
@@ -985,8 +984,7 @@ var gateWhy = '';
   .tour-act .btn { padding: 5px 12px; font-size: 13px; }
   @media (max-width: 600px) { .tour-card { left: 12px !important; right: 12px; top: auto !important; bottom: 12px; width: auto; } }
   .ex-banner .btn { padding: 4px 11px; font-size: 12px; background: var(--surface); border-color: var(--butter-edge); color: var(--butter-ink); }
-  #settings-dlg .ar-wrap { position: relative; }
-  .set-sec { display: grid; gap: 8px; padding-top: 14px; border-top: 1px solid var(--line); }
+  .set-sec { display: grid; gap: 8px; }
   .set-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
   .set-head h3 { margin: 0; font-size: 15px; font-weight: 600; }
   .set-sub { font-size: 12px; font-weight: 400; color: var(--ink-3); }
@@ -2213,7 +2211,7 @@ camp-field small{flex:none;color:var(--ink-3);font-size:13px;font-weight:400}cam
 #auth-submit[hidden]{margin-bottom:-44px;opacity:0;visibility:hidden}
 #gate-out[hidden]{display:none}
 .set-row .bk-actions{align-items:center}
-#settings-dlg #bk-msg{display:block;min-height:20px;line-height:20px;text-align:right}
+#settings-dlg #bk-msg{display:block;min-height:20px;margin-top:6px;line-height:20px;text-align:right}
 @media(max-width:480px){#settings-dlg .set-row:has(.bk-actions){flex-wrap:wrap}.set-row .bk-actions{flex:1 0 100%;justify-content:space-between}}
 :root[data-gate=busy] #gate form>:not(.gt-busy){opacity:0;visibility:hidden}
 :root[data-gate=busy] #gate .gt-busy{opacity:1;visibility:visible}
@@ -2265,6 +2263,36 @@ camp-field small{flex:none;color:var(--ink-3);font-size:13px;font-weight:400}cam
 .gt-row{display:none}
 .gt-art{--th:clamp(110px,100svh - 640px,150px);height:var(--th);margin-bottom:22px}
 .gt-trio{display:block;left:calc(50% - .905*var(--th));width:calc(1.81*var(--th));height:var(--th)}
+}
+
+/* ======== settings: the parts on the left, the chosen one on the right; the dialog keeps its size ======== */
+#settings-dlg{width:min(760px,calc(100vw - 32px));height:min(640px,calc(100dvh - 32px));max-height:none;overflow:hidden}
+#settings-dlg[open]{display:flex;flex-direction:column}
+.st-head h2{margin:0;font:600 20px/28px Inter,sans-serif;letter-spacing:-.01em}
+.st-body{flex:1;min-height:0;display:grid;grid-template-columns:188px minmax(0,1fr)}
+.st-nav{display:grid;align-content:start;gap:2px;padding:16px 12px;border-right:1px solid var(--line)}
+.st-nav button{height:40px;padding:0 12px;border:0;border-radius:4px;background:none;color:var(--ink);font:500 14px/20px Inter,sans-serif;text-align:left;white-space:nowrap;cursor:pointer}
+@media(hover:hover){.st-nav button:hover{background:var(--line-soft)}}
+.st-nav button[aria-current="true"]{background:var(--rub)}
+.st-nav button:focus-visible{outline-offset:-2px}
+.st-nav button[hidden],.st-part[hidden],.st-form[hidden],#st-del[hidden]{display:none}
+.st-main{overflow-y:auto;overscroll-behavior:contain;padding:24px}
+.st-part{position:relative;display:grid;grid-template-columns:minmax(0,1fr);gap:20px}
+.st-part .set-row{min-height:36px}
+#st-planner{gap:28px}
+.acct-who>.btn{flex:none}
+.st-form{display:grid;gap:14px;padding:12px 0 4px}
+.st-form .field{position:relative;max-width:348px}
+.st-form .actions{max-width:348px}
+.st-text{margin:0;max-width:440px;color:var(--ink-2);font-size:14px;line-height:1.5}
+.st-msg{margin:0;min-height:20px;max-width:348px;font-size:13px;line-height:20px;font-weight:500}
+.st-msg.bad,.link.danger{color:var(--danger)}
+@media(max-width:640px){
+#settings-dlg .st-head{display:flex;height:60px;padding:0 16px}
+.st-body{grid-template:auto minmax(0,1fr)/minmax(0,1fr)}
+.st-nav{grid-auto-flow:column;justify-content:start;overflow-x:auto;padding:8px;border-right:0;border-bottom:1px solid var(--line);scrollbar-width:none}
+.st-main{padding:16px}
+.acct-who{flex-wrap:wrap}.acct-who>div{flex:1 1 200px}
 }
 
 /* ======== the campaign dialog (list and form) ======== */
@@ -2839,47 +2867,92 @@ if (document.documentElement.dataset.gate === 'busy') document.getElementById('g
   </form>
 </dialog>
 
-<dialog id="settings-dlg">
-  <div class="ar-wrap">
-    <button type="button" class="dlg-x" aria-label="Close" title="Close">×</button>
-    <div class="ar-top"><h2>Settings</h2></div>
-    <div class="set-row">
-      <span>Theme</span>
-      <div class="zoom" role="group" aria-label="Theme">
-        <button data-theme-pick="light" aria-pressed="true">Light</button>
-        <button data-theme-pick="dark" aria-pressed="false">Dark</button>
-      </div>
-    </div>
-    <section class="set-sec">
-      <div class="set-head"><h3>Markets</h3><span class="set-sub">The Timeline's rows, in this order</span></div>
-      <div class="set-list" id="set-segs"></div>
-      <select class="set-add" id="set-seg-add" aria-label="Add a market"></select>
-    </section>
-    <section class="set-sec">
-      <div class="set-head"><h3>Where campaigns go live</h3>
-        <div class="zoom" id="set-word" role="group" aria-label="Call them">
-          <button data-word="Destination" aria-pressed="true">Destination</button>
-          <button data-word="Channel" aria-pressed="false">Channel</button>
-          <button data-word="Retailer" aria-pressed="false">Retailer</button>
+<dialog id="settings-dlg" aria-labelledby="st-title">
+  <div class="ec-head st-head"><h2 id="st-title">Settings</h2><span class="spacer"></span><button type="button" class="dlg-x" aria-label="Close" title="Close">×</button></div>
+  <div class="st-body">
+    <nav class="st-nav" aria-label="Settings">
+      <button type="button" data-part="account">Account</button>
+      <button type="button" data-part="general">General</button>
+      <button type="button" data-part="planner">Planner</button>
+      <button type="button" data-part="data">Your data</button>
+    </nav>
+    <div class="st-main" id="st-main">
+      <section class="st-part" id="st-account" aria-label="Account">
+        <div class="acct-who"><span id="acct-av"></span><div><b id="acct-name"></b><span id="acct-user"></span><span id="acct-email"></span><span id="acct-state"></span></div><span class="spacer"></span><button type="button" class="btn" id="acct-prof">Edit profile</button></div>
+        <button type="button" class="acct-co" id="acct-co"><span id="acct-co-text"></span>›</button>
+        <div>
+          <div class="set-row"><span>Password</span><button type="button" class="btn" id="pw-open" aria-expanded="false" aria-controls="pw-form">Change</button></div>
+          <form class="st-form" id="pw-form" novalidate hidden>
+            <input type="text" name="email" id="pw-user" autocomplete="username" hidden>
+            <label class="field"><span id="pw-old-word">Current password</span> <input type="password" id="pw-old" autocomplete="current-password" aria-labelledby="pw-old-word" aria-describedby="pw-msg"></label>
+            <label class="field"><span id="pw-new-word">New password (at least 8 characters)</span> <input type="password" id="pw-new" autocomplete="new-password" aria-labelledby="pw-new-word" aria-describedby="pw-msg"></label>
+            <label class="field"><span id="pw-new2-word">Confirm new password</span> <input type="password" id="pw-new2" autocomplete="new-password" aria-labelledby="pw-new2-word" aria-describedby="pw-msg"><button type="button" class="link see" data-see aria-pressed="false" aria-label="Show password">Show</button></label>
+            <p class="st-msg" id="pw-msg" aria-live="polite"></p>
+            <div class="actions"><span class="spacer"></span><button type="button" class="btn" data-fold>Cancel</button><button type="submit" class="btn primary">Save password</button></div>
+          </form>
         </div>
-      </div>
-      <div class="set-list" id="set-dests"></div>
-      <div class="set-quick" id="set-dest-add"></div>
-    </section>
-    <div class="set-row">
-      <span>Monster <span class="set-sub">the pet that eats finished tasks</span></span>
-      <label class="switch"><input type="checkbox" id="set-pet"><span class="s-hide">Off</span><span class="knob"></span><span class="s-show">On</span></label>
-    </div>
-    <div class="set-row">
-      <span>Backup <span class="set-sub">a copy of everything, as a file</span></span>
-      <span class="bk-actions"><button type="button" class="link subtle" id="bk-import">Restore from a file…</button><button type="button" class="btn" id="bk-export">Download</button></span>
-      <input type="file" id="bk-file" accept=".json,application/json" hidden>
-    </div>
-    <p class="bk-msg" id="bk-msg" aria-live="polite"></p>
-    <div class="set-pop" id="set-pop" hidden></div>
-    <div class="actions">
-      <span class="spacer"></span>
-      <button type="button" class="btn" id="set-close">Close</button>
+        <div class="set-row"><span>Sign out <span class="set-sub">of this browser</span></span><button type="button" class="btn" id="acct-out">Sign out</button></div>
+      </section>
+      <section class="st-part" id="st-general" aria-label="General">
+        <div class="set-row">
+          <span>Theme</span>
+          <div class="zoom" id="set-theme" role="group" aria-label="Theme">
+            <button type="button" data-theme-pick="light" aria-pressed="true">Light</button>
+            <button type="button" data-theme-pick="dark" aria-pressed="false">Dark</button>
+            <button type="button" data-theme-pick="system" aria-pressed="false" title="The same as this computer">System</button>
+          </div>
+        </div>
+        <div class="set-row">
+          <span>Week starts on</span>
+          <div class="zoom" id="set-week" role="group" aria-label="Week starts on">
+            <button type="button" data-week="0" aria-pressed="false">Sunday</button>
+            <button type="button" data-week="1" aria-pressed="true">Monday</button>
+          </div>
+        </div>
+        <div class="set-row">
+          <span>Monster <span class="set-sub">the pet that eats finished tasks</span></span>
+          <label class="switch"><input type="checkbox" id="set-pet"><span class="s-hide">Off</span><span class="knob"></span><span class="s-show">On</span></label>
+        </div>
+      </section>
+      <section class="st-part" id="st-planner" aria-label="Planner">
+        <div class="set-sec">
+          <div class="set-head"><h3>Markets</h3><span class="set-sub">The Timeline's rows, in this order</span></div>
+          <div class="set-list" id="set-segs"></div>
+          <select class="set-add" id="set-seg-add" aria-label="Add a market"></select>
+        </div>
+        <div class="set-sec">
+          <div class="set-head"><h3>Where campaigns go live</h3>
+            <div class="zoom" id="set-word" role="group" aria-label="Call them">
+              <button data-word="Destination" aria-pressed="true">Destination</button>
+              <button data-word="Channel" aria-pressed="false">Channel</button>
+              <button data-word="Retailer" aria-pressed="false">Retailer</button>
+            </div>
+          </div>
+          <div class="set-list" id="set-dests"></div>
+          <div class="set-quick" id="set-dest-add"></div>
+        </div>
+        <div class="set-pop" id="set-pop" hidden></div>
+      </section>
+      <section class="st-part" id="st-data" aria-label="Your data">
+        <div>
+          <div class="set-row">
+            <span>Backup <span class="set-sub">a copy of everything, as a file</span></span>
+            <span class="bk-actions"><button type="button" class="link subtle" id="bk-import">Restore from a file…</button><button type="button" class="btn" id="bk-export">Download</button></span>
+            <input type="file" id="bk-file" accept=".json,application/json" hidden>
+          </div>
+          <p class="bk-msg" id="bk-msg" aria-live="polite"></p>
+        </div>
+        <div id="st-del" hidden>
+          <div class="set-row"><span>Delete account <span class="set-sub">and everything in it</span></span><button type="button" class="link danger" id="del-open" aria-expanded="false" aria-controls="del-form">Delete…</button></div>
+          <form class="st-form" id="del-form" novalidate hidden>
+            <p class="st-text">Your campaigns, tasks, notes and monster are deleted for good, on every computer. What you shared with a team stays with the team. This can’t be undone.</p>
+            <input type="text" name="email" id="del-user" autocomplete="username" hidden>
+            <label class="field"><span id="del-pass-word">Your password</span> <input type="password" id="del-pass" autocomplete="current-password" aria-labelledby="del-pass-word" aria-describedby="del-msg"><button type="button" class="link see" data-see aria-pressed="false" aria-label="Show password">Show</button></label>
+            <p class="st-msg" id="del-msg" aria-live="polite"></p>
+            <div class="actions"><span class="spacer"></span><button type="button" class="btn" data-fold>Cancel</button><button type="submit" class="btn danger-solid">Delete my account</button></div>
+          </form>
+        </div>
+      </section>
     </div>
   </div>
 </dialog>
@@ -2967,16 +3040,6 @@ if (document.documentElement.dataset.gate === 'busy') document.getElementById('g
       <span class="spacer"></span>
       <button type="button" class="btn primary" id="onb-next">Next</button>
     </div>
-  </div>
-</dialog>
-
-<dialog id="acct-dlg" class="ask">
-  <div class="ar-wrap">
-    <button type="button" class="dlg-x" aria-label="Close" title="Close">×</button>
-    <div class="ar-top"><h2>Your account</h2></div>
-    <div class="acct-who"><span id="acct-av"></span><div><b id="acct-name"></b><span id="acct-user"></span><span id="acct-email"></span><span id="acct-state"></span></div></div>
-    <button type="button" class="acct-co" id="acct-co"><span id="acct-co-text"></span>›</button>
-    <div class="actions"><button type="button" class="btn" id="acct-prof">Edit profile</button><span class="spacer"></span><button type="button" class="btn" id="acct-out">Sign out</button></div>
   </div>
 </dialog>
 
@@ -3686,6 +3749,7 @@ const SETUP_DEFAULT = {
   ],
   destLabel: 'Destination', // or 'Channel' / 'Retailer'
   pet: true,
+  week: 1, // the day a week starts on: 1 Monday, 0 Sunday
 };
 // a browser with nothing of a planner in it yet: the first visit, which starts with the setup steps
 const FIRST_VISIT = !['planner.setup.v1', 'planner.timeline.v1', 'planner.general.v1', 'planner.notes.v1'].some(k => { try { return localStorage.getItem(k) !== null; } catch (e) { return true; } });
@@ -4584,10 +4648,10 @@ function placeDp() {
   dpEl.style.top = `${Math.round(top)}px`;
 }
 function drawDp() {
-  const { month, cur, keys } = dp, m = month.getMonth(), first = mondayOf(month), now = toISO(today);
+  const { month, cur, keys } = dp, m = month.getMonth(), first = weekOf(month), now = toISO(today);
   dpEl.innerHTML = `<div class="dp-head"><b aria-live="polite">${month.toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}</b>
       <button type="button" class="dp-nav" data-go="-1" tabindex="-1" aria-label="Previous month" style="--ch:var(--b-cl)"></button><button type="button" class="dp-nav" data-go="1" tabindex="-1" aria-label="Next month" style="--ch:var(--b-cr)"></button></div>
-    <div class="dp-grid">${['M', 'T', 'W', 'T', 'F', 'S', 'S'].map(x => `<i>${x}</i>`).join('')}${Array.from({ length: 42 }, (_, i) => {
+    <div class="dp-grid">${WD.map((_, i) => `<i>${WD[wd(i)][0]}</i>`).join('')}${Array.from({ length: 42 }, (_, i) => {
       const d = addDays(first, i), iso = toISO(d); // always six weeks: the calendar never changes its height
       return `<button type="button" tabindex="-1" id="dp-${iso}" data-date="${iso}" aria-label="${d.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })}" class="dp-d${d.getMonth() === m ? '' : ' out'}${iso === now ? ' now' : ''}${keys && iso === cur ? ' cur' : ''}"><b>${d.getDate()}</b></button>`;
     }).join('')}</div>
@@ -6888,7 +6952,7 @@ bkFile.addEventListener('change', async () => {
   if (b.setup) { // (older backups have none: the current markets stay)
     SEGMENTS.splice(0, SEGMENTS.length, ...b.setup.segments);
     DESTS.splice(0, DESTS.length, ...b.setup.dests);
-    Object.assign(setup, { destLabel: b.setup.destLabel || 'Destination', pet: b.setup.pet !== false });
+    Object.assign(setup, { destLabel: b.setup.destLabel || 'Destination', pet: b.setup.pet !== false, week: b.setup.week === 0 ? 0 : 1 });
     saveSetup();
     applySetup(true);
     adoptCatalog();
@@ -6910,25 +6974,55 @@ bkFile.addEventListener('change', async () => {
 
 // ---------- settings: theme (applied early in <head>; this keeps the switch and custom colours in step) ----------
 const THEME_STORE = 'planner.theme.v1';
-const syncThemePick = () => document.querySelectorAll('[data-theme-pick]')
-  .forEach(b => b.setAttribute('aria-pressed', (b.dataset.themePick === 'dark') === isDark()));
-document.querySelector('#settings-dlg .zoom').addEventListener('click', e => {
-  const b = e.target.closest('[data-theme-pick]');
-  if (!b || (b.dataset.themePick === 'dark') === isDark()) return;
+const osDark = matchMedia('(prefers-color-scheme: dark)');
+let themePick = (() => { try { const t = localStorage.getItem(THEME_STORE); return ['dark', 'system'].includes(t) ? t : 'light'; } catch (e) { return 'light'; } })();
+const syncThemePick = () => document.querySelectorAll('[data-theme-pick]').forEach(b => b.setAttribute('aria-pressed', b.dataset.themePick === themePick));
+function showTheme() {
+  const dark = themePick === 'dark' || (themePick === 'system' && osDark.matches);
+  if (dark === isDark()) return syncThemePick();
   const apply = () => {
-    if (b.dataset.themePick === 'dark') document.documentElement.dataset.theme = 'dark';
+    if (dark) document.documentElement.dataset.theme = 'dark';
     else delete document.documentElement.dataset.theme;
-    store(THEME_STORE, b.dataset.themePick);
     syncThemePick();
     renderAll(); // custom campaign colours are computed per theme
   };
   // the whole page crossfades into the other theme where the browser can (a skipped transition still applies it)
   if (document.startViewTransition && !reduceMotion) document.startViewTransition(apply).ready.catch(() => {});
   else apply();
+}
+document.getElementById('set-theme').addEventListener('click', e => {
+  const b = e.target.closest('[data-theme-pick]');
+  if (!b || b.dataset.themePick === themePick) return;
+  themePick = b.dataset.themePick;
+  store(THEME_STORE, themePick);
+  showTheme();
 });
+osDark.addEventListener('change', () => { if (themePick === 'system') showTheme(); });
 syncThemePick();
-document.getElementById('open-settings').addEventListener('click', openSettings);
-function openSettings() { showBkMsg(''); renderSetup(); openDlg(document.getElementById('settings-dlg')); }
+document.getElementById('open-settings').addEventListener('click', () => openSettings());
+function openSettings(part = 'general') {
+  showBkMsg('');
+  renderSetup();
+  document.querySelector('.st-nav [data-part="account"]').hidden = !user;
+  settingsPart(part);
+  openDlg(setDlg);
+}
+function settingsPart(part) {
+  for (const b of document.querySelectorAll('.st-nav button')) b.setAttribute('aria-current', b.dataset.part === part);
+  for (const x of document.querySelectorAll('.st-part')) x.hidden = x.id !== `st-${part}`;
+  setPop.hidden = true;
+  document.getElementById('st-main').scrollTop = 0;
+}
+document.querySelector('.st-nav').addEventListener('click', e => { const b = e.target.closest('[data-part]'); if (b) settingsPart(b.dataset.part); });
+document.getElementById('set-week').addEventListener('click', e => {
+  const b = e.target.closest('[data-week]');
+  if (!b || +b.dataset.week === setup.week) return;
+  setup.week = +b.dataset.week;
+  syncWeekPick();
+  saveSetup();
+  renderAll();
+});
+const syncWeekPick = () => document.querySelectorAll('[data-week]').forEach(b => b.setAttribute('aria-pressed', +b.dataset.week === setup.week));
 
 // ---------- setup: the user's markets, destinations (and what to call them), the monster on / off ----------
 const saveSetup = () => store(SETUP_STORE, JSON.stringify(setup));
@@ -6991,6 +7085,7 @@ function renderSetup() {
     + '<button type="button" data-name="">+ Your own</button>';
   document.querySelectorAll('#set-word [data-word]').forEach(b => b.setAttribute('aria-pressed', b.dataset.word === setup.destLabel));
   document.getElementById('set-pet').checked = setup.pet;
+  syncWeekPick();
 }
 // the rest of the app follows the setup
 let setupTimer = 0;
@@ -7088,7 +7183,7 @@ setDlg.addEventListener('click', async e => {
     setPop.innerHTML = kind === 'seg' ? '<input class="set-find" type="search" placeholder="Search: Japan, globe, store…" aria-label="Search icons" autocomplete="off">'
       + '<button type="button" class="set-none" data-v="" data-n="none no icon empty" title="No icon">∅</button>' + ICONS.map(x => `<button type="button" class="flag" data-v="${x.v}" data-n="${esc(x.n)}" title="${esc(x.n.replace(/ [a-z]{2} flag$/, '').replace(/^./, c => c.toUpperCase()))}">${x.v}</button>`).join('')
       : DEST_COLORS.map(v => `<button type="button" data-v="${v}" title="${v}"><i style="--dot:${v}"></i></button>`).join('');
-    const wrap = setDlg.querySelector('.ar-wrap').getBoundingClientRect(), r = pick.getBoundingClientRect();
+    const wrap = document.getElementById('st-planner').getBoundingClientRect(), r = pick.getBoundingClientRect();
     Object.assign(setPop.style, { left: `${r.left - wrap.left}px`, top: `${r.bottom - wrap.top + 6}px` });
     setPop.hidden = false;
     setPop.animate([{ opacity: 0, transform: 'translateY(-4px)', offset: 0 }], MOTION.enter);
@@ -7119,7 +7214,6 @@ setPop.addEventListener('keydown', e => {
   if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); setPop.hidden = true; }
 });
 document.getElementById('set-pet').addEventListener('change', e => { setup.pet = e.target.checked; saveSetup(); applySetup(true); });
-document.getElementById('set-close').addEventListener('click', () => shut(document.getElementById('settings-dlg')));
 
 // ---------- first visit: set up markets and destinations, then an example planner or a blank one ----------
 const onbDlg = document.getElementById('onb-dlg');
@@ -8115,8 +8209,9 @@ const CAL_STORE = 'planner.calendar.v1';
 const calState = { mode: 'month', ...(() => { try { return JSON.parse(localStorage.getItem(CAL_STORE)) || {}; } catch (e) { return {}; } })() };
 let calAnchor = today; // a day inside the month / week shown
 const calEl = document.getElementById('cal');
-const mondayOf = d => addDays(d, -((d.getDay() + 6) % 7));
-const WD = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+const weekOf = d => addDays(d, -((d.getDay() - setup.week + 7) % 7)); // the first day of its week (Settings: Sunday or Monday)
+const WD = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'], wd = i => (i + setup.week) % 7; // wd(i): which day stands in the i-th column
+const isWeekend = i => wd(i) % 6 === 0;
 // open, dated tasks per day (shown campaigns + General), urgent first
 function calTasks() {
   const by = new Map();
@@ -8151,25 +8246,25 @@ function renderCalendar() {
   const typed = field?.value || '', hadFocus = !!field && document.activeElement === field;
   document.querySelectorAll('#cal-mode button').forEach(b => b.setAttribute('aria-pressed', b.dataset.mode === calState.mode));
   if (calState.mode === 'week') {
-    const mon = mondayOf(calAnchor), sun = addDays(mon, 6);
-    document.getElementById('cal-range').textContent = mon.getMonth() === sun.getMonth()
-      ? `${fmt(mon)} – ${sun.getDate()}, ${sun.getFullYear()}` : `${fmt(mon)} – ${fmt(sun)}, ${sun.getFullYear()}`;
+    const first = weekOf(calAnchor), last = addDays(first, 6);
+    document.getElementById('cal-range').textContent = first.getMonth() === last.getMonth()
+      ? `${fmt(first)} – ${last.getDate()}, ${last.getFullYear()}` : `${fmt(first)} – ${fmt(last)}, ${last.getFullYear()}`;
     calEl.innerHTML = `<div class="cal-week">${[...Array(7)].map((_, i) => {
-      const d = addDays(mon, i), iso = toISO(d), items = by.get(iso) || [];
-      return `<div class="cal-col${iso === t0 ? ' today' : ''}${i > 4 ? ' weekend' : ''}" data-date="${iso}">
-        <div class="cal-col-head">${WD[i]} <span class="cal-col-num">${d.getDate()}</span></div>
+      const d = addDays(first, i), iso = toISO(d), items = by.get(iso) || [];
+      return `<div class="cal-col${iso === t0 ? ' today' : ''}${isWeekend(i) ? ' weekend' : ''}" data-date="${iso}">
+        <div class="cal-col-head">${WD[wd(i)]} <span class="cal-col-num">${d.getDate()}</span></div>
         ${items.map(calCardHTML).join('')}
         <button class="t-add-btn cal-add">+ Add</button></div>`;
     }).join('')}</div>`;
   } else {
-    const first = new Date(calAnchor.getFullYear(), calAnchor.getMonth(), 1), start = mondayOf(first);
+    const first = new Date(calAnchor.getFullYear(), calAnchor.getMonth(), 1), start = weekOf(first);
     document.getElementById('cal-range').textContent = first.toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
     // always six weeks, so the grid keeps its height from month to month
-    calEl.innerHTML = `<div class="cal-month"><div class="cal-wds">${WD.map(w => `<div class="cal-wd">${w}</div>`).join('')}</div>
+    calEl.innerHTML = `<div class="cal-month"><div class="cal-wds">${WD.map((_, i) => `<div class="cal-wd">${WD[wd(i)]}</div>`).join('')}</div>
       <div class="cal-days">${[...Array(42)].map((_, i) => {
         const d = addDays(start, i), iso = toISO(d), items = by.get(iso) || [];
         const shown = items.length > 3 ? items.slice(0, 2) : items; // the rest only as dots on phones
-        return `<div class="cal-day${d.getMonth() !== first.getMonth() ? ' out' : ''}${iso === t0 ? ' today' : ''}${i % 7 > 4 ? ' weekend' : ''}" data-date="${iso}">
+        return `<div class="cal-day${d.getMonth() !== first.getMonth() ? ' out' : ''}${iso === t0 ? ' today' : ''}${isWeekend(i % 7) ? ' weekend' : ''}" data-date="${iso}">
           <span class="cal-num">${d.getDate()}</span>
           <div class="cal-items">${items.map((x, k) => calChipHTML(x, true, k >= shown.length)).join('')}</div>
           ${items.length > shown.length ? `<button class="cal-more">+${items.length - shown.length} more</button>` : ''}</div>`;
@@ -8371,7 +8466,7 @@ function calGo(dir) {
 document.getElementById('cal-prev').addEventListener('click', () => calGo(-1));
 document.getElementById('cal-next').addEventListener('click', () => calGo(1));
 document.getElementById('cal-today').addEventListener('click', () => {
-  const same = calState.mode === 'week' ? toISO(mondayOf(calAnchor)) === toISO(mondayOf(today))
+  const same = calState.mode === 'week' ? toISO(weekOf(calAnchor)) === toISO(weekOf(today))
     : calAnchor.getMonth() === today.getMonth() && calAnchor.getFullYear() === today.getFullYear();
   if (same) return;
   const dir = Math.sign(today - calAnchor);
@@ -10521,11 +10616,12 @@ async function signOut() {
     return;
   }
   user = null;
-  endSession(() => {
-    if (!ours()) return;
-    for (const k of [CLOUD_STORE, ...ACCOUNT_KEYS]) if (k !== THEME_STORE) localStorage.removeItem(k);
-    localStorage.setItem(HAD_STORE, '1');
-  });
+  endSession(wipeAccount);
+}
+function wipeAccount() {
+  if (!ours()) return;
+  for (const k of [CLOUD_STORE, ...ACCOUNT_KEYS]) if (k !== THEME_STORE) localStorage.removeItem(k);
+  localStorage.setItem(HAD_STORE, '1');
 }
 // (first the session, so that the other tabs don't fetch it all again; without a network it's enough to forget it here)
 async function endSession(then) {
@@ -10537,7 +10633,7 @@ async function endSession(then) {
 }
 
 // ---------- the top bar: the account button with the sync state ----------
-const acctBtn = document.getElementById('acct-btn'), acctDlg = document.getElementById('acct-dlg');
+const acctBtn = document.getElementById('acct-btn'), PW = id => document.getElementById(id);
 const CLOUD_WORDS = { saved: 'All changes saved', saving: 'Saving…', offline: 'Offline: changes are kept here and sent when you’re back online', error: 'Couldn’t reach your account; trying again', off: '' };
 function setCloud(state) {
   cloudState = state;
@@ -10818,13 +10914,79 @@ document.getElementById('auth-form').addEventListener('submit', async e => {
   if (mode === 'reset') { recovering = false; startCloud(data.user); }
   else gate('busy'); // (the session's arrival opens the planner, see cloudInit)
 });
-acctBtn.addEventListener('click', () => { setCloud(cloudState); openDlg(acctDlg); });
-document.getElementById('acct-prof').addEventListener('click', () => { shut(acctDlg); openProfile(); });
-document.getElementById('acct-co').addEventListener('click', () => { shut(acctDlg); openCompany(); });
+acctBtn.addEventListener('click', () => { setCloud(cloudState); openSettings('account'); });
+document.getElementById('acct-prof').addEventListener('click', () => { shut(settingsDlg); openProfile(); });
+document.getElementById('acct-co').addEventListener('click', () => { shut(settingsDlg); openCompany(); });
 document.getElementById('acct-out').addEventListener('click', signOut);
+// the two forms in Settings that ask for the password. It is checked by a client of its own, so that this session stays as it is
+const pwForms = [['pw', PW('pw-form')], ['del', PW('del-form')]];
+async function passwordOk(password) {
+  const check = window.supabase.createClient(SB_URL, SB_KEY, { auth: { storageKey: 'planner-check', persistSession: false, autoRefreshToken: false, detectSessionInUrl: false } });
+  const { error } = await check.auth.signInWithPassword({ email: user.email, password });
+  return error ? (/invalid login/i.test(error.message || '') ? 'That isn’t your password.' : authErr(error)) : '';
+}
+const pwSay = (k, text, bad) => { const m = PW(`${k}-msg`); m.textContent = text; m.classList.toggle('bad', !!bad); };
+function pwWrong(k, id, text) { pwSay(k, text, true); PW(id).setAttribute('aria-invalid', 'true'); PW(id).focus(); }
+function pwFold(k, form, show) {
+  if (show) { form.reset(); PW(`${k}-user`).value = user.email; pwSay(k, ''); seePass(form, false); }
+  PW(`${k}-open`).setAttribute('aria-expanded', show);
+  const done = foldTo(form, show).then(() => show && form.scrollIntoView({ block: 'nearest', behavior: reduceMotion ? 'auto' : 'smooth' }));
+  if (show) form.querySelector('input[type=password]').focus({ preventScroll: true });
+  return done;
+}
+for (const [k, form] of pwForms) {
+  PW(`${k}-open`).addEventListener('click', () => pwFold(k, form, form.hidden));
+  form.querySelector('[data-fold]').addEventListener('click', () => { pwFold(k, form, false); PW(`${k}-open`).focus(); });
+  form.addEventListener('input', e => { e.target.removeAttribute('aria-invalid'); if (PW(`${k}-msg`).classList.contains('bad')) pwSay(k, ''); });
+}
+settingsDlg.addEventListener('close', () => { for (const [k, form] of pwForms) { form.hidden = true; form.reset(); PW(`${k}-open`).setAttribute('aria-expanded', false); } pwSay('pw', ''); });
+PW('pw-form').addEventListener('submit', async e => {
+  e.preventDefault();
+  const form = e.target, btn = form.querySelector('[type=submit]'), [old, next, again] = ['pw-old', 'pw-new', 'pw-new2'].map(id => PW(id).value);
+  if (btn.disabled) return;
+  if (!old) return pwWrong('pw', 'pw-old', 'Type your current password.');
+  if (next.length < 8) return pwWrong('pw', 'pw-new', 'The password needs at least 8 characters.');
+  if (again !== next) return pwWrong('pw', 'pw-new2', again ? 'The two passwords don’t match.' : 'Type the new password once more to confirm it.');
+  seePass(form, false);
+  btn.disabled = true;
+  pwSay('pw', 'One moment…');
+  const u = user;
+  try {
+    const no = await passwordOk(old);
+    if (user !== u || form.hidden) return;
+    if (no) return pwWrong('pw', 'pw-old', no);
+    const { error } = await sb.auth.updateUser({ password: next, current_password: old });
+    if (error) return pwSay('pw', authErr(error), true);
+    await pwFold('pw', form, false);
+    PW('pw-open').textContent = 'Changed ✓';
+    setTimeout(() => { PW('pw-open').textContent = 'Change'; }, 2500);
+  } catch (err) { pwSay('pw', 'Couldn’t reach Markd. Check your connection and try again.', true); }
+  finally { btn.disabled = false; }
+});
+// the account goes, with everything in it (delete_account on the server); then this browser's copy, as when signing out
+PW('del-form').addEventListener('submit', async e => {
+  e.preventDefault();
+  const form = e.target, btn = form.querySelector('[type=submit]'), password = PW('del-pass').value, u = user;
+  if (btn.disabled) return;
+  if (!password) return pwWrong('del', 'del-pass', 'Type your password.');
+  seePass(form, false);
+  btn.disabled = true;
+  pwSay('del', 'One moment…');
+  try {
+    const no = await passwordOk(password);
+    if (user !== u || form.hidden) return;
+    if (no) return pwWrong('del', 'del-pass', no);
+    const { error } = await sb.rpc('delete_account');
+    if (error) return pwSay('del', rpcErr(error), true);
+    leaving = true;
+    user = null;
+    await endSession(wipeAccount);
+  } catch (err) { pwSay('del', 'Couldn’t reach Markd. Check your connection and try again.', true); }
+  finally { btn.disabled = false; }
+});
 // the account dialogs close like the others: Esc, the ×, a click outside
 // (the first "What's your name?" can't be dismissed: it closes on Save)
-for (const d of [acctDlg, profDlg, document.getElementById('co-dlg'), document.getElementById('share-dlg'), document.getElementById('match-dlg')]) {
+for (const d of [profDlg, document.getElementById('co-dlg'), document.getElementById('share-dlg'), document.getElementById('match-dlg')]) {
   d.addEventListener('cancel', e => { e.preventDefault(); if (!(d === profDlg && profRequired)) shut(d); });
   let downOut = false;
   const out = e => { const r = d.getBoundingClientRect(); return e.target === d && (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom); };
@@ -12619,7 +12781,7 @@ addEventListener('storage', e => {
         new Set(DESTS.map(d => d.id)), twins = () => JSON.stringify([...SEGMENTS, ...DESTS].map(x => [x.id, x.co])), was = twins();
       SEGMENTS.splice(0, SEGMENTS.length, ...n.segments);
       DESTS.splice(0, DESTS.length, ...n.dests);
-      Object.assign(setup, { destLabel: n.destLabel, pet: n.pet });
+      Object.assign(setup, { destLabel: n.destLabel, pet: n.pet, week: n.week === 0 ? 0 : 1 });
       for (const d of DESTS) if (!had.has(d.id)) destFilter.add(d.id); // (a new one isn't filtered out)
       applySetup(true);
       if (e.newValue && onbDlg.open) shut(onbDlg); // (the setup steps were done in another tab)
@@ -12670,8 +12832,8 @@ document.querySelector('main').append(document.getElementById('hm-t').content);
 const week=864e5*7,recent=v=>v&&Date.now()-new Date(v)<week;
 // which windows are lit, and the same thing in words
 const LIGHTS={
-  calendar(n){ // this week and the next, Monday first: a day with something due is lit (late tasks count as today)
-    const mon=addDays(today,-((today.getDay()+6)%7)),now=toISO(today),due=new Set(lists().flatMap(c=>c.tasks).filter(t=>t.due&&!t.done&&!t.archived).map(t=>t.due<now?now:t.due));
+  calendar(n){ // this week and the next: a day with something due is lit (late tasks count as today)
+    const mon=weekOf(today),now=toISO(today),due=new Set(lists().flatMap(c=>c.tasks).filter(t=>t.due&&!t.done&&!t.archived).map(t=>t.due<now?now:t.due));
     const on=[...Array(n)].map((_,i)=>due.has(toISO(addDays(mon,i))));return[on,`${on.filter(Boolean).length} days with tasks this week and next`]},
   campaigns(n){ // one window per campaign that is running or coming up
     const k=campaigns.filter(c=>!c.parked&&!isEnded(c)).length;return[some(n,k),`${k} running or coming up`]},
@@ -12683,8 +12845,8 @@ const LIGHTS={
   team(n){ // one window per colleague who has something to do
     const l=teamNow(),k=l?new Set(teamCampaigns(l).flatMap(c=>c.tasks.filter(t=>!t.done&&!t.archived).map(t=>sharing.who(t,c)))):new Set();k.delete(null);return[some(n,k.size),`${k.size} ${k.size===1?'person has':'people have'} open tasks`]}};
 const some=(n,k)=>{const on=Array(n).fill(false);[...Array(n).keys()].sort((a,b)=>(a*7+3)%n-(b*7+3)%n||a-b).slice(0,k).forEach(i=>on[i]=true);return on};
-// the line under the weekday: what is due by Sunday, and the running campaign that ends first
-const say=()=>{const now=toISO(today),end=toISO(addDays(today,(7-today.getDay())%7)),n=lists().flatMap(c=>c.tasks).filter(t=>t.due&&!t.done&&!t.archived&&t.due<=end).length;
+// the line under the weekday: what is due by the end of the week, and the running campaign that ends first
+const say=()=>{const now=toISO(today),end=toISO(addDays(weekOf(today),6)),n=lists().flatMap(c=>c.tasks).filter(t=>t.due&&!t.done&&!t.archived&&t.due<=end).length;
   const live=campaigns.filter(c=>!c.parked).map(c=>[c,timing(c)]).filter(([,t])=>t.first<=now&&t.last>=now).sort((a,b)=>a[1].last<b[1].last?-1:1)[0],d=live&&Math.round((new Date(live[1].last)-new Date(now))/864e5);
   return `${n?`${n} task${n>1?'s':''}`:'No tasks'} due this week.`+(live?` ${live[0].name} ${d?`is live for ${d} more day${d>1?'s':''}`:'ends today'}.`:'')};
 window.renderHome=()=>{const g=today.getDay(),d=document.querySelector('.hm-day'),[w,h]=DAYS[g];d.style.cssText=`--dm:var(--hm-d-${g});--dw:${w};--dh:${h};--dk:${Math.min(.68,280/w)}`;d.setAttribute('aria-label',today.toLocaleDateString('en-US',{weekday:'long'}));document.querySelector('.hm-hi p').textContent=say();
