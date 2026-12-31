@@ -2186,6 +2186,9 @@ camp-field small{flex:none;color:var(--ink-3);font-size:13px;font-weight:400}cam
 #gate .field input:-webkit-autofill{-webkit-text-fill-color:var(--ink);caret-color:var(--ink)}
 #gate .field::after{content:'';position:absolute;left:0;right:0;bottom:-2px;height:8px;background:var(--line_) 0 0/240px 8px repeat-x;pointer-events:none}
 #gate .field[hidden]{height:0;margin:0;opacity:0;visibility:hidden;overflow:hidden}
+/* Show / Hide, at the end of the label's line; with two fields only the second has it, for both (so that Tab goes from one to the other) */
+.see{position:absolute;right:0;top:0;font-size:13px;line-height:18px}
+#auth-pass-row:has(+#auth-pass2-row:not([hidden])) .see{display:none}
 #auth-name-row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 14px;height:64px;margin:0 0 14px}
 #gate #auth-name-row .field{margin:0}
 #gate #auth-name-row[hidden]{height:0;margin:0;opacity:0;visibility:hidden;overflow:hidden}
@@ -2203,6 +2206,8 @@ camp-field small{flex:none;color:var(--ink-3);font-size:13px;font-weight:400}cam
 #auth-submit:disabled{opacity:.6;cursor:default}
 #auth-switch{margin:16px 0 0;font-size:14px;line-height:20px;color:var(--ink-2)}
 #auth-switch .link{font-size:14px}
+#auth-switch .link:disabled{color:inherit;cursor:default}
+#auth-wait{font-variant-numeric:tabular-nums}
 .gt-busy{position:absolute;left:0;top:0;opacity:0;visibility:hidden}
 #gate-busy{margin:0 0 10px;font-size:22px;line-height:28px;font-weight:600;letter-spacing:-.01em}
 #auth-submit[hidden]{margin-bottom:-44px;opacity:0;visibility:hidden}
@@ -2410,11 +2415,11 @@ date-field.bad::before{content:'';position:absolute;left:0;right:0;bottom:0;heig
     <p class="gt-what">A planner for marketing campaigns: dates, tasks and notes in one place.</p>
     <form id="auth-form" method="post" novalidate onsubmit="return false">
       <h2 id="auth-title">Sign in</h2>
-      <p id="auth-lead">Your planner, on any computer you sign in on.</p>
+      <p id="auth-lead" hidden></p>
       <div id="auth-name-row" hidden><label class="field">First name <input id="auth-first" aria-describedby="auth-msg" name="given-name" autocomplete="given-name" maxlength="40"></label><label class="field">Last name <input id="auth-last" name="family-name" autocomplete="family-name" maxlength="40"></label></div>
       <label class="field" id="auth-email-row">Email <input type="email" id="auth-email" aria-describedby="auth-msg" name="email" autocomplete="username" autocapitalize="none" spellcheck="false"></label>
-      <label class="field" id="auth-pass-row"><span id="auth-pass-word">Password</span> <input type="password" id="auth-pass" aria-describedby="auth-msg" name="password" autocomplete="current-password"></label>
-      <label class="field" id="auth-pass2-row" hidden>Confirm password <input type="password" id="auth-pass2" aria-describedby="auth-msg" name="confirm-password" autocomplete="new-password" disabled></label>
+      <label class="field" id="auth-pass-row"><span id="auth-pass-word">Password</span> <input type="password" id="auth-pass" aria-describedby="auth-msg" name="password" autocomplete="current-password" aria-labelledby="auth-pass-word"><button type="button" class="link see" data-see aria-pressed="false" aria-label="Show password">Show</button></label>
+      <label class="field" id="auth-pass2-row" hidden><span id="auth-pass2-word">Confirm password</span> <input type="password" id="auth-pass2" aria-describedby="auth-msg" name="confirm-password" autocomplete="new-password" aria-labelledby="auth-pass2-word" disabled><button type="button" class="link see" data-see aria-pressed="false" aria-label="Show password">Show</button></label>
       <p id="auth-msg" aria-live="polite"></p>
       <button type="submit" class="btn primary" id="auth-submit">Sign in</button>
       <p id="auth-switch">New here? <button type="button" class="link" data-auth="up">Create an account</button> · <button type="button" class="link" data-auth="forgot">Forgot password?</button></p>
@@ -2434,15 +2439,16 @@ date-field.bad::before{content:'';position:absolute;left:0;right:0;bottom:0;heig
 </section>
 <script>
 // the sign-in page: sign in, create an account, forgotten password, a new password; "sent": look in your mail. (Here, so that the first paint is right)
-let authMode = 'in';
+let authMode = 'in', authFrom = 'up'; // authFrom: what the mail of "sent" was for, up or forgot
 function authShow(mode, sentTo = '') {
   const from = authMode, $a = id => document.getElementById(`auth-${id}`), link = (to, text) => `<button type="button" class="link" data-auth="${to}">${text}</button>`;
   authMode = mode;
+  if (mode === 'sent' && from !== 'sent') authFrom = from;
+  if (typeof seePass === 'function') seePass($a('form'), false);
   $a('title').textContent = { in: 'Sign in', up: 'Create your account', forgot: 'Reset your password', reset: 'Choose a new password', sent: 'Check your email' }[mode];
-  const lead = { in: 'Your planner, on any computer you sign in on.',
-    up: { join: 'You were invited to plan with your colleagues. Create an account (or sign in) to join them.', old: 'The planner you made in this browser moves into your account. Then it opens on any computer.' }[gateWhy],
+  const lead = { up: { join: 'You were invited to plan with your colleagues. Create an account (or sign in) to join them.', old: 'The planner you made in this browser moves into your account. Then it opens on any computer.' }[gateWhy],
     forgot: 'We’ll email you a link to choose a new password.', reset: 'Type the new password for your account.',
-    sent: `We sent a link to ${sentTo}. Click it to ${from === 'up' ? 'finish creating your account' : 'choose a new password'}.` }[mode];
+    sent: `We sent a link to ${sentTo}. Click it to ${authFrom === 'up' ? 'finish creating your account' : 'choose a new password'}.` }[mode];
   $a('lead').hidden = !lead;
   if (lead) $a('lead').textContent = lead; // (else the old words fade out)
   $a('name-row').hidden = mode !== 'up';
@@ -2456,6 +2462,7 @@ function authShow(mode, sentTo = '') {
   $a('submit').hidden = mode === 'sent';
   $a('submit').textContent = { in: 'Sign in', up: 'Create account', forgot: 'Send the link', reset: 'Save password' }[mode] || '';
   $a('switch').innerHTML = mode === 'in' ? `New here? ${link('up', 'Create an account')} · ${link('forgot', 'Forgot password?')}`
+    : mode === 'sent' ? `Nothing there? Look in the spam folder, or <button type="button" class="link" id="auth-again" disabled>send it again</button><span id="auth-wait"></span>.<br>Wrong address? ${link(authFrom, 'Change it')} · ${link('in', 'Back to sign in')}`
     : mode === 'up' ? `Have an account? ${link('in', 'Sign in')}` : mode === 'reset' ? '' : link('in', 'Back to sign in');
   $a('msg').textContent = '';
   $a('msg').classList.remove('bad');
@@ -2463,6 +2470,7 @@ function authShow(mode, sentTo = '') {
 }
 if (document.documentElement.dataset.gate === 'up') authShow('up');
 if (gateWhy === 'blocked') {
+  document.getElementById('auth-lead').hidden = false;
   document.getElementById('auth-lead').textContent = 'Markd needs this browser’s storage to work. Allow it in the browser’s settings, then reload the page.';
   for (const el of document.getElementById('auth-form').elements) el.disabled = true;
 }
@@ -10736,6 +10744,41 @@ function gateStuck(text) { gateSay(text); document.getElementById('gate-out').hi
 // away from an account that can't be opened: only the session goes, what is in the browser stays
 document.getElementById('gate-out').addEventListener('click', () => { leaving = true; endSession(); });
 gateEl.addEventListener('click', e => { const b = e.target.closest('[data-auth]'); if (b) gate(b.dataset.auth); });
+// passwords shown as they are typed: one button for all of a form's
+function seePass(form, on) {
+  for (const f of form.querySelectorAll('input[autocomplete$="-password"]')) f.type = on ? 'text' : 'password';
+  for (const b of form.querySelectorAll('[data-see]')) { b.textContent = on ? 'Hide' : 'Show'; b.setAttribute('aria-pressed', on); }
+}
+document.addEventListener('click', e => { const b = e.target.closest('[data-see]'); if (b) { e.preventDefault(); seePass(b.closest('form'), b.textContent === 'Show'); } });
+// what the account service answers, in words
+const authErr = error => { const m = error.message || ''; return /not confirmed/i.test(m) ? 'First click the link in the email we sent you.'
+  : /rate limit|security purposes|too many/i.test(m) || error.status === 429 ? 'Too many tries. Wait a minute and try again.'
+  : /fetch|network|load failed/i.test(m) || error.status === 0 ? 'Couldn’t reach Markd. Check your connection and try again.' : m; };
+// the mail once more: the service sends one a minute
+let againTimer = 0;
+function againWait(until = Date.now() + 60000) {
+  clearInterval(againTimer);
+  const tick = () => {
+    const b = document.getElementById('auth-again'), left = Math.ceil((until - Date.now()) / 1000);
+    if (!b) return clearInterval(againTimer);
+    b.disabled = left > 0;
+    document.getElementById('auth-wait').textContent = left > 0 ? ` (in ${left} s)` : '';
+    if (left <= 0) clearInterval(againTimer);
+  };
+  againTimer = setInterval(tick, 1000);
+  tick();
+}
+gateEl.addEventListener('click', async e => {
+  if (!e.target.closest('#auth-again')) return;
+  const email = document.getElementById('auth-email').value.trim(), msg = document.getElementById('auth-msg'), site = location.origin + location.pathname;
+  againWait();
+  msg.classList.remove('bad');
+  msg.textContent = 'Sending…';
+  const { error } = authFrom === 'up' ? await sb.auth.resend({ type: 'signup', email, options: { emailRedirectTo: site } }) : await sb.auth.resetPasswordForEmail(email, { redirectTo: site });
+  if (authMode !== 'sent') return;
+  msg.textContent = error ? authErr(error) : 'Sent again. It can take a minute.';
+  msg.classList.toggle('bad', !!error);
+});
 // (what was wrong is being corrected: the red words go)
 document.getElementById('auth-form').addEventListener('input', e => {
   e.target.removeAttribute('aria-invalid');
@@ -10756,6 +10799,7 @@ document.getElementById('auth-form').addEventListener('submit', async e => {
   if (mode !== 'forgot' && password.length < 8) return wrong('pass', 'The password needs at least 8 characters.');
   const again = document.getElementById('auth-pass2');
   if (!again.disabled && again.value !== password) return wrong('pass2', again.value ? 'The two passwords don’t match.' : 'Type the password once more to confirm it.');
+  seePass(e.target, false); // (so that the browser offers to keep it)
   const btn = document.getElementById('auth-submit');
   btn.disabled = true;
   say(mode === 'forgot' ? 'Sending…' : 'One moment…');
@@ -10768,10 +10812,9 @@ document.getElementById('auth-form').addEventListener('submit', async e => {
   btn.disabled = false;
   const taken = 'There’s already an account with this email. Sign in instead.', e2 = error?.message || '';
   if (error) return say(/invalid login/i.test(e2) ? 'That email and password don’t match.' : /already registered/i.test(e2) ? taken
-    : /not confirmed/i.test(e2) ? 'First click the link in the email we sent you.' : /rate limit|security purposes|too many/i.test(e2) || error.status === 429 ? 'Too many tries. Wait a minute and try again.'
-    : /fetch|network|load failed/i.test(e2) || error.status === 0 ? 'Couldn’t reach Markd. Check your connection and try again.' : e2, true);
+    : authErr(error), true);
   if (mode === 'up' && data.user?.identities?.length === 0) return say(taken, true); // (how the account service puts it when mails are confirmed)
-  if (mode === 'forgot' || (mode === 'up' && !data.session)) { if (authMode === mode) gate('sent', email); return; }
+  if (mode === 'forgot' || (mode === 'up' && !data.session)) { if (authMode === mode) { gate('sent', email); againWait(); } return; }
   if (mode === 'reset') { recovering = false; startCloud(data.user); }
   else gate('busy'); // (the session's arrival opens the planner, see cloudInit)
 });
@@ -12053,7 +12096,10 @@ let cloudLib = null;
 const loadCloud = () => cloudLib ||= new Promise((res, rej) => {
   if (window.supabase) return res(cloudInit());
   const s = document.createElement('script');
-  s.src = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js';
+  // one exact version, and the browser runs it only if it is the very file that was checked (a new version = a new hash)
+  s.src = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/dist/umd/supabase.js';
+  s.integrity = 'sha384-8iyj9fdzaHyaEbnrpV+/XO7DfQDpyCLUCXjvf8ZUSCdo2V6Tl2aFEkgp+PKsaN+p';
+  s.crossOrigin = 'anonymous';
   s.onload = () => res(cloudInit());
   s.onerror = () => { cloudLib = null; s.remove(); rej(Error('offline')); }; // (a planner that is here opens all the same)
   document.head.appendChild(s);
