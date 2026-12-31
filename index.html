@@ -2180,6 +2180,7 @@ camp-field small{flex:none;color:var(--ink-3);font-size:13px;font-weight:400}cam
 #gate form{position:relative;display:block;padding:0;min-height:368px}
 #auth-title{margin:0;font-size:22px;line-height:28px;font-weight:600;letter-spacing:-.01em}
 #auth-lead{margin:4px 0 14px;min-height:42px;font-size:14px;line-height:21px;color:var(--ink-2);text-wrap:pretty}
+#auth-lead[hidden]{display:block;margin:0 0 -28px;opacity:0;visibility:hidden} /* (its 42px less the 14 that stay under the title) */
 #gate .field{position:relative;height:64px;margin:0 0 14px;gap:4px;align-content:start}
 #gate .field input{width:100%;height:42px;padding:8px 10px;font-size:16px;background:none;transition:background-color 0s 9999s} /* a password manager's fill may not recolour the paper (hence the wait) */
 #gate .field input:-webkit-autofill{-webkit-text-fill-color:var(--ink);caret-color:var(--ink)}
@@ -2188,7 +2189,9 @@ camp-field small{flex:none;color:var(--ink-3);font-size:13px;font-weight:400}cam
 #auth-name-row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 14px;height:64px;margin:0 0 14px}
 #gate #auth-name-row .field{margin:0}
 #gate #auth-name-row[hidden]{height:0;margin:0;opacity:0;visibility:hidden;overflow:hidden}
-@media(min-width:901px) and (min-height:730px){#gate form{min-height:446px}} /* (with room for the names, so that nothing above the form moves) */
+/* (with room for every field of a new account, so that nothing above the form moves; "tall": with a lead over them) */
+@media(min-width:901px) and (min-height:762px){#gate form{min-height:478px}}
+@media(min-width:901px) and (min-height:808px){#gate form.tall{min-height:524px}}
 #auth-msg{display:block;min-height:40px;margin:-4px 0 8px;font-size:13px;line-height:19px;font-weight:500;color:var(--ink);text-wrap:pretty}
 #auth-msg.bad{color:var(--danger)}
 #auth-submit{width:100%;height:44px;font-size:15px}
@@ -2205,7 +2208,8 @@ camp-field small{flex:none;color:var(--ink-3);font-size:13px;font-weight:400}cam
 :root[data-gate=busy] #gate .gt-busy{opacity:1;visibility:visible}
 @media(prefers-reduced-motion:no-preference){
 #gate .field,#auth-name-row{transition:height var(--dur-fold) var(--ease-fold),margin var(--dur-fold) var(--ease-fold),opacity var(--dur-leave) var(--ease-out),visibility var(--dur-fold)}
-#gate form>:not(.gt-busy,.field,#auth-name-row){transition:opacity var(--dur-leave) var(--ease-out),visibility var(--dur-leave)}
+#auth-lead{transition:margin var(--dur-fold) var(--ease-fold),opacity var(--dur-leave) var(--ease-out),visibility var(--dur-fold)}
+#gate form>:not(.gt-busy,.field,#auth-name-row,#auth-lead){transition:opacity var(--dur-leave) var(--ease-out),visibility var(--dur-leave)}
 .gt-busy{transition:opacity var(--dur-enter) var(--ease-out) .1s}
 }
 /* the street, from its first house to the edge of the window; three friends in front of it */
@@ -2404,6 +2408,7 @@ date-field.bad::before{content:'';position:absolute;left:0;right:0;bottom:0;heig
       <div id="auth-name-row" hidden><label class="field">First name <input id="auth-first" name="given-name" autocomplete="given-name" maxlength="40"></label><label class="field">Last name <input id="auth-last" name="family-name" autocomplete="family-name" maxlength="40"></label></div>
       <label class="field" id="auth-email-row">Email <input type="email" id="auth-email" name="email" autocomplete="username" autocapitalize="none" spellcheck="false"></label>
       <label class="field" id="auth-pass-row"><span id="auth-pass-word">Password</span> <input type="password" id="auth-pass" name="password" autocomplete="current-password"></label>
+      <label class="field" id="auth-pass2-row" hidden>Confirm password <input type="password" id="auth-pass2" name="confirm-password" autocomplete="new-password" disabled></label>
       <p id="auth-msg" aria-live="polite"></p>
       <button type="submit" class="btn primary" id="auth-submit">Sign in</button>
       <p id="auth-switch">New here? <button type="button" class="link" data-auth="up">Create an account</button> · <button type="button" class="link" data-auth="forgot">Forgot password?</button></p>
@@ -2428,13 +2433,19 @@ function authShow(mode, sentTo = '') {
   const from = authMode, $a = id => document.getElementById(`auth-${id}`), link = (to, text) => `<button type="button" class="link" data-auth="${to}">${text}</button>`;
   authMode = mode;
   $a('title').textContent = { in: 'Sign in', up: 'Create your account', forgot: 'Reset your password', reset: 'Choose a new password', sent: 'Check your email' }[mode];
-  $a('lead').textContent = { in: 'Your planner, on any computer you sign in on.',
-    up: { join: 'You were invited to plan with your colleagues. Create an account (or sign in) to join them.', old: 'The planner you made in this browser moves into your account. Then it opens on any computer.' }[gateWhy] || 'Your planner is kept in your account, so it opens on any computer.',
+  const lead = { in: 'Your planner, on any computer you sign in on.',
+    up: { join: 'You were invited to plan with your colleagues. Create an account (or sign in) to join them.', old: 'The planner you made in this browser moves into your account. Then it opens on any computer.' }[gateWhy],
     forgot: 'We’ll email you a link to choose a new password.', reset: 'Type the new password for your account.',
     sent: `We sent a link to ${sentTo}. Click it to ${from === 'up' ? 'finish creating your account' : 'choose a new password'}.` }[mode];
+  $a('lead').hidden = !lead;
+  if (lead) $a('lead').textContent = lead; // (else the old words fade out)
+  $a('form').classList.toggle('tall', gateWhy === 'join' || gateWhy === 'old');
   $a('name-row').hidden = mode !== 'up';
   $a('email-row').hidden = mode === 'reset' || mode === 'sent';
   $a('pass-row').hidden = mode === 'forgot' || mode === 'sent';
+  const twice = mode === 'up' || mode === 'reset';
+  $a('pass2-row').hidden = $a('pass2').disabled = !twice; // (off while unseen, or a password manager takes signing in for a change of password)
+  if (!twice) $a('pass2').value = '';
   $a('pass').autocomplete = mode === 'in' ? 'current-password' : 'new-password';
   $a('pass-word').textContent = mode === 'in' ? 'Password' : 'Password (at least 8 characters)';
   $a('submit').hidden = mode === 'sent';
@@ -10729,6 +10740,8 @@ document.getElementById('auth-form').addEventListener('submit', async e => {
   if (mode === 'up' && !first_name) { document.getElementById('auth-first').focus(); return say('Type your first name.', true); }
   if (mode !== 'reset' && !/^\S+@\S+\.\S+$/.test(email)) return say('Enter your email address.', true);
   if (mode !== 'forgot' && password.length < 8) return say('The password needs at least 8 characters.', true);
+  const again = document.getElementById('auth-pass2');
+  if (!again.disabled && again.value !== password) { again.focus(); return say(again.value ? 'The two passwords don’t match.' : 'Type the password once more to confirm it.', true); }
   const btn = document.getElementById('auth-submit');
   btn.disabled = true;
   say(mode === 'forgot' ? 'Sending…' : 'One moment…');
