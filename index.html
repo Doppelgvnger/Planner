@@ -2204,6 +2204,8 @@ camp-field small{flex:none;color:var(--ink-3);font-size:13px;font-weight:400}cam
 #auth-submit:disabled{opacity:.6;cursor:default}
 #auth-switch{margin:16px 0 0;font-size:14px;line-height:20px;color:var(--ink-2)}
 #auth-switch .link{font-size:14px}
+a.link{text-decoration:none}
+.gt-priv{align-self:flex-start;margin-top:12px;font-size:13px;line-height:20px;color:var(--ink-2)}
 #auth-switch .link:disabled{color:inherit;cursor:default}
 #auth-wait{font-variant-numeric:tabular-nums}
 .gt-busy{position:absolute;left:0;top:0;opacity:0;visibility:hidden}
@@ -2453,6 +2455,7 @@ date-field.bad::before{content:'';position:absolute;left:0;right:0;bottom:0;heig
       <p id="auth-switch">New here? <button type="button" class="link" data-auth="up">Create an account</button> · <button type="button" class="link" data-auth="forgot">Forgot password?</button></p>
       <div class="gt-busy"><p id="gate-busy" role="status"></p><button type="button" class="link" id="gate-out" hidden>Sign out</button></div>
     </form>
+    <a class="link gt-priv" href="privacy.html" target="_blank" rel="noopener">Privacy</a>
   </div>
   <div class="gt-art" aria-hidden="true">
     <div class="gt-row">
@@ -2942,6 +2945,7 @@ if (document.documentElement.dataset.gate === 'busy') document.getElementById('g
           </div>
           <p class="bk-msg" id="bk-msg" aria-live="polite"></p>
         </div>
+        <div class="set-row"><span>Privacy <span class="set-sub">what we keep and who sees it</span></span><a class="link" href="privacy.html" target="_blank" rel="noopener">Read</a></div>
         <div id="st-del" hidden>
           <div class="set-row"><span>Delete account <span class="set-sub">and everything in it</span></span><button type="button" class="link danger" id="del-open" aria-expanded="false" aria-controls="del-form">Delete…</button></div>
           <form class="st-form" id="del-form" novalidate hidden>
